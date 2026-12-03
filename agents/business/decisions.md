@@ -64,3 +64,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d56 | Domicilio y número de afiliado del paciente | [patients.md](patients.md) |
 | d57 | Configuración ordenada y terminada | [staff.md](staff.md) |
 | d58 | Breadcrumbs en lugar de título + subtítulo | [pages.md](pages.md) |
+| d59 | Mi agenda = misma vista que «Ver agenda» staff | [availability.md](availability.md) |

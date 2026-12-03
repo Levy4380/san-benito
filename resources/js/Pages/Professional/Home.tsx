@@ -1,6 +1,3 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import { CalendarClock, CalendarPlus, Users } from 'lucide-react';
-import { useState } from 'react';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import PageScreen from '@/Components/Common/PageScreen';
 import { Btn } from '@/Components/Form/Btn';
@@ -8,6 +5,9 @@ import HomeHero, { HomeStartPrimary, HomeStartSecondary, HomeUpcoming, HomeUpcom
 import { BookingCardFields } from '@/Components/Surfaces/BookingCard';
 import Empty from '@/Components/Surfaces/Empty';
 import type { AppointmentRecord, SharedData } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { CalendarClock, CalendarPlus, Users } from 'lucide-react';
+import { useState } from 'react';
 
 type Props = {
     upcoming: AppointmentRecord[];
@@ -33,9 +33,9 @@ export default function ProfessionalHome({ upcoming }: Props) {
                     </HomeStartPrimary>
                     <HomeStartSecondary>
                         <Btn variant="outline" block asChild>
-                            <Link href="/profesional/programar">
+                            <Link href="/profesional/agenda?seccion=horarios">
                                 <CalendarPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                Programar horarios
+                                Configurar horarios
                             </Link>
                         </Btn>
                         <Btn variant="outline" block asChild>
@@ -60,11 +60,7 @@ export default function ProfessionalHome({ upcoming }: Props) {
                         ) : (
                             <HomeUpcomingList>
                                 {upcoming.map((appointment) => (
-                                    <HomeUpcomingItem
-                                        key={appointment.id}
-                                        onClick={() => setOpenId(appointment.id)}
-                                        aria-haspopup="dialog"
-                                    >
+                                    <HomeUpcomingItem key={appointment.id} onClick={() => setOpenId(appointment.id)} aria-haspopup="dialog">
                                         <BookingCardFields appointment={appointment} />
                                     </HomeUpcomingItem>
                                 ))}
@@ -73,9 +69,7 @@ export default function ProfessionalHome({ upcoming }: Props) {
                     </HomeUpcoming>
                 </HomeHero>
             </PageScreen>
-            {open ? (
-                <AppointmentDetailDialog appointment={open} onDismiss={() => setOpenId(null)} />
-            ) : null}
+            {open ? <AppointmentDetailDialog appointment={open} onDismiss={() => setOpenId(null)} /> : null}
         </>
     );
 }

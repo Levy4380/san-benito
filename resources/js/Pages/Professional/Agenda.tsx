@@ -85,7 +85,12 @@ export default function Agenda({
 }: Props) {
     const [month, setMonth] = useState(serverMonth);
     const requestedMonth = useRef(serverMonth);
-    const [section, setSection] = useState<Section | null>(null);
+    const pageUrl = usePage().url;
+    /* `?seccion=horarios|excepciones|reprogramar` opens that panel on arrival (e.g. from the home). */
+    const [section, setSection] = useState<Section | null>(() => {
+        const requested = new URLSearchParams(pageUrl.split('?')[1] ?? '').get('seccion');
+        return requested === 'horarios' ? 'rules' : requested === 'excepciones' ? 'excs' : requested === 'reprogramar' ? 'pend' : null;
+    });
     const wide = useWide();
     const [editor, setEditor] = useState<Editor | null>(null);
     const [assigning, setAssigning] = useState<{ startsAt: string; overbook: boolean; endsAt?: string } | null>(null);

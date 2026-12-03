@@ -29,7 +29,7 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d22 | Mis pacientes (UI) | [patients.md](patients.md) |
 | d23 | Entrada de producto | [pages.md](pages.md) |
 | d24 | Wizard Reservar turno | [appointments.md](appointments.md) |
-| d25 | Programar horarios (N×M) | [availability.md](availability.md) |
+| d25 | Programar horarios (N×M) (eliminado por d63) | [availability.md](availability.md) |
 | d26 | Asignar (professional) | [appointments.md](appointments.md) |
 | d27 | Perfiles (solo modales) | [professionals.md](professionals.md) |
 | d28 | Semanal / Mensual y Lista / Calendario | [pages.md](pages.md) |
@@ -58,14 +58,14 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d51 | Reprogramar turno y cirugía | [appointments.md](appointments.md) |
 | d52 | Atendida / Ausente en cirugías | [surgeries.md](surgeries.md) |
 | d53 | Home staff (admin / super_admin) | [staff.md](staff.md) |
-| d54 | Franjas del día: ver, editar y borrar | [availability.md](availability.md) |
+| d54 | Franjas del día: ver, editar y borrar (edición eliminada por d63) | [availability.md](availability.md) |
 | d54 | Toolbar compacta y card de persona | [pages.md](pages.md) |
 | d55 | Ficha de professional con identidad propia y cuenta opcional | [professionals.md](professionals.md) |
 | d56 | Domicilio y número de afiliado del paciente | [patients.md](patients.md) |
 | d57 | Configuración ordenada y terminada | [staff.md](staff.md) |
 | d58 | Breadcrumbs en lugar de título + subtítulo | [pages.md](pages.md) |
 | d59 | Mi agenda = misma vista que «Ver agenda» staff | [availability.md](availability.md) |
-| d60 | Rediseño del wizard Programar (Días → Horario, pie fijo, mobile sin cortes) | [availability.md](availability.md) |
+| d60 | Rediseño del wizard Programar (eliminado por d63) | [availability.md](availability.md) |
 | d61 | Cirugías y turnos del mismo profesional no se pisan | [availability.md](availability.md) |
 | d62 | Agenda semanal y agenda staff en página | [availability.md](availability.md) |
 | d63 | Horario semanal con excepciones (reemplaza D3) | [availability.md](availability.md) |

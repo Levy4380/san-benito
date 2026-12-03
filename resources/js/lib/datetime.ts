@@ -36,21 +36,6 @@ export function isWeekendKey(dateKey: string): boolean {
     return weekday === 0 || weekday === 6;
 }
 
-export function weekdayKeysOfMonth(monthKey: string): string[] {
-    const [year, month] = monthKey.split('-').map(Number);
-    const daysInMonth = new Date(year, month ?? 1, 0).getDate();
-    const keys: string[] = [];
-
-    for (let day = 1; day <= daysInMonth; day++) {
-        const key = `${year}-${pad2(month ?? 1)}-${pad2(day)}`;
-        if (!isWeekendKey(key)) {
-            keys.push(key);
-        }
-    }
-
-    return keys;
-}
-
 export function formatDateLabel(dateKey: string): string {
     const [year, month, day] = dateKey.split('-').map(Number);
 

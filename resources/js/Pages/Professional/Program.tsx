@@ -14,9 +14,9 @@ import Hint from '@/Components/Surfaces/Hint';
 import Panel from '@/Components/Surfaces/Panel';
 import Results from '@/Components/Surfaces/Results';
 import SlotRow from '@/Components/Surfaces/SlotRow';
-import { eraseRange, paintRange, toMinutes, toTime, type Range } from '@/lib/ranges';
 import { clockMinutes, closedWeekdays, isClinicOpen, sharedClinicBounds, useClinic } from '@/lib/clinic';
 import { formatDateLabel, isWeekendKey, minutesBetween, weekdayKeysOfMonth } from '@/lib/datetime';
+import { eraseRange, paintRange, toMinutes, toTime, type Range } from '@/lib/ranges';
 import type { ProfessionalRecord } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
 import { CalendarCheck, Check, ChevronRight, Minus, Plus, RotateCcw } from 'lucide-react';
@@ -238,9 +238,13 @@ export default function Program({
                         /* One tree: phone = calendar, toolbar, sticky Continuar; md+ = calendar | panel. */
                         <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] md:grid md:h-full md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-[var(--space-md)]">
                             <div className="flex min-h-0 shrink-0 flex-col md:h-full md:items-center md:justify-center">{renderCalendar()}</div>
-                            <Panel title="Elegí los días" className="gap-0 max-md:h-auto max-md:flex-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:[&>h2]:sr-only">
+                            <Panel
+                                title="Elegí los días"
+                                className="gap-0 max-md:h-auto max-md:flex-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:[&>h2]:sr-only"
+                            >
                                 <Hint id="program-when-hint" className="m-0 max-w-none text-left">
-                                    Tocá o arrastrá los días libres. Los que ya tienen franjas o turnos no se pueden elegir: editalos desde el día en la agenda.
+                                    Tocá o arrastrá los días libres. Los que ya tienen franjas o turnos no se pueden elegir: editalos desde el día en
+                                    la agenda.
                                 </Hint>
                                 <div className="mt-[var(--space-xs)] flex min-h-0 flex-1 flex-col items-start gap-[var(--space-sm)] md:overflow-y-auto">
                                     <WhenToolbar

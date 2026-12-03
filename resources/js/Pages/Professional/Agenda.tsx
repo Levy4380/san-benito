@@ -107,11 +107,7 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
         setModal(null);
         shortForm.clearErrors();
         if (panel !== 'day') {
-            router.get(
-                '/profesional/agenda',
-                { date: selectedDate, month },
-                { preserveState: true, preserveScroll: true, replace: true },
-            );
+            router.get('/profesional/agenda', { date: selectedDate, month }, { preserveState: true, preserveScroll: true, replace: true });
         }
     };
 
@@ -284,9 +280,7 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
                     onDismiss={() => setModal(null)}
                 />
             ) : null}
-            {openAppointment ? (
-                <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} />
-            ) : null}
+            {openAppointment ? <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} /> : null}
             {dialog}
         </>
     );

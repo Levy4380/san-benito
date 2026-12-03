@@ -34,7 +34,7 @@ type Props = {
     tones: Record<string, 'empty' | 'has' | 'full'>;
     legend: CalLegendItem[];
     onMonthChange: (month: string) => void;
-    /** Buttons at the right of the bar (e.g. «Programar horarios»). */
+    /** Buttons at the right of the bar (e.g. «Configurar horarios»). */
     actions?: ReactNode;
 };
 

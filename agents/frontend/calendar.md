@@ -27,7 +27,7 @@ Mi agenda and the staff «Ver agenda» modals (via `AgendaDialog`) share `Compon
 
 Desktop / md+: cal | panel (2fr / 3fr), both visible, **no bottom sheet anywhere** (day detail in the right panel). Phone (≤767): calendar **or** day panel — never both. Choosing a day opens the day view and hides the calendar; **‹ Calendario** (BackLink, ≥`--control-h-sm` tall) returns to the month. Shared primitive: `CalendarDayLayout` — rendered **once** (no duplicated phone/desktop trees, so ids and state stay unique). CalendarMonth on phone uses a near-square aspect capped at `50dvh`, aligned to the top of the stage. Every phone calendar flow (pages and modals) uses it, never a sheet.
 
-A wizard step that paints days follows the same single tree: phone = calendar → toolbar → sticky Continuar (`WizardStickyCta`); md+ = calendar | panel.
+A wizard step that paints days follows the same single tree: phone = calendar → toolbar → sticky Continuar; md+ = calendar | panel.
 
 ## Paint mode (multi-day selection)
 

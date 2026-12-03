@@ -106,7 +106,7 @@ Modelo `AvailabilityRule` (casts array).
 
 Índice `(professional_id, starts_on, ends_on)`. Modelo `AvailabilityException` (`MODE_OFF`, `MODE_CUSTOM`, `REASONS`, scope `touching`).
 
-Programar N×M: una fila por cada (día × rango). Ejemplo: días 14 y 15, franja 09:00–12:00 → dos filas.
+Desde d63 no hay alta masiva de franjas: las franjas recurrentes salen de `availability_rules`.
 
 ### `appointments`
 

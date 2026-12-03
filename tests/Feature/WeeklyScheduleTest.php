@@ -151,7 +151,7 @@ class WeeklyScheduleTest extends TestCase
             ->assertNotFound();
         $this->actingAs($professional->user)
             ->post('/professionals/'.$other->id.'/rules', ['weekdays' => [4], 'ranges' => [['start' => '09:00', 'end' => '10:00']]])
-            ->assertForbidden();
+            ->assertRedirect('/profesional');
 
         $this->assertDatabaseHas('availability_rules', ['id' => $foreign->id]);
     }

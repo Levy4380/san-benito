@@ -17,7 +17,6 @@ use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\SpecialtyController as AdminSpecialtyController;
 use App\Http\Controllers\Admin\SurgeryController as AdminSurgeryController;
 use App\Http\Controllers\AgendaController;
-use App\Http\Controllers\AgendaProgramController;
 use App\Http\Controllers\AppointmentAttendanceController;
 use App\Http\Controllers\AppointmentCancellationController;
 use App\Http\Controllers\AppointmentController;
@@ -102,8 +101,6 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware(Permission::middleware(Permission::OwnAvailabilityProgram))->group(function () {
-        Route::post('/agenda/program', [AgendaProgramController::class, 'store'])->name('agenda.program.store');
-        Route::put('/agenda/windows/day', [AvailabilityWindowController::class, 'replaceDay'])->name('agenda.windows.day.update');
         /* d63: weekly schedule + exceptions. */
         Route::post('/agenda/rules', [WeeklyScheduleController::class, 'storeRule'])->name('agenda.rules.store');
         Route::put('/agenda/rules/{rule}', [WeeklyScheduleController::class, 'updateRule'])->whereNumber('rule')->name('agenda.rules.update');
@@ -131,10 +128,6 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware(Permission::middleware(Permission::AvailabilityProgram))->group(function () {
-        Route::post('/professionals/{professional}/windows/program', [AdminProfessionalWindowController::class, 'program'])->name('professionals.windows.program');
-        Route::put('/professionals/{professional}/windows/day', [AdminProfessionalWindowController::class, 'replaceDay'])
-            ->whereNumber('professional')
-            ->name('professionals.windows.day.update');
         Route::post('/professionals/{professional}/rules', [WeeklyScheduleController::class, 'storeRule'])->whereNumber('professional')->name('professionals.rules.store');
         Route::put('/professionals/{professional}/rules/{rule}', [WeeklyScheduleController::class, 'updateRule'])->whereNumber(['professional', 'rule'])->name('professionals.rules.update');
         Route::delete('/professionals/{professional}/rules/{rule}', [WeeklyScheduleController::class, 'destroyRule'])->whereNumber(['professional', 'rule'])->name('professionals.rules.destroy');
@@ -229,9 +222,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/historial/mis-turnos', fn (Request $request) => redirect()->route('professional.search.my-appointments', $request->query()))->name('legacy.history.my-appointments');
         });
 
-        Route::middleware(Permission::middleware(Permission::OwnAvailabilityProgram))->group(function () {
-            Route::get('/programar', [AgendaProgramController::class, 'create'])->name('agenda.program');
-        });
 
         Route::middleware(Permission::middleware(Permission::OwnPatientsView))->group(function () {
             Route::get('/mis-pacientes', [MyPatientsController::class, 'index'])->name('my-patients.index');
@@ -274,12 +264,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/profesionales/{professional}/agenda', [AdminProfessionalAgendaController::class, 'show'])
                 ->whereNumber('professional')
                 ->name('professionals.agenda');
-        });
-
-        Route::middleware(Permission::middleware(Permission::AvailabilityProgram))->group(function () {
-            Route::get('/profesionales/{professional}/programar', [AdminProfessionalWindowController::class, 'createProgram'])
-                ->whereNumber('professional')
-                ->name('professionals.program');
         });
 
         Route::middleware(Permission::middleware(Permission::SurgeriesCatalogView))->group(function () {

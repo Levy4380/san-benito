@@ -37,9 +37,8 @@ La UI de la demo sigue mostrando listas de horarios; **por detrás ya no hay fil
 
 | `#page-*` | Título UI | Qué hace | Nav |
 |---|---|---|---|
-| `#page-home` | “Hola, {Dr./Dra. apellido}” / “Gestioná tu agenda y tus pacientes.” | CTAs agenda / Programar / Mis pacientes. Próximos = 3 **reservas** de la semana. | Brand → home |
+| `#page-home` | “Hola, {Dr./Dra. apellido}” / “Gestioná tu agenda y tus pacientes.” | CTAs agenda / Configurar horarios (`/profesional/agenda?seccion=horarios`, d63) / Mis pacientes. Próximos = 3 **reservas** de la semana. | Brand → home |
 | `#page-agenda` | Mi agenda | Cal + panel en la misma `GET /profesional/agenda`. Query `panel=day\|load` (omitir = day), `date=` y `month=` (Y-m-d, opcional). El panel sigue en `date`. Cambiar de mes pide los tonos de ese mes (`month`) sin cambiar el día del panel. Panel del día: `DayTimeline` (d43, mismo componente que d42; franjas que solapan el día + reservas, contra la prop `now` del servidor; reemplaza la lista de reservas) + CTA **Cargar sobreturno**, que abre un modal sin reemplazar el panel (d44). `?panel=load` abre el modal de carga al entrar; **Cerrar** lo cierra y deja el panel en `day` sin perder `date` ni `month`. Asignar = click en un hueco de la timeline → **Confirmar turno** con día y horario fijos (d45, d46). **Cancelar turno** en una reserva (DELETE). **Cargar sobreturno** = franja corta (d16). No **Eliminar** en el hueco vacío (d12). Header **Programar horarios**. **Vigente: d59 + d62 + d63** (semana en columnas desde `lg`, día con tira de 7 días en teléfono, cirugías propias en la agenda); lo de arriba es historia. | Sí |
-| `#page-program` | Programar horarios (**sin entrada en la UI desde d63**: el horario se configura en la agenda) | GET `/profesional/programar` (`month` opcional). Días / Horario en state React (recargar la página = Días; cambiar de mes no resetea el paso). Días con franja o turno no se pintan. Guardar **persiste franjas** N×M, no turnos. | Sí |
 | `#page-patients` | Mis pacientes | Lista, vincular ≥ 2 caracteres, **Filtros** (obra social que acepta y especialidad propia, d22), **Abrir ficha** (perfil) y **Asignar turno** → `BookingDialog` con el paciente fijo (d45), sin salir de la página. La card no navega al click. | Sí |
 | `#page-patient-profile` | Perfil del paciente | Modal `PatientInfoModal` (no página, d27): `dl` de §4. **Asignar turno** sigue como acción de la card en Mis pacientes (d45). | No (hijo) |
 | `#page-settings` | (embebido en Mi perfil) | Duración para **partir** franjas al calcular huecos. No modifica franjas ni reservas. Sin ítem propio en la nav. | No (hijo de Mi perfil) |
@@ -84,7 +83,7 @@ Las reglas genéricas de componentes están en [../frontend/](../frontend/). Ac�
 - View switcher Lista / Calendario: wizard paso Horario y Mis turnos.
 - Home stacked CTAs: la fila secundaria (profesional) es una grilla de 2 o 3 columnas outline.
 - Login role stack: Patient = primario. Doctor y admin = outline. Columna full-width, alto `--control-h`.
-- Wizard footer: «Continuar >» (`book-next-btn`). Programar en teléfono: Continuar sticky (`WizardStickyCta`). Flujos de calendario en teléfono que usan `CalendarDayLayout`: Agenda / Book cal / Mis turnos cal / Slots / Cirugías / modales de agenda.
+- Wizard footer: «Continuar >» (`book-next-btn`). Flujos de calendario en teléfono que usan `CalendarDayLayout`: Agenda / Book cal / Mis turnos cal / Slots / Cirugías / modales de agenda.
 
 **Diálogos `workspace`** (pantalla completa en teléfono): agenda, sobreturno, booking.
 

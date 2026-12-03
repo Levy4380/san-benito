@@ -1,7 +1,6 @@
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
-import StageCard from '@/Components/Common/StageCard';
-import MobileDaySwap from '@/Components/Common/MobileDaySwap';
+import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import Time24 from '@/Components/Form/Time24';
@@ -198,13 +197,13 @@ export default function AdminSurgeryCalendar({
                     />
                 }
             >
-                <StageCard id="surgery-calendar">
-                    <MobileDaySwap dayOpen={mobileDayOpen} onBackToCalendar={() => setMobileDayOpen(false)} calendar={calendar} panel={panel} />
-                    <StageCard layout="split" className="max-md:!hidden">
-                        {calendar}
-                        {panel}
-                    </StageCard>
-                </StageCard>
+                <CalendarDayLayout
+                    id="surgery-calendar"
+                    dayOpen={mobileDayOpen}
+                    onBackToCalendar={() => setMobileDayOpen(false)}
+                    calendar={calendar}
+                    panel={panel}
+                />
             </PageScreen>
             {openSurgery ? (
                 <SurgeryDetailDialog
@@ -262,17 +261,20 @@ function ScheduleControls({
     return (
         <div className="grid gap-[var(--space-sm)]">
             <div className="flex flex-wrap gap-[var(--space-sm)]">
-                <Field label="Hora de inicio" htmlFor="schedule-start" flush>
+                <Field label="Hora de inicio" htmlFor="schedule-start-h" flush>
                     <Time24 id="schedule-start" value={start} onChange={onStart} blank={start === ''} />
                 </Field>
-                <Field label="Hora de fin" htmlFor="schedule-end" flush>
+                <Field label="Hora de fin" htmlFor="schedule-end-h" flush>
                     <Time24 id="schedule-end" value={end} onChange={onEnd} blank={end === ''} />
                 </Field>
             </div>
-            <p className={cn('m-0 text-sm', check.ok ? 'text-[oklch(36%_0.1_150)]' : 'text-[oklch(42%_0.14_25)]')} role="status">
+            <p className={cn('m-0 text-sm', check.ok ? 'text-status-attended-ink' : 'text-status-absent-ink')} role="status">
                 {check.message}
             </p>
-            <Field label="Huecos libres" flush>
+            <div role="group" aria-labelledby="schedule-gaps-label" className="grid gap-[0.35rem]">
+                <p id="schedule-gaps-label" className="m-0 text-sm leading-[1.3] font-medium text-ink">
+                    Huecos libres
+                </p>
                 {gaps.length === 0 ? (
                     <p className="m-0 text-sm text-ink-2">No quedan huecos libres de 30 min o más este día.</p>
                 ) : (
@@ -284,7 +286,7 @@ function ScheduleControls({
                         ))}
                     </div>
                 )}
-            </Field>
+            </div>
             <DialogActions>
                 <Btn type="button" variant="outline" onClick={onCancel}>
                     <Undo2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
@@ -332,6 +334,7 @@ function SurgeryTimeline({
             <div
                 className="timeline relative my-[0.4rem]"
                 style={{ height: `${(lastHour - firstHour) * 3}rem` } as CSSProperties}
+                role="group"
                 aria-label="Cirugías del día por hora"
             >
                 {Array.from({ length: lastHour - firstHour + 1 }, (_, index) => firstHour + index).map((hour) => (
@@ -377,8 +380,8 @@ function SurgeryTimeline({
                         className={cn(
                             'pointer-events-none absolute right-[0.35rem] left-[var(--tl-inset)] overflow-hidden rounded-[var(--radius-input)] border px-[0.45rem] py-[0.2rem] text-left text-[length:var(--text-xs)] leading-[1.25]',
                             preview.ok
-                                ? 'border-[oklch(40%_0.12_150)] bg-[oklch(90%_0.08_150)] text-[oklch(30%_0.08_150)]'
-                                : 'border-[oklch(45%_0.16_25)] bg-[oklch(92%_0.06_25)] text-[oklch(38%_0.12_25)]',
+                                ? 'border-ok bg-status-attended text-status-attended-ink'
+                                : 'border-danger bg-status-absent text-status-absent-ink',
                         )}
                         style={{ top: top(previewStart), height: height(previewEnd - previewStart) }}
                     >

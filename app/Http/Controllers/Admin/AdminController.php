@@ -14,6 +14,17 @@ class AdminController extends Controller
 {
     public function index(Request $request, AdminUserService $users): Response
     {
+        return $this->list($request, $users, false);
+    }
+
+    /** Deep link to the «Crear administrador» modal over the list (d35), not a separate page. */
+    public function create(Request $request, AdminUserService $users): Response
+    {
+        return $this->list($request, $users, true);
+    }
+
+    private function list(Request $request, AdminUserService $users, bool $creating): Response
+    {
         $term = $request->input('q');
 
         return Inertia::render('Admin/Admins', [
@@ -21,12 +32,8 @@ class AdminController extends Controller
             'filters' => [
                 'q' => is_string($term) ? $term : '',
             ],
+            'creating' => $creating,
         ]);
-    }
-
-    public function create(): Response
-    {
-        return Inertia::render('Admin/AdminCreate');
     }
 
     public function store(StoreAdminUserRequest $request, AdminUserService $users): RedirectResponse

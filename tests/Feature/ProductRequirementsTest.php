@@ -381,7 +381,7 @@ class ProductRequirementsTest extends TestCase
                 ->where('slots.0.starts_at', $start->format('Y-m-d H:i:s')));
 
         $this->actingAs($professional->user)
-            ->getJson('/agenda/assign-options?date='.$start->toDateString())
+            ->getJson('/professionals/'.$professional->id.'/slot-options?date='.$start->toDateString())
             ->assertOk()
             ->assertJsonCount(12, 'slots')
             ->assertJsonPath('slots.0.starts_at', $start->format('Y-m-d H:i:s'))
@@ -1053,7 +1053,7 @@ class ProductRequirementsTest extends TestCase
         ]);
 
         $this->actingAs($professional->user)
-            ->getJson('/agenda/assign-options?date='.$start->toDateString())
+            ->getJson('/professionals/'.$professional->id.'/slot-options?date='.$start->toDateString())
             ->assertOk()
             ->assertJsonCount(3, 'slots');
 
@@ -1286,7 +1286,7 @@ class ProductRequirementsTest extends TestCase
         $this->actingAs($super)
             ->get('/admin/administradores/crear')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Admin/AdminCreate'));
+            ->assertInertia(fn ($page) => $page->component('Admin/Admins')->where('creating', true));
 
         $this->actingAs($super)
             ->getJson('/patients/create')

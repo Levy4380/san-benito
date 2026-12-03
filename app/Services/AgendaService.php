@@ -11,10 +11,7 @@ use Illuminate\Support\Collection;
 
 class AgendaService
 {
-    public function __construct(
-        private readonly AvailabilityService $availability,
-        private readonly ProfessionalPatientService $links,
-    ) {}
+    public function __construct(private readonly AvailabilityService $availability) {}
 
     /**
      * @return array<string, mixed>
@@ -90,39 +87,6 @@ class AgendaService
     }
 
     /**
-     * Data for the professional's assign modal: linked patients, specialties, upcoming days with free slots and the free slots of one day.
-     *
-     * @return array<string, mixed>
-     */
-    public function assignOptions(Professional $professional, ?string $date, ?string $month = null): array
-    {
-        $days = $this->availability->upcomingDaysWithSlots($professional, 10);
-        $day = $date ? Carbon::parse($date) : Carbon::parse($days->first() ?? now());
-        $dayStart = $day->copy()->startOfDay();
-        $dayEnd = $day->copy()->endOfDay();
-
-        $slots = $dayEnd->lt(now())
-            ? collect()
-            : $this->availability->calculateSlots($professional, $dayStart->lt(now()) ? now() : $dayStart, $dayEnd)->values();
-
-        return [
-            'date' => $day->toDateString(),
-            'today' => now()->toDateString(),
-            'days' => $days,
-            'slots' => $slots,
-            'slotMinutes' => $professional->slot_duration_minutes,
-            'timeline' => $this->dayTimeline($professional, $day),
-            'tones' => $this->tonesForMonth($professional, Carbon::parse($month ?? now()->toDateString())),
-            'patients' => $this->links->patientsFor($professional)
-                ->map(fn ($patient) => ['id' => $patient->id, 'name' => $patient->name, 'dni' => $patient->dni])
-                ->values(),
-            'specialties' => $professional->specialties()->orderBy('name')->get(['specialties.id', 'specialties.name'])
-                ->map(fn ($specialty) => ['id' => $specialty->id, 'name' => $specialty->name])
-                ->values(),
-        ];
-    }
-
-    /**
      * Reprogramar modal (d51): the professional's month tones, one day's timeline and its free slots.
      * Default day = the appointment's own day. `overbook` tells the client to also offer sobreturnos (staff).
      *
@@ -132,12 +96,7 @@ class AgendaService
     {
         $professional = $appointment->professional()->firstOrFail();
         $day = Carbon::parse($date ?? $appointment->starts_at->toDateString());
-        $dayStart = $day->copy()->startOfDay();
-        $dayEnd = $day->copy()->endOfDay();
-
-        $slots = $dayEnd->lt(now())
-            ? collect()
-            : $this->availability->calculateSlots($professional, $dayStart->lt(now()) ? now() : $dayStart, $dayEnd)->values();
+        $slots = $this->availability->freeSlotsOfDay($professional, $day);
 
         return [
             'date' => $day->toDateString(),
@@ -229,7 +188,7 @@ class AgendaService
      *
      * @return array{windows: Collection<int, AvailabilityWindow>, appointments: Collection<int, Appointment>, now: string}
      */
-    private function dayTimeline(Professional $professional, Carbon $day): array
+    public function dayTimeline(Professional $professional, Carbon $day): array
     {
         $dayStart = $day->copy()->startOfDay();
         $dayEnd = $day->copy()->endOfDay();
@@ -273,6 +232,32 @@ class AgendaService
         );
 
         return $this->calendarTones($professional, $monthStart, $monthEnd, $slots, $appointments, $windows);
+    }
+
+    /**
+     * Props of the Programar wizard (`Professional/Program`), shared by the professional's own page and
+     * the staff one; a past or invalid `month` falls back to the current month.
+     *
+     * @return array<string, mixed>
+     */
+    public function programPage(Professional $professional, ?string $month): array
+    {
+        $today = now()->toDateString();
+        $view = is_string($month) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $month) === 1 ? Carbon::parse($month) : now();
+
+        if ($view->copy()->endOfMonth()->toDateString() < $today) {
+            $view = now();
+        }
+
+        $calendar = $this->programCalendar($professional, $view);
+
+        return [
+            'professional' => $professional->load(['user', 'specialties']),
+            'month' => $view->copy()->startOfMonth()->toDateString(),
+            'today' => $today,
+            'tones' => $calendar['tones'],
+            'blockedDates' => $calendar['blockedDates'],
+        ];
     }
 
     /**

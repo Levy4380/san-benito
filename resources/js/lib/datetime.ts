@@ -57,6 +57,13 @@ export function formatDateLabel(dateKey: string): string {
     return new Date(year, (month ?? 1) - 1, day).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
+/** «mié 3 dic»: compact date for cards and lists (never show raw Y-m-d to people). */
+export function shortDateLabel(dateKey: string): string {
+    const [year, month, day] = dateKey.slice(0, 10).split('-').map(Number);
+
+    return new Date(year, (month ?? 1) - 1, day).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 export function minutesBetween(start: string, end: string): number {
     const [startHour, startMinute] = start.split(':').map(Number);
     const [endHour, endMinute] = end.split(':').map(Number);

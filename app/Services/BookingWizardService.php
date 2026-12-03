@@ -81,6 +81,7 @@ class BookingWizardService
             'slots' => $slots,
             'daysWithSlots' => $daysWithSlots,
             'has_health_insurance' => $insuranceId !== null,
+            'my_health_insurance' => $insuranceId === null ? null : ['id' => $insuranceId, 'name' => $patient->healthInsurances->first()->name],
             'filters' => [
                 'coverage' => $effective,
                 'specialty_id' => $effective ? $specialtyId : null,

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
 import WeekTimeline, { blocksOnDay } from '@/Components/Calendar/WeekTimeline';
-import MobileDaySwap from '@/Components/Common/MobileDaySwap';
+import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
@@ -59,8 +59,8 @@ export default function MyAppointments({ appointments, today, now }: Props) {
         />
     );
 
-    const dayPanel = (sheet = false) => (
-        <Panel className="h-full min-h-0" sheet={sheet} title={selected ? formatDateLabel(selected) : undefined}>
+    const dayPanel = () => (
+        <Panel className="h-full min-h-0" title={selected ? formatDateLabel(selected) : undefined}>
             {selected ? (
                 <DayTimeline
                     className="mt-[var(--space-xs)] min-h-[12rem] flex-1"
@@ -115,36 +115,20 @@ export default function MyAppointments({ appointments, today, now }: Props) {
                     />
                 }
             >
-                <StageCard id="my-body">
-                    {mode === 'month' ? (
-                        <>
-                            <MobileDaySwap
-                                dayOpen={mobileDayOpen}
-                                onBackToCalendar={() => setMobileDayOpen(false)}
-                                backLabel="Mes"
-                                calendar={calendar}
-                                panel={dayPanel()}
-                            />
-                            <StageCard layout="split" className="max-md:!hidden">
-                                <CalendarMonth
-                                    month={month}
-                                    selected={selected}
-                                    tones={tones}
-                                    minDate={today}
-                                    onSelect={setSelected}
-                                    onMonthChange={setMonth}
-                                    legend={[
-                                        { tone: 'empty', label: 'Sin turnos' },
-                                        { tone: 'has', label: 'Con turnos' },
-                                    ]}
-                                />
-                                {dayPanel(true)}
-                            </StageCard>
-                        </>
-                    ) : (
+                {mode === 'month' ? (
+                    <CalendarDayLayout
+                        id="my-body"
+                        dayOpen={mobileDayOpen}
+                        onBackToCalendar={() => setMobileDayOpen(false)}
+                        backLabel="Mes"
+                        calendar={calendar}
+                        panel={dayPanel()}
+                    />
+                ) : (
+                    <StageCard id="my-body">
                         <WeekTimeline today={today} now={now} appointments={appointments} onSelect={setOpenId} />
-                    )}
-                </StageCard>
+                    </StageCard>
+                )}
             </PageScreen>
             {open ? (
                 <AppointmentDetailDialog appointment={open} onDismiss={() => setOpenId(null)} />

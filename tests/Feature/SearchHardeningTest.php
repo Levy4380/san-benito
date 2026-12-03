@@ -246,7 +246,7 @@ class SearchHardeningTest extends TestCase
 
     public function test_sidebar_buscador_nav_contract_without_reservas_or_search_child(): void
     {
-        $sidebar = File::get(base_path('resources/js/Components/Layout/Sidebar.tsx'));
+        $sidebar = File::get(base_path('resources/js/lib/nav.ts'));
 
         $this->assertStringNotContainsString("label: 'Reservas'", $sidebar);
         $this->assertStringNotContainsString('/admin/reservas', $sidebar);

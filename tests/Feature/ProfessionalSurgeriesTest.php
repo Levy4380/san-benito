@@ -672,7 +672,7 @@ class ProfessionalSurgeriesTest extends TestCase
 
         $cirugias = file_get_contents(base_path('cirugias.md'));
         $design = file_get_contents(base_path('new-design.md'));
-        $sidebar = file_get_contents(base_path('resources/js/Components/Layout/Sidebar.tsx'));
+        $sidebar = file_get_contents(base_path('resources/js/lib/nav.ts'));
         $portalPage = file_get_contents(base_path('resources/js/Pages/Professional/Surgeries.tsx'));
 
         $this->assertIsString($cirugias);

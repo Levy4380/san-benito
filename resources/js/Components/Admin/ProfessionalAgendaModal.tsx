@@ -1,21 +1,18 @@
 import AgendaDialog from '@/Components/Admin/AgendaDialog';
-import DayWindowsList from '@/Components/Agenda/DayWindowsList';
 import EditDayWindowsDialog from '@/Components/Agenda/EditDayWindowsDialog';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
-import { ConfirmDialog, useConfirm } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
-import Hint from '@/Components/Surfaces/Hint';
 import { addMinutes } from '@/lib/booking';
 import { clinicHours, clockMinutes, useClinic } from '@/lib/clinic';
-import { formatDateLabel, wallDate } from '@/lib/datetime';
+import { wallDate } from '@/lib/datetime';
 import { getJson } from '@/lib/json';
 import { overbookSlots } from '@/lib/overbook';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { AppointmentRecord, AvailabilityWindowRecord, ProfessionalRecord, SharedData, Slot } from '@/types';
-import { Link, router, usePage } from '@inertiajs/react';
-import { CalendarPlus, Plus } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { CalendarPlus, Pencil } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 type AgendaPayload = {
@@ -47,11 +44,9 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
     const [month, setMonth] = useState('');
     const [data, setData] = useState<AgendaPayload | null>(null);
     const [failed, setFailed] = useState(false);
-    const [overbookOpen, setOverbookOpen] = useState(false);
     const [confirming, setConfirming] = useState<{ startsAt: string; overbook: boolean } | null>(null);
     const [openAppointmentId, setOpenAppointmentId] = useState<number | null>(null);
     const [editingDay, setEditingDay] = useState(false);
-    const { ask, dialog } = useConfirm();
     const [version, setVersion] = useState(0);
     const reload = () => setVersion((current) => current + 1);
 
@@ -74,31 +69,20 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
         return () => controller.abort();
     }, [professionalId, date, version]);
 
-    const canProgram = hasPermission(auth.user?.permissions, Permission.AvailabilityProgram);
-    const canDeleteWindow = hasPermission(auth.user?.permissions, Permission.AvailabilityDelete);
+    const permissions = auth.user?.permissions;
+    const canProgram = hasPermission(permissions, Permission.AvailabilityProgram);
+    const assigning = hasPermission(permissions, Permission.AppointmentsAssign);
     const selectedDate = data?.selectedDate ?? null;
     const canEditDay = Boolean(canProgram && data && selectedDate && selectedDate >= wallDate(data.timeline.now));
-
-    const removeWindow = async (windowId: number) => {
-        const ok = await ask({
-            title: 'Borrar franja',
-            message: '¿Borrar esta franja? Solo se puede si no tiene reservas.',
-            confirmLabel: 'Borrar',
-            danger: true,
-        });
-        if (ok) {
-            router.delete(`/professionals/${professionalId}/windows/${windowId}`, { preserveScroll: true, preserveState: true, onSuccess: reload });
-        }
-    };
     const openAppointment = data?.timeline.appointments.find((appointment) => appointment.id === openAppointmentId) ?? null;
-    const assigning = hasPermission(auth.user?.permissions, Permission.AppointmentsAssign);
     const hours = selectedDate ? clinicHours(selectedDate, clinic) : null;
     const openMinutes = clockMinutes(hours?.opensAt ?? clinic.opensAt);
     const closeMinutes = clockMinutes(hours?.closesAt ?? clinic.closesAt);
     const dayOpen = hours !== null;
 
-    const sobreturnoSlots = useMemo<FreeSlot[]>(() => {
-        if (!data || !selectedDate) {
+    /* One timeline for everything: a free slot inside a franja assigns, a gap outside the franjas is a sobreturno. */
+    const freeSlots = useMemo<FreeSlot[]>(() => {
+        if (!data || !selectedDate || !assigning) {
             return [];
         }
 
@@ -115,85 +99,19 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
         });
 
         return [...assign, ...overbook].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-    }, [data, selectedDate, openMinutes, closeMinutes, dayOpen]);
+    }, [data, selectedDate, assigning, openMinutes, closeMinutes, dayOpen]);
 
-    const selectDay = (next: string) => {
-        setDate(next);
-    };
-
-    const changeMonth = (next: string) => {
-        setMonth(next);
-        setDate(next);
-    };
-
-    const openBooking = (startsAt: string) => setConfirming({ startsAt, overbook: false });
-
-    const pickOverbook = (startsAt: string) => setConfirming({ startsAt, overbook: !data?.slots.some((slot) => slot.starts_at === startsAt) });
+    const pickSlot = (startsAt: string) => setConfirming({ startsAt, overbook: !data?.slots.some((slot) => slot.starts_at === startsAt) });
 
     const booked = () => {
         setConfirming(null);
-        setOverbookOpen(false);
         reload();
     };
-
-    const panel =
-        data && selectedDate ? (
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                <DayTimeline
-                    className="mt-[var(--space-xs)] min-h-[12rem] flex-1"
-                    date={selectedDate}
-                    now={data.timeline.now}
-                    stepMinutes={data.professional.slot_duration_minutes}
-                    bands={data.timeline.windows.map((window) => ({
-                        key: window.id,
-                        starts_at: window.starts_at,
-                        ends_at: window.ends_at,
-                    }))}
-                    blocks={data.timeline.appointments.map((appointment) => ({
-                        key: appointment.id,
-                        starts_at: appointment.starts_at,
-                        ends_at: appointment.ends_at,
-                        title: appointment.patient?.name ?? 'Paciente',
-                        subtitle: appointment.specialty?.name,
-                    }))}
-                    onBlockSelect={(key) => setOpenAppointmentId(Number(key))}
-                    freeSlots={assigning ? data.slots : undefined}
-                    onFreeSelect={assigning ? openBooking : undefined}
-                />
-                <DayWindowsList
-                    className="pt-[var(--space-sm)]"
-                    windows={data.timeline.windows}
-                    appointments={data.timeline.appointments}
-                    slotMinutes={data.professional.slot_duration_minutes}
-                    onEdit={canEditDay ? () => setEditingDay(true) : undefined}
-                    onDelete={canDeleteWindow ? removeWindow : undefined}
-                />
-                {assigning || canProgram ? (
-                    <div className="flex shrink-0 flex-wrap justify-end gap-[0.55rem] pt-[var(--space-sm)]">
-                        {canProgram ? (
-                            <Btn asChild variant="outline">
-                                <Link href={`/admin/profesionales/${professionalId}/programar`}>
-                                    <CalendarPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                    Programar horarios
-                                </Link>
-                            </Btn>
-                        ) : null}
-                        {assigning ? (
-                            <Btn type="button" onClick={() => setOverbookOpen(true)}>
-                                <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                Cargar sobreturno
-                            </Btn>
-                        ) : null}
-                    </div>
-                ) : null}
-            </div>
-        ) : null;
 
     return (
         <>
             <AgendaDialog
                 title={`Agenda de ${name}`}
-                message={selectedDate ? formatDateLabel(selectedDate) : undefined}
                 onDismiss={onDismiss}
                 failed={failed}
                 month={month}
@@ -204,22 +122,38 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
                     { tone: 'empty', label: 'Sin reservas' },
                     { tone: 'has', label: 'Con reservas' },
                 ]}
-                onSelect={selectDay}
-                onMonthChange={changeMonth}
-                panelTitle={selectedDate ? `Agenda del ${formatDateLabel(selectedDate)}` : undefined}
-                panel={panel}
-            />
-            {data && overbookOpen && selectedDate ? (
-                <ConfirmDialog
-                    title="Cargar sobreturno"
-                    message={formatDateLabel(selectedDate)}
-                    onDismiss={() => setOverbookOpen(false)}
-                    kind="workspace"
-                >
-                    <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-sm)]">
-                        <Hint className="m-0">
-                            Elegí un horario: dentro de una franja se asigna el hueco libre; fuera de ella queda como sobreturno.
-                        </Hint>
+                onSelect={setDate}
+                onMonthChange={(next) => {
+                    setMonth(next);
+                    setDate(next);
+                }}
+                calendarActions={
+                    canProgram ? (
+                        <Btn asChild variant="outline">
+                            <Link href={`/admin/profesionales/${professionalId}/programar`}>
+                                <CalendarPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                Programar horarios
+                            </Link>
+                        </Btn>
+                    ) : null
+                }
+                dayActions={
+                    canEditDay ? (
+                        <Btn
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="size-[var(--control-h)] min-h-[var(--control-h)]"
+                            aria-label="Editar franjas del día"
+                            title="Editar franjas del día"
+                            onClick={() => setEditingDay(true)}
+                        >
+                            <Pencil className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                        </Btn>
+                    ) : null
+                }
+                timeline={
+                    data && selectedDate ? (
                         <DayTimeline
                             className="min-h-[12rem] flex-1"
                             date={selectedDate}
@@ -237,12 +171,13 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
                                 title: appointment.patient?.name ?? 'Paciente',
                                 subtitle: appointment.specialty?.name,
                             }))}
-                            freeSlots={sobreturnoSlots}
-                            onFreeSelect={pickOverbook}
+                            onBlockSelect={(key) => setOpenAppointmentId(Number(key))}
+                            freeSlots={freeSlots}
+                            onFreeSelect={assigning ? pickSlot : undefined}
                         />
-                    </div>
-                </ConfirmDialog>
-            ) : null}
+                    ) : null
+                }
+            />
             {data && confirming ? (
                 <BookingConfirmDialog
                     professional={{
@@ -281,7 +216,6 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
                     }}
                 />
             ) : null}
-            {dialog}
         </>
     );
 }

@@ -121,7 +121,8 @@ export default function AgendaDayView({
                 id="agenda-calendar"
                 className={cn(
                     'flex shrink-0 flex-col gap-[var(--space-sm)]',
-                    split ? 'max-md:order-2 md:min-h-0 md:justify-center' : 'order-2 mx-auto w-full max-w-[28rem]',
+                    /* CalendarMonth fills its parent's height from md+ (container queries), so compact gives it one. */
+                    split ? 'max-md:order-2 md:min-h-0 md:justify-center' : 'order-2 mx-auto w-full max-w-[28rem] md:h-[min(24rem,55dvh)]',
                     !calendarOpen && (split ? 'max-md:hidden' : 'hidden'),
                 )}
             >

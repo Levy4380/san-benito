@@ -32,7 +32,7 @@ export default function ProfessionalInfoModal({ professional, specialties, onDis
 
     return (
         <>
-            <ConfirmDialog title={professional.user.name} message="Datos del profesional." onDismiss={onDismiss} kind="info">
+            <ConfirmDialog title={professional.display_name} message="Datos del profesional." onDismiss={onDismiss} kind="info">
                 <div className="max-h-[min(60dvh,calc(100dvh-10rem))] overflow-y-auto">
                     <ProfessionalProfileFields
                         professional={professional}
@@ -47,7 +47,7 @@ export default function ProfessionalInfoModal({ professional, specialties, onDis
                 </DialogActions>
             </ConfirmDialog>
             {editing === 'specialties' ? (
-                <ConfirmDialog title="Especialidades" message={professional.user.name} onDismiss={() => setEditing(null)} kind="info">
+                <ConfirmDialog title="Especialidades" message={professional.display_name} onDismiss={() => setEditing(null)} kind="info">
                     <AssociateSpecialtiesForm professional={professional} specialties={specialties} onSaved={() => setEditing(null)} />
                 </ConfirmDialog>
             ) : null}
@@ -81,7 +81,7 @@ function HealthInsuranceEditor({ professional, onDismiss }: { professional: Prof
     const assigned = professional.health_insurances ?? [];
 
     return (
-        <ConfirmDialog title="Obras sociales" message={professional.user.name} onDismiss={onDismiss} kind="info">
+        <ConfirmDialog title="Obras sociales" message={professional.display_name} onDismiss={onDismiss} kind="info">
             {failed ? (
                 <Empty>No se pudieron cargar las obras sociales.</Empty>
             ) : options === null ? (

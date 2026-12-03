@@ -6,6 +6,7 @@ use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Services\PatientService;
+use App\Services\ProfessionalService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ class ProfileController extends Controller
     /**
      * Update the user's profile settings.
      */
-    public function update(ProfileUpdateRequest $request, PatientService $patients): RedirectResponse
+    public function update(ProfileUpdateRequest $request, PatientService $patients, ProfessionalService $professionals): RedirectResponse
     {
         $user = $request->user();
         $user->fill($request->validated());
@@ -49,6 +50,7 @@ class ProfileController extends Controller
         $user->save();
 
         $patients->syncIdentity($user);
+        $professionals->syncIdentity($user);
 
         return to_route('profile.edit');
     }

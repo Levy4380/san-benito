@@ -88,7 +88,7 @@ export default function AdminHome({ appointments, surgeries }: Props) {
                                         >
                                             <HomeRow
                                                 primary={`${wallTime(appointment.starts_at)} — ${wallTime(appointment.ends_at)} · ${appointment.patient?.name ?? ''}`}
-                                                secondary={`${appointment.professional?.user.name ?? ''} · ${appointment.specialty?.name ?? ''}`}
+                                                secondary={`${appointment.professional?.display_name ?? ''} · ${appointment.specialty?.name ?? ''}`}
                                             />
                                         </HomeUpcomingItem>
                                     ))}
@@ -116,7 +116,7 @@ export default function AdminHome({ appointments, surgeries }: Props) {
                                         <HomeUpcomingItem key={surgery.id} onClick={() => setOpenSurgeryId(surgery.id)} aria-haspopup="dialog">
                                             <HomeRow
                                                 primary={`${surgery.starts_at && surgery.ends_at ? `${surgeryRange(surgery.starts_at, surgery.ends_at)} · ` : ''}${surgery.patient?.name ?? ''}`}
-                                                secondary={`Solicita: ${surgery.professional?.user.name ?? ''}`}
+                                                secondary={`Solicita: ${surgery.professional?.display_name ?? ''}`}
                                             />
                                         </HomeUpcomingItem>
                                     ))}

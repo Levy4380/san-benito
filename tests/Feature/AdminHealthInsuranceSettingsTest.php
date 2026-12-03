@@ -67,6 +67,7 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             ])->assertRedirect(RoleRedirector::landing($user));
             $this->actingAs($user)->patch('/patients/'.$patient->id.'/health-insurance', [
                 'health_insurance_id' => $healthInsurance->id,
+                'affiliate_number' => '123456',
             ])->assertRedirect(RoleRedirector::landing($user));
         }
 
@@ -109,7 +110,11 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             ->post('/professionals', [
                 'name' => 'Carla Ruiz',
                 'email' => 'carla@example.com',
+                'with_account' => true,
                 'password' => 'password',
+                'dni' => '3088888',
+                'gender' => 'female',
+                'degree' => 'doctor',
                 'license_number' => 'MN-88888',
                 'specialty_ids' => [Specialty::query()->firstOrFail()->id],
                 'health_insurance_ids' => [$created->id],
@@ -127,7 +132,11 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             ->post('/professionals', [
                 'name' => 'Sin Obra',
                 'email' => 'sinobra@example.com',
+                'with_account' => true,
                 'password' => 'password',
+                'dni' => '3088889',
+                'gender' => 'female',
+                'degree' => 'doctor',
                 'license_number' => 'MN-88889',
                 'specialty_ids' => [Specialty::query()->firstOrFail()->id],
                 'health_insurance_ids' => [],
@@ -313,6 +322,7 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '40111999',
             'birth_date' => '1995-04-10',
+            'address' => 'Av. Siempre Viva 742',
             'health_insurance_id' => 'OSDE',
         ])->assertSessionHasErrors('health_insurance_id');
 
@@ -328,6 +338,7 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '40111888',
             'birth_date' => '1995-04-10',
+            'address' => 'Av. Siempre Viva 742',
             'health_insurance_id' => '',
         ])->assertRedirect('/paciente');
 
@@ -345,7 +356,9 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '40111777',
             'birth_date' => '1994-04-10',
+            'address' => 'Av. Siempre Viva 742',
             'health_insurance_id' => $osde->id,
+            'affiliate_number' => '123456',
         ])->assertRedirect('/paciente');
 
         $linked = User::query()->where('email', 'luis-osde@example.com')->first();
@@ -370,6 +383,7 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             ->from('/admin/pacientes')
             ->patch('/patients/'.$patient->id.'/health-insurance', [
                 'health_insurance_id' => $swiss->id,
+                'affiliate_number' => '123456',
             ])
             ->assertRedirect('/admin/pacientes');
 

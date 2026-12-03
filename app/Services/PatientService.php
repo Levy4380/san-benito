@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 class PatientService
 {
     /**
-     * @param  array{name: string, email: string, password: string, dni: string, birth_date: string, phone?: string|null, health_insurance_id?: int|null}  $data
+     * @param  array{name: string, email: string, password: string, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
      */
     public function register(array $data): User
     {
@@ -46,7 +46,7 @@ class PatientService
     }
 
     /**
-     * @param  array{name: string, email: string, dni: string, birth_date: string, phone?: string|null, health_insurance_id?: int|null}  $data
+     * @param  array{name: string, email: string, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
      */
     public function createWithoutAccount(array $data): Patient
     {
@@ -57,6 +57,8 @@ class PatientService
                 'phone' => $data['phone'] ?? null,
                 'dni' => $data['dni'],
                 'birth_date' => $data['birth_date'],
+                'address' => $data['address'] ?? null,
+                'affiliate_number' => $this->affiliateNumberFor($data),
             ]);
 
             $this->syncOptionalHealthInsurance($patient, $data['health_insurance_id'] ?? null);
@@ -80,11 +82,15 @@ class PatientService
         ]);
     }
 
-    public function syncHealthInsurance(Patient $patient, ?int $healthInsuranceId): Patient
+    public function syncHealthInsurance(Patient $patient, ?int $healthInsuranceId, ?string $affiliateNumber = null): Patient
     {
         $patient->healthInsurances()->sync(
             $healthInsuranceId === null ? [] : [$healthInsuranceId],
         );
+
+        $patient->update([
+            'affiliate_number' => $healthInsuranceId === null ? null : $affiliateNumber,
+        ]);
 
         return $patient->refresh()->load(['user', 'healthInsurances']);
     }
@@ -193,7 +199,7 @@ class PatientService
     }
 
     /**
-     * @param  array{name: string, email: string, password: string, dni: string, birth_date: string, phone?: string|null, health_insurance_id?: int|null}  $data
+     * @param  array{name: string, email: string, password: string, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
      */
     private function createAccount(array $data): User
     {
@@ -211,6 +217,8 @@ class PatientService
             'phone' => $data['phone'] ?? null,
             'dni' => $data['dni'],
             'birth_date' => $data['birth_date'],
+            'address' => $data['address'] ?? null,
+            'affiliate_number' => $this->affiliateNumberFor($data),
         ]);
 
         $this->syncOptionalHealthInsurance($patient, $data['health_insurance_id'] ?? null);
@@ -253,11 +261,28 @@ class PatientService
             'user_id' => $user->id,
             'name' => $data['name'],
             'phone' => $data['phone'] ?? null,
+            'address' => $data['address'] ?? $patient->address,
         ]);
 
         $user->assignRole('patient');
 
         return $user;
+    }
+
+    /**
+     * d56: the número de afiliado only makes sense with an obra social (Particular has none).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function affiliateNumberFor(array $data): ?string
+    {
+        $insurance = $data['health_insurance_id'] ?? null;
+
+        if ($insurance === null || $insurance === '') {
+            return null;
+        }
+
+        return $data['affiliate_number'] ?? null;
     }
 
     private function syncOptionalHealthInsurance(Patient $patient, mixed $healthInsuranceId): void

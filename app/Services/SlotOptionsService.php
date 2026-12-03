@@ -34,7 +34,7 @@ class SlotOptionsService
             abort(403);
         }
 
-        $professional->loadMissing(['user', 'specialties']);
+        $professional->loadMissing(['specialties']);
         $days = $this->availability->upcomingDaysWithSlots($professional, $full ? 10 : 12);
         $day = Carbon::parse($date ?? $days->first() ?? now()->toDateString());
         $slots = $full
@@ -51,7 +51,7 @@ class SlotOptionsService
         return [
             'professional' => [
                 'id' => $professional->id,
-                'name' => $professional->user->name,
+                'name' => $professional->display_name,
                 'slotMinutes' => (int) $professional->slot_duration_minutes,
                 'specialties' => $professional->specialties
                     ->sortBy('name')

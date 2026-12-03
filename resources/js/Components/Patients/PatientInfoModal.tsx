@@ -2,6 +2,7 @@ import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import NativeSelect from '@/Components/Form/NativeSelect';
+import TextInput from '@/Components/Form/TextInput';
 import PatientProfileFields from '@/Components/Patients/PatientProfileFields';
 import Empty from '@/Components/Surfaces/Empty';
 import Hint from '@/Components/Surfaces/Hint';
@@ -99,6 +100,7 @@ function PatientInsuranceForm({
 }) {
     const form = useForm({
         health_insurance_id: profile.healthInsuranceId ? String(profile.healthInsuranceId) : '',
+        affiliate_number: profile.patient.affiliate_number ?? '',
     });
 
     return (
@@ -123,6 +125,16 @@ function PatientInsuranceForm({
                     ))}
                 </NativeSelect>
             </Field>
+            {form.data.health_insurance_id !== '' ? (
+                <Field label="Número de afiliado" htmlFor="modal_affiliate_number" error={form.errors.affiliate_number}>
+                    <TextInput
+                        id="modal_affiliate_number"
+                        value={form.data.affiliate_number}
+                        onChange={(event) => form.setData('affiliate_number', event.target.value)}
+                        required
+                    />
+                </Field>
+            ) : null}
             <DialogActions>
                 <Btn type="submit" disabled={form.processing}>
                     <Save className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />

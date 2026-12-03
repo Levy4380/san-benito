@@ -105,7 +105,7 @@ export default function AdminSurgeryCalendar({
                 {rescheduling && surgery.starts_at && surgery.ends_at
                     ? ` · Hoy: ${formatDateLabel(surgery.starts_at.slice(0, 10))} ${surgeryRange(surgery.starts_at, surgery.ends_at)}.`
                     : ''}
-                {` · Solicita ${surgery.professional?.user.name}. Elegí un día y un horario libre.`}
+                {` · Solicita ${surgery.professional?.display_name}. Elegí un día y un horario libre.`}
             </>
         ) : (
             calendarDescription
@@ -371,7 +371,7 @@ function SurgeryTimeline({
                             style={{ top: top(startMin), height: `calc(${height(endMin - startMin)} - 2px)` }}
                         >
                             <strong className="font-mono">{surgeryRange(surgery.starts_at, surgery.ends_at)}</strong>{' '}
-                            {surgery.patient?.name} · {surgery.professional?.user.name}
+                            {surgery.patient?.name} · {surgery.professional?.display_name}
                         </Tag>
                     );
                 })}

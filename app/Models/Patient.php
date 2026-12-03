@@ -26,6 +26,8 @@ class Patient extends Model
         'phone',
         'dni',
         'birth_date',
+        'address',
+        'affiliate_number',
     ];
 
     /**

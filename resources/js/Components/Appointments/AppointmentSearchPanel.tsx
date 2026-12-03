@@ -61,7 +61,7 @@ function lockedLabel(
         return filters.date ? formatDateLabel(filters.date).replace(/^./, (letter) => letter.toUpperCase()) : '';
     }
     if (by === 'professional') {
-        return professionals?.find((item) => item.id === filters.professional_id)?.user.name ?? '';
+        return professionals?.find((item) => item.id === filters.professional_id)?.display_name ?? '';
     }
     if (by === 'patient') {
         return patients.find((item) => item.id === filters.patient_id)?.name ?? '';
@@ -191,7 +191,7 @@ export default function AppointmentSearchPanel({
                                             { value: '', label: 'Elegí un doctor…' },
                                             ...(professionals ?? []).map((professional) => ({
                                                 value: String(professional.id),
-                                                label: professional.user.name,
+                                                label: professional.display_name,
                                             })),
                                         ]}
                                     />
@@ -271,7 +271,7 @@ export default function AppointmentSearchPanel({
                                                         { value: '', label: 'Todos' },
                                                         ...professionals.map((professional) => ({
                                                             value: String(professional.id),
-                                                            label: professional.user.name,
+                                                            label: professional.display_name,
                                                         })),
                                                     ]}
                                                 />

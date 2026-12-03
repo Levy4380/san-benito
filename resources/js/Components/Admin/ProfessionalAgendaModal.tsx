@@ -247,7 +247,7 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
                 <BookingConfirmDialog
                     professional={{
                         id: data.professional.id,
-                        name: data.professional.user.name,
+                        name: data.professional.display_name,
                         specialties: data.professional.specialties,
                         healthInsuranceIds: data.acceptedHealthInsuranceIds,
                     }}

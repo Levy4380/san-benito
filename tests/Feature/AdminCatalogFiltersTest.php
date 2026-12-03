@@ -46,12 +46,12 @@ class AdminCatalogFiltersTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin/profesionales?specialty_id='.$specialty->id)
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('professionals', 1)->where('professionals.0.user.name', 'Ana Pérez'));
+            ->assertInertia(fn ($page) => $page->has('professionals', 1)->where('professionals.0.name', 'Ana Pérez'));
 
         $this->actingAs($admin)
             ->get('/admin/profesionales?q=Ana')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('professionals', 1)->where('professionals.0.user.name', 'Ana Pérez'));
+            ->assertInertia(fn ($page) => $page->has('professionals', 1)->where('professionals.0.name', 'Ana Pérez'));
 
         $this->actingAs($admin)
             ->get('/admin/profesionales?specialty_id=all')

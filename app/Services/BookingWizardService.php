@@ -46,7 +46,7 @@ class BookingWizardService
         $daysWithSlots = collect();
 
         if ($effective !== null && $professionalId) {
-            $professional = Professional::query()->with(['user', 'specialties'])->find($professionalId);
+            $professional = Professional::query()->with(['specialties'])->find($professionalId);
 
             if (
                 $professional

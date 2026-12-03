@@ -152,7 +152,7 @@ export default function Book({
                                     <NameSearch id="professional-search" value={professionalQuery} onChange={setProfessionalQuery} />
                                     <FilteredList
                                         items={professionals.filter((item) =>
-                                            matchesQuery(`${item.user.name} ${specialtyNames(item.specialties)}`, professionalQuery),
+                                            matchesQuery(`${item.display_name} ${specialtyNames(item.specialties)}`, professionalQuery),
                                         )}
                                         empty="Ningún profesional coincide."
                                         render={(item) => (
@@ -166,7 +166,7 @@ export default function Book({
                                             >
                                                 {/* Person card (d54): name + specialty chip; the nearest slot below. */}
                                                 <span className="flex min-w-0 items-start justify-between gap-[0.5rem]">
-                                                    <strong className="min-w-0 truncate">{item.user.name}</strong>
+                                                    <strong className="min-w-0 truncate">{item.display_name}</strong>
                                                     <SpecialtyChip specialties={item.specialties} />
                                                 </span>
                                                 {item.id === nearest_professional_id ? (
@@ -340,7 +340,7 @@ function SlotList({
             ))}
             {confirming ? (
                 <BookingConfirmDialog
-                    professional={{ id: professional.id, name: professional.user.name, specialties: professional.specialties }}
+                    professional={{ id: professional.id, name: professional.display_name, specialties: professional.specialties }}
                     startsAt={confirming.starts_at}
                     endsAt={confirming.ends_at}
                     specialtyId={specialtyId}

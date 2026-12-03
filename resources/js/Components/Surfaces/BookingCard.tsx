@@ -85,7 +85,7 @@ export function BookingCardFields({ appointment, className }: { appointment: App
         <span className={cn('m-0 grid min-w-0 gap-[0.1rem] text-left text-sm', className)}>
             <BookingCardField label="Fecha" value={shortDateLabel(appointment.starts_at)} />
             <BookingCardField label="Hora" value={`${wallTime(appointment.starts_at)} — ${wallTime(appointment.ends_at)}`} mono />
-            {showProfessional ? <BookingCardField label="Profesional" value={appointment.professional?.user.name} /> : null}
+            {showProfessional ? <BookingCardField label="Profesional" value={appointment.professional?.display_name} /> : null}
             <BookingCardField label="Especialidad" value={appointment.specialty?.name} />
             {showPatient ? <BookingCardField label="Paciente" value={appointment.patient?.name} /> : null}
         </span>

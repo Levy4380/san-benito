@@ -73,7 +73,7 @@ class PatientController extends Controller
         Patient $patient,
         PatientService $patients,
     ): RedirectResponse {
-        $patients->syncHealthInsurance($patient, $request->validated('health_insurance_id'));
+        $patients->syncHealthInsurance($patient, $request->validated('health_insurance_id'), $request->validated('affiliate_number'));
 
         return redirect()
             ->back(fallback: route('admin.patients.index'))

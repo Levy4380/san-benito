@@ -21,7 +21,7 @@ class ProfessionalController extends Controller
         $name = $request->input('q');
 
         $professionals = $search->search($specialty['id'], is_string($name) ? $name : null, true);
-        $professionals->load('healthInsurances');
+        $professionals->load('healthInsurances')->makeVisible('dni');
 
         return Inertia::render('Admin/Professionals', [
             'professionals' => $professionals,
@@ -33,11 +33,13 @@ class ProfessionalController extends Controller
         ]);
     }
 
-    public function create(ProfessionalSearchService $search, HealthInsuranceService $healthInsurances): JsonResponse
+    public function create(ProfessionalSearchService $search, HealthInsuranceService $healthInsurances, ProfessionalService $professionals): JsonResponse
     {
         return response()->json([
             'specialties' => $search->specialties(),
             'healthInsurances' => $healthInsurances->options(),
+            'genders' => $professionals->genderOptions(),
+            'degrees' => $professionals->degreeOptions(),
         ]);
     }
 

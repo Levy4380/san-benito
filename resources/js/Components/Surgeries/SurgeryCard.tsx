@@ -20,7 +20,7 @@ export default function SurgeryCard({ surgery, onOpen }: { surgery: SurgeryRecor
             <span className="text-sm text-ink-2">
                 DNI <span className="font-mono">{surgery.patient?.dni}</span>
             </span>
-            {showProfessional ? <span className="text-sm text-ink-2">Solicita: {surgery.professional?.user.name}</span> : null}
+            {showProfessional ? <span className="text-sm text-ink-2">Solicita: {surgery.professional?.display_name}</span> : null}
             <SurgeryStatusBadge surgery={surgery} className="mt-[0.3rem]" />
         </BookingCard>
     );

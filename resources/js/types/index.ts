@@ -56,11 +56,26 @@ export type HealthInsurance = {
     name: string;
 };
 
+export type ProfessionalGender = 'female' | 'male';
+
+export type ProfessionalDegree = 'doctor' | 'licentiate';
+
 export type ProfessionalRecord = {
     id: number;
+    user_id: number | null;
+    name: string;
+    /** d55: título + nombre, e.g. "Dra. Videla Lynch Ángeles". Use it wherever the professional is shown. */
+    display_name: string;
+    title: string;
+    email: string | null;
+    phone: string | null;
+    /** Only in the staff catalog (hidden elsewhere). */
+    dni?: string | null;
+    gender: ProfessionalGender;
+    degree: ProfessionalDegree;
+    has_account: boolean;
     license_number: string;
     slot_duration_minutes: number;
-    user: { id: number; name: string; email: string; phone: string | null };
     specialties: Specialty[];
     health_insurances?: HealthInsurance[];
 };
@@ -72,6 +87,8 @@ export type PatientRecord = {
     phone: string | null;
     dni: string;
     birth_date: string;
+    address: string | null;
+    affiliate_number: string | null;
     health_insurance: string | null;
     user: { id: number; name: string; email: string; phone: string | null } | null;
 };

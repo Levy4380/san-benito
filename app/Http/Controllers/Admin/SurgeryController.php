@@ -135,7 +135,7 @@ class SurgeryController extends Controller
             ]);
         }
 
-        $surgery->load(['patient', 'professional.user', 'professional.specialties', 'healthInsurance']);
+        $surgery->load(['patient', 'professional.specialties', 'healthInsurance']);
 
         return Inertia::render('Admin/SurgeryCalendar', $this->calendarProps($request, $surgery, $clinic));
     }
@@ -232,7 +232,7 @@ class SurgeryController extends Controller
         }
 
         $daySurgeries = Surgery::query()
-            ->with(['patient', 'professional.user', 'professional.specialties', 'healthInsurance'])
+            ->with(['patient', 'professional.specialties', 'healthInsurance'])
             ->scheduledOnDate($date)
             ->when($scheduling !== null, fn ($query) => $query->whereKeyNot($scheduling->id))
             ->get();

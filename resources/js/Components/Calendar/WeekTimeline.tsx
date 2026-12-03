@@ -128,7 +128,7 @@ export function blocksOnDay(appointments: AppointmentRecord[], date: string) {
             key: appointment.id,
             starts_at: appointment.starts_at,
             ends_at: appointment.ends_at,
-            title: appointment.professional?.user.name ?? '',
+            title: appointment.professional?.display_name ?? '',
             subtitle: appointment.specialty?.name,
         }));
 }

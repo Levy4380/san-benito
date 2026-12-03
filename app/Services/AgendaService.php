@@ -33,7 +33,7 @@ class AgendaService
 
         $appointments = Appointment::query()
             ->forProfessional($professional)
-            ->with(['professional.user', 'professional.specialties', 'patient.user', 'specialty'])
+            ->with(['professional.specialties', 'patient.user', 'specialty'])
             ->whereBetween('starts_at', [$monthStart, $monthEnd])
             ->orderBy('starts_at')
             ->get();
@@ -56,7 +56,7 @@ class AgendaService
             );
         $dayAppointments = Appointment::query()
             ->forProfessional($professional)
-            ->with(['professional.user', 'professional.specialties', 'patient.user', 'specialty'])
+            ->with(['professional.specialties', 'patient.user', 'specialty'])
             ->whereBetween('starts_at', [$dayStart, $dayEnd])
             ->orderBy('starts_at')
             ->get();
@@ -73,7 +73,7 @@ class AgendaService
             : 'day';
 
         return [
-            'professional' => $professional->load(['user', 'specialties']),
+            'professional' => $professional->load(['specialties']),
             'month' => $view->copy()->startOfMonth()->toDateString(),
             'selectedDate' => $dayKey,
             'panel' => $step,
@@ -154,7 +154,7 @@ class AgendaService
         $appointments = Appointment::query()
             ->forPatient($patient)
             ->whereBetween('starts_at', [$monthStart, $monthEnd])
-            ->with(['patient', 'professional.user', 'professional.specialties', 'specialty'])
+            ->with(['patient', 'professional.specialties', 'specialty'])
             ->orderBy('starts_at')
             ->get();
 
@@ -202,7 +202,7 @@ class AgendaService
             'appointments' => Appointment::query()
                 ->forProfessional($professional)
                 ->whereDate('starts_at', $dayStart->toDateString())
-                ->with(['patient', 'specialty', 'professional.user', 'professional.specialties'])
+                ->with(['patient', 'specialty', 'professional.specialties'])
                 ->orderBy('starts_at')
                 ->get(),
             'now' => now()->format('Y-m-d H:i:s'),
@@ -252,7 +252,7 @@ class AgendaService
         $calendar = $this->programCalendar($professional, $view);
 
         return [
-            'professional' => $professional->load(['user', 'specialties']),
+            'professional' => $professional->load(['specialties']),
             'month' => $view->copy()->startOfMonth()->toDateString(),
             'today' => $today,
             'tones' => $calendar['tones'],

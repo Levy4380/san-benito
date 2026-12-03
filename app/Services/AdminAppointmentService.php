@@ -19,7 +19,7 @@ class AdminAppointmentService
         // Buscador (staff + professional): past and future, newest first.
         $query = Appointment::query()
             ->orderByDesc('starts_at')
-            ->with(['professional.user', 'professional.specialties', 'patient.user', 'specialty']);
+            ->with(['professional.specialties', 'patient.user', 'specialty']);
 
         if ($scopedProfessionalId !== null) {
             $query->forProfessional($scopedProfessionalId);
@@ -62,7 +62,7 @@ class AdminAppointmentService
         }
 
         return [
-            'professionals' => Professional::query()->with('user')->orderBy('id')->get(),
+            'professionals' => Professional::query()->orderBy('id')->get(),
             'patients' => Patient::query()->with('user')->orderBy('id')->get(),
             'specialties' => Specialty::query()->orderBy('name')->get(),
         ];

@@ -124,7 +124,7 @@ export default function AppointmentDetailDialog({ appointment, onDismiss, onChan
                         <DetailBlock
                             title="Profesional"
                             rows={[
-                                ['Nombre', professional?.user?.name ?? ''],
+                                ['Nombre', professional?.display_name ?? ''],
                                 ['Especialidades', professional?.specialties?.map((specialty) => specialty.name).join(', ') || '—'],
                             ]}
                         />

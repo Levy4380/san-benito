@@ -115,3 +115,52 @@ export function sharedClinicBounds(dateKeys: string[], clinic: ClinicSchedule): 
 export function closedWeekdays(openDays: number[]): number[] {
     return [1, 2, 3, 4, 5, 6, 7].filter((day) => !openDays.includes(day));
 }
+
+export const WEEKDAYS: { iso: number; label: string; short: string }[] = [
+    { iso: 1, label: 'Lunes', short: 'lun' },
+    { iso: 2, label: 'Martes', short: 'mar' },
+    { iso: 3, label: 'Miércoles', short: 'mié' },
+    { iso: 4, label: 'Jueves', short: 'jue' },
+    { iso: 5, label: 'Viernes', short: 'vie' },
+    { iso: 6, label: 'Sábado', short: 'sáb' },
+    { iso: 7, label: 'Domingo', short: 'dom' },
+];
+
+const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+
+/** «Todos los días», «Lun a vie», «Lun, mié y vie» (Configuración hub, d57). */
+export function openDaysLabel(openDays: number[]): string {
+    const days = [...new Set(openDays)].sort((a, b) => a - b);
+    const short = (iso: number) => WEEKDAYS.find((day) => day.iso === iso)?.short ?? '';
+
+    if (days.length === 0) {
+        return 'Cerrado';
+    }
+
+    if (days.length === 7) {
+        return 'Todos los días';
+    }
+
+    if (days.length === 1) {
+        return capitalize(short(days[0]));
+    }
+
+    const contiguous = days.every((day, index) => index === 0 || day === days[index - 1] + 1);
+
+    if (contiguous && days.length > 2) {
+        return capitalize(`${short(days[0])} a ${short(days[days.length - 1])}`);
+    }
+
+    const names = days.map(short);
+
+    return capitalize(`${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`);
+}
+
+/** «Cerrado» or «08:00–13:00» for one exception row. */
+export function exceptionHoursLabel(item: { closed: boolean; opensAt: string | null; closesAt: string | null }): string {
+    if (item.closed || !item.opensAt || !item.closesAt) {
+        return 'Cerrado';
+    }
+
+    return `${item.opensAt}–${item.closesAt}`;
+}

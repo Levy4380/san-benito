@@ -1,3 +1,5 @@
+import SettingsSection, { settingsRowActionClass, settingsRowDangerClass, settingsSubmitClass } from '@/Components/Admin/SettingsSection';
+import Chip from '@/Components/Common/Chip';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
@@ -5,37 +7,30 @@ import { useConfirm } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import CheckLabel from '@/Components/Form/CheckLabel';
 import Field from '@/Components/Form/Field';
+import FieldError from '@/Components/Form/FieldError';
 import TextInput from '@/Components/Form/TextInput';
 import Time24 from '@/Components/Form/Time24';
-import Hint from '@/Components/Surfaces/Hint';
+import Empty from '@/Components/Surfaces/Empty';
 import ListRow from '@/Components/Surfaces/ListRow';
 import Results from '@/Components/Surfaces/Results';
+import { exceptionHoursLabel, openDaysLabel, WEEKDAYS } from '@/lib/clinic';
 import { formatDateLabel } from '@/lib/datetime';
+import { cn } from '@/lib/utils';
 import type { ClinicException, ClinicSchedule } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
 import { Check, Plus, Trash2 } from 'lucide-react';
-
-const DAYS: { iso: number; label: string }[] = [
-    { iso: 1, label: 'Lunes' },
-    { iso: 2, label: 'Martes' },
-    { iso: 3, label: 'Miércoles' },
-    { iso: 4, label: 'Jueves' },
-    { iso: 5, label: 'Viernes' },
-    { iso: 6, label: 'Sábado' },
-    { iso: 7, label: 'Domingo' },
-];
 
 type Props = {
     clinic: ClinicSchedule;
 };
 
-function exceptionHours(item: ClinicException): string {
-    if (item.closed || !item.opensAt || !item.closesAt) {
-        return 'Cerrado';
-    }
+/* A day tile: bordered like an input, accent when the day is open (d57). */
+const dayTileClass = cn(
+    'h-[var(--control-h)] w-full rounded-md border border-rule-strong bg-paper px-[0.75rem] transition-[border-color,background-color] duration-short',
+    'has-[:checked]:border-accent has-[:checked]:bg-accent-soft',
+);
 
-    return `${item.opensAt}–${item.closesAt}`;
-}
+const hoursGridClass = 'grid gap-[var(--space-sm)] sm:grid-cols-2';
 
 export default function AdminClinic({ clinic }: Props) {
     const form = useForm({
@@ -86,6 +81,11 @@ export default function AdminClinic({ clinic }: Props) {
         }
     };
 
+    const exceptionsCount =
+        clinic.exceptions.length === 0 ? null : (
+            <span className="text-xs text-ink-2">{clinic.exceptions.length === 1 ? '1 cargada' : `${clinic.exceptions.length} cargadas`}</span>
+        );
+
     return (
         <>
             <Head title="Sanatorio" />
@@ -93,61 +93,65 @@ export default function AdminClinic({ clinic }: Props) {
                 header={
                     <PageHeader
                         title="Sanatorio"
-                        description="Días y horario en los que el centro está abierto."
+                        description="Horario de atención y días con otro horario."
                         backHref="/admin/configuracion"
                         backLabel="Configuración"
                     />
                 }
             >
                 <StageCard>
-                    <Results className="gap-[var(--space-md)]">
-                        <div className="grid min-h-0 flex-1 content-start gap-[var(--space-lg)] overflow-auto">
-                            <form
-                                className="grid content-start gap-[var(--space-md)]"
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    form.patch('/admin/configuracion/sanatorio');
-                                }}
+                    <Results>
+                        <div className="grid min-h-0 flex-1 content-start gap-[var(--space-lg)] overflow-y-auto max-md:gap-[var(--space-md)] min-[1200px]:grid-cols-2 min-[1200px]:gap-x-[var(--space-lg)]">
+                            <SettingsSection
+                                title="Horario semanal"
+                                description={`Ahora: ${openDaysLabel(clinic.openDays)} · ${clinic.opensAt}–${clinic.closesAt}. Un día cerrado no se puede programar y las franjas tienen que entrar en este horario.`}
                             >
-                                <fieldset className="grid gap-[0.45rem]">
-                                    <legend className="text-sm leading-[1.3] font-medium text-ink">Días</legend>
-                                    <div className="flex flex-wrap gap-x-[1rem] gap-y-[0.45rem]">
-                                        {DAYS.map((day) => (
-                                            <CheckLabel
-                                                key={day.iso}
-                                                checked={form.data.open_days.includes(day.iso)}
-                                                onChange={(checked) => toggleDay(day.iso, checked)}
-                                            >
-                                                {day.label}
-                                            </CheckLabel>
-                                        ))}
+                                <form
+                                    className="grid content-start gap-[var(--space-md)]"
+                                    onSubmit={(event) => {
+                                        event.preventDefault();
+                                        form.patch('/admin/configuracion/sanatorio', { preserveScroll: true });
+                                    }}
+                                >
+                                    <fieldset className="m-0 grid min-w-0 gap-[0.35rem] border-0 p-0">
+                                        <legend className="mb-[0.35rem] p-0 text-sm leading-[1.3] font-medium text-ink">Días abiertos</legend>
+                                        <div className="grid grid-cols-2 gap-[0.45rem] sm:grid-cols-4">
+                                            {WEEKDAYS.map((day) => (
+                                                <CheckLabel
+                                                    key={day.iso}
+                                                    className={dayTileClass}
+                                                    checked={form.data.open_days.includes(day.iso)}
+                                                    onChange={(checked) => toggleDay(day.iso, checked)}
+                                                >
+                                                    {day.label}
+                                                </CheckLabel>
+                                            ))}
+                                        </div>
+                                        {form.errors.open_days ? <FieldError>{form.errors.open_days}</FieldError> : null}
+                                    </fieldset>
+                                    <div className={hoursGridClass}>
+                                        <Field label="Abre" htmlFor="clinic-opens-h" error={form.errors.opens_at} flush>
+                                            <Time24 id="clinic-opens" value={form.data.opens_at} onChange={(value) => form.setData('opens_at', value)} />
+                                        </Field>
+                                        <Field label="Cierra" htmlFor="clinic-closes-h" error={form.errors.closes_at} flush>
+                                            <Time24 id="clinic-closes" value={form.data.closes_at} onChange={(value) => form.setData('closes_at', value)} />
+                                        </Field>
                                     </div>
-                                    {form.errors.open_days ? <p className="text-sm text-danger">{form.errors.open_days}</p> : null}
-                                </fieldset>
-                                <div className="grid gap-[var(--space-md)] sm:grid-cols-2">
-                                    <Field label="Abre" htmlFor="clinic-opens-h" error={form.errors.opens_at} flush>
-                                        <Time24 id="clinic-opens" value={form.data.opens_at} onChange={(value) => form.setData('opens_at', value)} />
-                                    </Field>
-                                    <Field label="Cierra" htmlFor="clinic-closes-h" error={form.errors.closes_at} flush>
-                                        <Time24 id="clinic-closes" value={form.data.closes_at} onChange={(value) => form.setData('closes_at', value)} />
-                                    </Field>
-                                </div>
-                                <Hint className="m-0">
-                                    Un día cerrado no se puede programar. Las franjas tienen que entrar en este horario, y las líneas de tiempo lo usan como escala.
-                                </Hint>
-                                <Btn type="submit" disabled={form.processing} className="justify-self-start">
-                                    <Check className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                    Guardar
-                                </Btn>
-                            </form>
+                                    <div className="grid border-t border-rule pt-[var(--space-md)]">
+                                        <Btn type="submit" className={settingsSubmitClass} disabled={form.processing} aria-busy={form.processing}>
+                                            <Check className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                            {form.processing ? 'Guardando…' : 'Guardar horario'}
+                                        </Btn>
+                                    </div>
+                                </form>
+                            </SettingsSection>
 
-                            <section className="grid content-start gap-[var(--space-md)] border-t border-rule pt-[var(--space-md)]">
-                                <div className="grid gap-[0.35rem]">
-                                    <h2 className="text-sm leading-[1.3] font-medium text-ink">Excepciones</h2>
-                                    <Hint className="m-0">
-                                        Días puntuales en los que el sanatorio cierra o cambia de horario. El horario de arriba sigue igual el resto de los días.
-                                    </Hint>
-                                </div>
+                            <SettingsSection
+                                title="Excepciones"
+                                aside={exceptionsCount}
+                                description="Feriados o días puntuales en los que el sanatorio cierra o cambia de horario. El resto de los días sigue el horario semanal."
+                                className="border-rule max-[1199px]:border-t max-[1199px]:pt-[var(--space-md)] min-[1200px]:border-l min-[1200px]:pl-[var(--space-lg)]"
+                            >
                                 <form
                                     className="grid content-start gap-[var(--space-md)]"
                                     onSubmit={(event) => {
@@ -155,7 +159,7 @@ export default function AdminClinic({ clinic }: Props) {
                                         addException();
                                     }}
                                 >
-                                    <div className="grid gap-[var(--space-md)] sm:grid-cols-2">
+                                    <div className={hoursGridClass}>
                                         <Field label="Día" htmlFor="exception-date" error={exception.errors.date} flush>
                                             <TextInput
                                                 id="exception-date"
@@ -165,7 +169,7 @@ export default function AdminClinic({ clinic }: Props) {
                                                 required
                                             />
                                         </Field>
-                                        <Field label="Motivo" htmlFor="exception-label" error={exception.errors.label} hint="Opcional." flush>
+                                        <Field label="Motivo (opcional)" htmlFor="exception-label" error={exception.errors.label} flush>
                                             <TextInput
                                                 id="exception-label"
                                                 value={exception.data.label}
@@ -176,10 +180,10 @@ export default function AdminClinic({ clinic }: Props) {
                                         </Field>
                                     </div>
                                     <CheckLabel checked={exception.data.closed} onChange={(checked) => exception.setData('closed', checked)}>
-                                        Cerrado
+                                        Cerrado todo el día
                                     </CheckLabel>
                                     {exception.data.closed ? null : (
-                                        <div className="grid gap-[var(--space-md)] sm:grid-cols-2">
+                                        <div className={hoursGridClass}>
                                             <Field label="Abre" htmlFor="exception-opens-h" error={exception.errors.opens_at} flush>
                                                 <Time24
                                                     id="exception-opens"
@@ -196,33 +200,48 @@ export default function AdminClinic({ clinic }: Props) {
                                             </Field>
                                         </div>
                                     )}
-                                    <Btn type="submit" disabled={exception.processing || exception.data.date === ''} className="justify-self-start">
-                                        <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                        Agregar
-                                    </Btn>
+                                    <div className="grid">
+                                        <Btn
+                                            type="submit"
+                                            className={settingsSubmitClass}
+                                            disabled={exception.processing || exception.data.date === ''}
+                                            aria-busy={exception.processing}
+                                        >
+                                            <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                            {exception.processing ? 'Agregando…' : 'Agregar excepción'}
+                                        </Btn>
+                                    </div>
                                 </form>
-                                {clinic.exceptions.length === 0 ? (
-                                    <p className="m-0 text-sm text-ink-2">Todavía no hay excepciones.</p>
-                                ) : (
-                                    <div className="grid gap-[0.45rem]">
-                                        {clinic.exceptions.map((item) => (
-                                            <ListRow key={item.id}>
-                                                <span>
-                                                    <strong>{formatDateLabel(item.date)}</strong>
-                                                    <span className="mt-[0.15rem] block text-sm text-ink-2">
-                                                        {item.label ? `${item.label} · ` : ''}
-                                                        {exceptionHours(item)}
+                                <div className="grid gap-[0.45rem] border-t border-rule pt-[var(--space-md)]">
+                                    {clinic.exceptions.length === 0 ? (
+                                        <Empty className="py-0">Todavía no hay excepciones.</Empty>
+                                    ) : (
+                                        clinic.exceptions.map((item) => (
+                                            <ListRow key={item.id} className="items-center">
+                                                <span className="grid min-w-0 flex-1 gap-[0.2rem]">
+                                                    <strong className="first-letter:uppercase">{formatDateLabel(item.date)}</strong>
+                                                    <span className="flex min-w-0 flex-wrap items-center gap-[0.45rem]">
+                                                        <Chip label={exceptionHoursLabel(item)} />
+                                                        {item.label ? <span className="min-w-0 truncate text-sm text-ink-2">{item.label}</span> : null}
                                                     </span>
                                                 </span>
-                                                <Btn type="button" variant="outline" size="sm" onClick={() => removeException(item)}>
+                                                <Btn
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className={cn(settingsRowActionClass, settingsRowDangerClass)}
+                                                    aria-label={`Quitar la excepción del ${formatDateLabel(item.date)}`}
+                                                    title="Quitar"
+                                                    onClick={() => void removeException(item)}
+                                                >
                                                     <Trash2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                                    Quitar
+                                                    <span className="max-md:sr-only">Quitar</span>
                                                 </Btn>
                                             </ListRow>
-                                        ))}
-                                    </div>
-                                )}
-                            </section>
+                                        ))
+                                    )}
+                                </div>
+                            </SettingsSection>
                         </div>
                     </Results>
                 </StageCard>

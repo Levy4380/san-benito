@@ -157,7 +157,7 @@ export default function RescheduleAppointmentModal({ appointment, onDismiss, onR
                             bands={
                                 dayReady
                                     ? options.timeline.windows.map((window) => ({
-                                          key: window.id,
+                                          key: window.id ?? window.starts_at,
                                           starts_at: window.starts_at,
                                           ends_at: window.ends_at,
                                       }))
@@ -169,7 +169,10 @@ export default function RescheduleAppointmentModal({ appointment, onDismiss, onR
                                           key: item.id,
                                           starts_at: item.starts_at,
                                           ends_at: item.ends_at,
-                                          title: item.id === appointment.id ? `Turno actual · ${item.patient?.name ?? 'Paciente'}` : (item.patient?.name ?? 'Paciente'),
+                                          title:
+                                              item.id === appointment.id
+                                                  ? `Turno actual · ${item.patient?.name ?? 'Paciente'}`
+                                                  : (item.patient?.name ?? 'Paciente'),
                                           subtitle: item.specialty?.name,
                                       }))
                                     : []

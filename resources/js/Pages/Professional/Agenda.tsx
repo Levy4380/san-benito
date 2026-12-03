@@ -1,5 +1,15 @@
 import AgendaDayView from '@/Components/Agenda/AgendaDayView';
-import DayWindowsEditor from '@/Components/Agenda/DayWindowsEditor';
+import {
+    dayExceptionDraft,
+    ExceptionEditor,
+    ExceptionsPanel,
+    PendingPanel,
+    RuleEditor,
+    RulesPanel,
+    type ExceptionDraft,
+    type ScheduleData,
+    type ScheduleRule,
+} from '@/Components/Agenda/SchedulePanels';
 import WeekAgenda, { type WeekBlock, type WeekFreeSlot } from '@/Components/Agenda/WeekAgenda';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
@@ -15,8 +25,8 @@ import { overbookSlots } from '@/lib/overbook';
 import { hasPermission, Permission } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 import type { AppointmentRecord, AvailabilityWindowRecord, ProfessionalRecord, SharedData, Slot, SurgeryRecord } from '@/types';
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CalendarClock, CalendarPlus, Pencil } from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { CalendarClock, CalendarCog, CalendarOff, ListTodo } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 type Week = {
@@ -43,7 +53,12 @@ type Props = {
     week: Week;
     /** Staff page of one professional (d62); absent = the professional's own «Mi agenda». */
     staff?: { professionalId: number; name: string; acceptedHealthInsuranceIds: number[] };
+    /** d63: weekly schedule, exceptions and «Turnos a reprogramar». */
+    schedule: ScheduleData;
 };
+
+type Section = 'pend' | 'rules' | 'excs';
+type Editor = { kind: 'rule'; rule: ScheduleRule | null } | { kind: 'exc'; draft: ExceptionDraft };
 
 type FreeSlot = Slot & { label: string };
 
@@ -55,19 +70,32 @@ const overlapsDay = (date: string, item: { starts_at: string; ends_at: string })
  * with free slots, sobreturnos, reservations and the professional's surgeries (d61). Below lg: the day view
  * (`AgendaDayView`) with « » to jump a week and the 7-day strip. «Editar franjas» edits one day.
  */
-export default function Agenda({ professional, selectedDate, windows, slots, appointments, tones, month: serverMonth, now, week, staff }: Props) {
+export default function Agenda({
+    professional,
+    selectedDate,
+    windows,
+    slots,
+    appointments,
+    tones,
+    month: serverMonth,
+    now,
+    week,
+    staff,
+    schedule,
+}: Props) {
     const [month, setMonth] = useState(serverMonth);
     const requestedMonth = useRef(serverMonth);
-    const [editing, setEditing] = useState(false);
-    const [editDay, setEditDay] = useState<string | null>(null);
+    const [section, setSection] = useState<Section | null>(null);
+    const wide = useWide();
+    const [editor, setEditor] = useState<Editor | null>(null);
     const [assigning, setAssigning] = useState<{ startsAt: string; overbook: boolean; endsAt?: string } | null>(null);
     const [openAppointmentId, setOpenAppointmentId] = useState<number | null>(null);
     const allAppointments = useMemo(() => {
         const byId = new Map<number, AppointmentRecord>();
-        [...week.appointments, ...appointments].forEach((appointment) => byId.set(appointment.id, appointment));
+        [...week.appointments, ...appointments, ...schedule.pending].forEach((appointment) => byId.set(appointment.id, appointment));
 
         return byId;
-    }, [week.appointments, appointments]);
+    }, [week.appointments, appointments, schedule.pending]);
     const openAppointment = openAppointmentId === null ? null : (allAppointments.get(openAppointmentId) ?? null);
     const permissions = usePage<SharedData>().props.auth.user?.permissions;
     const canProgram = hasPermission(permissions, staff ? Permission.AvailabilityProgram : Permission.OwnAvailabilityProgram);
@@ -76,8 +104,7 @@ export default function Agenda({ professional, selectedDate, windows, slots, app
     const clinic = useClinic();
     const step = professional.slot_duration_minutes;
     const basePath = staff ? `/admin/profesionales/${staff.professionalId}/agenda` : '/profesional/agenda';
-    const programHref = staff ? `/admin/profesionales/${staff.professionalId}/programar` : '/profesional/programar';
-    const windowsUrl = staff ? `/professionals/${staff.professionalId}/windows/day` : '/agenda/windows/day';
+    const scheduleUrl = staff ? `/professionals/${staff.professionalId}` : '/agenda';
     const surgeriesHref = staff ? '/admin/cirugias/calendario' : '/profesional/cirugias/calendario';
     const title = staff ? 'Agenda' : 'Mi agenda';
     const crumbs = staff ? [{ label: 'Profesionales', href: '/admin/profesionales' }, { label: staff.name }] : [];
@@ -205,13 +232,95 @@ export default function Agenda({ professional, selectedDate, windows, slots, app
         { tone: 'has' as const, label: 'Con turnos libres' },
         { tone: 'full' as const, label: 'Sin turnos libres' },
     ];
-    const programLink = canProgram ? (
-        <Btn asChild variant="outline">
-            <Link href={programHref}>
-                <CalendarPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                Programar horarios
-            </Link>
+    const todayKey = wallDate(now);
+    const pendingCount = schedule.pending.length;
+    const openSection = (next: Section) => {
+        setEditor(null);
+        setSection(next);
+    };
+    const closePanels = () => {
+        setEditor(null);
+        setSection(null);
+    };
+    const editDay = (date: string) => {
+        setSection('excs');
+        setEditor({ kind: 'exc', draft: dayExceptionDraft(date, schedule.exceptions, week.windows) });
+    };
+    const sections: { key: Section; label: string; short: string; icon: typeof ListTodo; count?: number }[] = [
+        { key: 'pend', label: 'Turnos a reprogramar', short: 'Reprogramar', icon: ListTodo, count: pendingCount },
+        ...(canProgram
+            ? [
+                  { key: 'rules' as const, label: 'Configurar horarios', short: 'Horario', icon: CalendarCog },
+                  { key: 'excs' as const, label: 'Excepciones', short: 'Excepciones', icon: CalendarOff },
+              ]
+            : []),
+    ];
+    const countBadge = (count?: number) =>
+        count ? (
+            <span className="bg-status-pending text-status-pending-ink inline-flex min-w-[1.35rem] items-center justify-center rounded-full px-[0.35rem] font-mono text-[length:var(--text-xs)] font-semibold">
+                {count}
+            </span>
+        ) : null;
+    const deskActions = sections.map((item) => (
+        <Btn key={item.key} type="button" variant="outline" onClick={() => openSection(item.key)}>
+            <item.icon className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+            {item.label}
+            {countBadge(item.count)}
         </Btn>
+    ));
+    const panelTitle = editor
+        ? editor.kind === 'rule'
+            ? editor.rule
+                ? 'Editar horario'
+                : 'Nuevo horario'
+            : editor.draft.mode === 'custom' && editor.draft.id === null
+              ? 'Otro horario para esos días'
+              : editor.draft.id
+                ? 'Editar excepción'
+                : 'Nueva excepción'
+        : (sections.find((item) => item.key === section)?.label ?? '');
+    const panelBody = editor ? (
+        editor.kind === 'rule' ? (
+            <RuleEditor key={editor.rule?.id ?? 'new'} rule={editor.rule} baseUrl={scheduleUrl} slotMinutes={step} onDone={() => setEditor(null)} />
+        ) : (
+            <ExceptionEditor
+                key={editor.draft.id ?? `new-${editor.draft.starts_on}`}
+                draft={editor.draft}
+                baseUrl={scheduleUrl}
+                today={todayKey}
+                onDone={() => setEditor(null)}
+            />
+        )
+    ) : section === 'pend' ? (
+        <PendingPanel pending={schedule.pending} onOpen={(appointment) => setOpenAppointmentId(appointment.id)} />
+    ) : section === 'rules' ? (
+        <RulesPanel
+            rules={schedule.rules}
+            opensAt={clinic.opensAt}
+            closesAt={clinic.closesAt}
+            onEdit={(rule) => setEditor({ kind: 'rule', rule })}
+            onNew={() => setEditor({ kind: 'rule', rule: null })}
+        />
+    ) : section === 'excs' ? (
+        <ExceptionsPanel
+            exceptions={schedule.exceptions}
+            baseUrl={scheduleUrl}
+            onNew={() =>
+                setEditor({
+                    kind: 'exc',
+                    draft: {
+                        id: null,
+                        mode: 'off',
+                        starts_on: todayKey,
+                        ends_on: todayKey,
+                        all_day: true,
+                        opens_at: null,
+                        closes_at: null,
+                        reason: 'Enfermedad',
+                    },
+                })
+            }
+        />
     ) : null;
 
     const stripDays = Array.from({ length: week.days }, (_, index) => addDays(week.start, index));
@@ -219,7 +328,6 @@ export default function Agenda({ professional, selectedDate, windows, slots, app
         ...week.appointments.map((item) => wallDate(item.starts_at)),
         ...surgeryBlocks.map((item) => wallDate(item.starts_at)),
     ]);
-    const todayKey = wallDate(now);
     const strip = (
         <div className="grid grid-cols-7 gap-[0.3rem]" role="group" aria-label="Días de la semana">
             {stripDays.map((date) => {
@@ -253,8 +361,6 @@ export default function Agenda({ professional, selectedDate, windows, slots, app
     );
 
     const daySurgeries = surgeryBlocks.filter((block) => overlapsDay(selectedDate, block));
-    const editWindows = (date: string) => week.windows.filter((window) => overlapsDay(date, window));
-    const editAppointments = (date: string) => week.appointments.filter((appointment) => overlapsDay(date, appointment));
 
     return (
         <>
@@ -266,94 +372,107 @@ export default function Agenda({ professional, selectedDate, windows, slots, app
                         days={week.days}
                         now={now}
                         stepMinutes={step}
-                        bands={week.windows.map((window) => ({ key: window.id, starts_at: window.starts_at, ends_at: window.ends_at }))}
+                        bands={week.windows.map((window) => ({
+                            key: window.id ?? window.starts_at,
+                            starts_at: window.starts_at,
+                            ends_at: window.ends_at,
+                        }))}
                         blocks={[...week.appointments.map(appointmentBlock), ...surgeryBlocks]}
                         freeSlots={weekFreeSlots}
                         onFreeSelect={canAssign || canOverbook ? pickSlot : undefined}
                         onBlockSelect={(block) => selectBlock(block.key)}
-                        onDayEdit={canProgram ? setEditDay : undefined}
+                        onDayEdit={canProgram ? editDay : undefined}
                         onStartChange={goStart}
                         month={month}
                         tones={tones}
                         legend={legend}
                         onMonthChange={changeMonth}
-                        actions={programLink}
+                        actions={deskActions}
                     />
                 </div>
-                <div className="flex min-h-0 flex-1 flex-col lg:hidden">
-                    <AgendaDayView
-                        compact
-                        weekJump
-                        strip={strip}
-                        month={month}
-                        selected={selectedDate}
-                        tones={tones}
-                        today={now}
-                        legend={legend}
-                        onSelect={goDay}
-                        onMonthChange={changeMonth}
-                        actions={
-                            canProgram ? (
-                                <>
-                                    <Btn type="button" variant="outline" aria-pressed={editing} onClick={() => setEditing((on) => !on)}>
-                                        {editing ? (
-                                            <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                        ) : (
-                                            <Pencil className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                        )}
-                                        {editing ? 'Ver turnos' : 'Editar franjas'}
+                <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] lg:hidden">
+                    <div className="grid shrink-0 gap-[0.4rem]" style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
+                        {sections.map((item) => {
+                            const on = section === item.key;
+
+                            return (
+                                <Btn
+                                    key={item.key}
+                                    type="button"
+                                    variant={on ? 'primary' : 'outline'}
+                                    aria-current={on ? 'page' : undefined}
+                                    className="min-w-0 px-[0.5rem]"
+                                    onClick={() => (on ? closePanels() : openSection(item.key))}
+                                >
+                                    <span className="truncate">{on ? 'Agenda' : item.short}</span>
+                                    {on ? null : countBadge(item.count)}
+                                </Btn>
+                            );
+                        })}
+                    </div>
+                    {section ? (
+                        <section aria-label={panelTitle} className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] overflow-y-auto">
+                            {editor ? <h2 className="m-0 text-[length:var(--text-md)] font-semibold">{panelTitle}</h2> : null}
+                            {panelBody}
+                        </section>
+                    ) : (
+                        <AgendaDayView
+                            compact
+                            weekJump
+                            strip={strip}
+                            month={month}
+                            selected={selectedDate}
+                            tones={tones}
+                            today={now}
+                            legend={legend}
+                            onSelect={goDay}
+                            onMonthChange={changeMonth}
+                            actions={
+                                canProgram && clinicHours(selectedDate, clinic) !== null && selectedDate >= todayKey ? (
+                                    <Btn type="button" variant="outline" className="col-span-2" onClick={() => editDay(selectedDate)}>
+                                        <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                        Otro horario este día
                                     </Btn>
-                                    {programLink}
-                                </>
-                            ) : null
-                        }
-                        timeline={
-                            editing ? (
-                                <DayWindowsEditor
-                                    key={selectedDate}
-                                    date={selectedDate}
-                                    now={now}
-                                    windows={windows}
-                                    appointments={appointments}
-                                    slotMinutes={step}
-                                    submitUrl={windowsUrl}
-                                    onSaved={() => setEditing(false)}
-                                />
-                            ) : (
+                                ) : null
+                            }
+                            timeline={
                                 <DayTimeline
                                     className="min-h-[12rem] flex-1"
                                     date={selectedDate}
                                     now={now}
                                     stepMinutes={step}
-                                    bands={windows.map((window) => ({ key: window.id, starts_at: window.starts_at, ends_at: window.ends_at }))}
+                                    bands={windows.map((window) => ({
+                                        key: window.id ?? window.starts_at,
+                                        starts_at: window.starts_at,
+                                        ends_at: window.ends_at,
+                                    }))}
                                     blocks={[...appointments.map(appointmentBlock), ...daySurgeries]}
                                     onBlockSelect={selectBlock}
                                     freeSlots={dayFreeSlots}
                                     onFreeSelect={dayFreeSlots.length > 0 ? pickSlot : undefined}
                                 />
-                            )
-                        }
-                    />
+                            }
+                        />
+                    )}
                 </div>
             </PageScreen>
-            {editDay ? (
-                <ConfirmDialog
-                    title={`Editar franjas · ${formatDateLabel(editDay)}`}
-                    onDismiss={() => setEditDay(null)}
-                    kind="workspace"
-                    className="md:w-[min(40rem,calc(100vw-3rem))]"
-                >
-                    <DayWindowsEditor
-                        key={editDay}
-                        date={editDay}
-                        now={now}
-                        windows={editWindows(editDay)}
-                        appointments={editAppointments(editDay)}
-                        slotMinutes={step}
-                        submitUrl={windowsUrl}
-                        onSaved={() => setEditDay(null)}
-                    />
-                </ConfirmDialog>
+            {section && wide ? (
+                <>
+                    <ConfirmDialog title={panelTitle} onDismiss={closePanels} kind="workspace" className="md:w-[min(36rem,calc(100vw-3rem))]">
+                        <div className="flex flex-col gap-[var(--space-xs)]">
+                            {editor && section !== null ? (
+                                <button
+                                    type="button"
+                                    className="text-ink-2 hover:text-ink cursor-pointer self-start border-0 bg-transparent p-0 text-sm"
+                                    onClick={() => setEditor(null)}
+                                >
+                                    ‹ Volver
+                                </button>
+                            ) : null}
+                            {panelBody}
+                        </div>
+                    </ConfirmDialog>
+                </>
             ) : null}
             {assigning ? (
                 <BookingConfirmDialog
@@ -373,4 +492,21 @@ export default function Agenda({ professional, selectedDate, windows, slots, app
             {openAppointment ? <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} /> : null}
         </>
     );
+}
+
+/** lg (1024px) and up: the week grid; panels open as modals there, as full screens below (d63). */
+function useWide(): boolean {
+    const query = '(min-width: 1024px)';
+    const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+
+    useEffect(() => {
+        const media = window.matchMedia(query);
+        const update = () => setWide(media.matches);
+        update();
+        media.addEventListener('change', update);
+
+        return () => media.removeEventListener('change', update);
+    }, []);
+
+    return wide;
 }

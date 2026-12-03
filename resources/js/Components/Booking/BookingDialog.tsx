@@ -66,7 +66,7 @@ export default function BookingDialog({ professionalId, patient, onDismiss }: Pr
                                     ]}
                                 />
                             ) : (
-                                <div className="h-full rounded-lg border border-rule bg-paper" aria-hidden />
+                                <div className="border-rule bg-paper h-full rounded-lg border" aria-hidden />
                             )}
                         </div>
                         {loading && !data ? <Hint className="m-0">Cargando horarios…</Hint> : null}
@@ -77,7 +77,11 @@ export default function BookingDialog({ professionalId, patient, onDismiss }: Pr
                                 now={timeline?.now}
                                 stepMinutes={data.professional.slotMinutes}
                                 label="Franjas, reservas y huecos libres del día"
-                                bands={(timeline?.windows ?? []).map((window) => ({ key: window.id, starts_at: window.starts_at, ends_at: window.ends_at }))}
+                                bands={(timeline?.windows ?? []).map((window) => ({
+                                    key: window.id ?? window.starts_at,
+                                    starts_at: window.starts_at,
+                                    ends_at: window.ends_at,
+                                }))}
                                 blocks={(timeline?.appointments ?? []).map((appointment) => ({
                                     key: appointment.id,
                                     starts_at: appointment.starts_at,

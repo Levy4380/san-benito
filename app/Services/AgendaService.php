@@ -14,7 +14,10 @@ class AgendaService
 {
     public const WEEK_DAYS = 7;
 
-    public function __construct(private readonly AvailabilityService $availability) {}
+    public function __construct(
+        private readonly AvailabilityService $availability,
+        private readonly WeeklyScheduleService $schedule,
+    ) {}
 
     /**
      * @return array<string, mixed>
@@ -28,11 +31,7 @@ class AgendaService
         $monthStart = $view->copy()->startOfMonth()->startOfDay();
         $monthEnd = $view->copy()->endOfMonth()->endOfDay();
 
-        $windows = AvailabilityWindow::query()
-            ->forProfessional($professional)
-            ->overlapping($monthStart, $monthEnd)
-            ->orderBy('starts_at')
-            ->get();
+        $windows = $this->schedule->effectiveWindows($professional, $monthStart, $monthEnd);
 
         $appointments = Appointment::query()
             ->forProfessional($professional)
@@ -63,11 +62,7 @@ class AgendaService
             ->whereBetween('starts_at', [$dayStart, $dayEnd])
             ->orderBy('starts_at')
             ->get();
-        $dayWindows = AvailabilityWindow::query()
-            ->forProfessional($professional)
-            ->overlapping($dayStart, $dayEnd)
-            ->orderBy('starts_at')
-            ->get();
+        $dayWindows = $this->schedule->effectiveWindows($professional, $dayStart, $dayEnd);
 
         $tones = $this->calendarTones($professional, $monthStart, $monthEnd, $slots, $appointments, $windows);
 
@@ -77,6 +72,8 @@ class AgendaService
 
         return [
             'week' => $this->weekData($professional, $selected, $start),
+            /* d63: «Configurar horarios», «Excepciones» and «Turnos a reprogramar». */
+            'schedule' => $this->schedule->panelData($professional),
             'professional' => $professional->load(['specialties']),
             'month' => $view->copy()->startOfMonth()->toDateString(),
             'selectedDate' => $dayKey,
@@ -121,11 +118,7 @@ class AgendaService
         return [
             'start' => $rangeStart->toDateString(),
             'days' => self::WEEK_DAYS,
-            'windows' => AvailabilityWindow::query()
-                ->forProfessional($professional)
-                ->overlapping($rangeStart, $rangeEnd)
-                ->orderBy('starts_at')
-                ->get(),
+            'windows' => $this->schedule->effectiveWindows($professional, $rangeStart, $rangeEnd),
             'slots' => $slots,
             'appointments' => Appointment::query()
                 ->forProfessional($professional)
@@ -249,11 +242,7 @@ class AgendaService
         $dayEnd = $day->copy()->endOfDay();
 
         return [
-            'windows' => AvailabilityWindow::query()
-                ->forProfessional($professional)
-                ->overlapping($dayStart, $dayEnd)
-                ->orderBy('starts_at')
-                ->get(),
+            'windows' => $this->schedule->effectiveWindows($professional, $dayStart, $dayEnd),
             'appointments' => Appointment::query()
                 ->forProfessional($professional)
                 ->whereDate('starts_at', $dayStart->toDateString())
@@ -271,11 +260,7 @@ class AgendaService
     {
         $monthStart = $month->copy()->startOfMonth()->startOfDay();
         $monthEnd = $month->copy()->endOfMonth()->endOfDay();
-        $windows = AvailabilityWindow::query()
-            ->forProfessional($professional)
-            ->overlapping($monthStart, $monthEnd)
-            ->orderBy('starts_at')
-            ->get();
+        $windows = $this->schedule->effectiveWindows($professional, $monthStart, $monthEnd);
         $appointments = Appointment::query()
             ->forProfessional($professional)
             ->whereBetween('starts_at', [$monthStart, $monthEnd])
@@ -378,11 +363,7 @@ class AgendaService
     {
         $monthStart = now()->copy()->startOfMonth()->subMonths(1)->startOfDay();
         $monthEnd = now()->copy()->addMonths(2)->endOfMonth()->endOfDay();
-        $windows = AvailabilityWindow::query()
-            ->forProfessional($professional)
-            ->overlapping($monthStart, $monthEnd)
-            ->orderBy('starts_at')
-            ->get();
+        $windows = $this->schedule->effectiveWindows($professional, $monthStart, $monthEnd);
         $appointments = Appointment::query()
             ->forProfessional($professional)
             ->whereBetween('starts_at', [$monthStart, $monthEnd])

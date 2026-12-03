@@ -40,7 +40,7 @@ class UnifiedBookingTest extends TestCase
                 'starts_at' => '2026-10-09 09:00:00',
                 'specialty_id' => $professional->specialties()->first()->id,
             ])
-            ->assertRedirect(route('paciente.my-appointments'));
+            ->assertRedirect(route('patient.my-appointments'));
 
         $this->assertDatabaseHas('appointments', ['patient_id' => $patient->id, 'professional_id' => $professional->id]);
     }

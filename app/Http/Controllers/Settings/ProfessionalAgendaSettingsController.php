@@ -9,11 +9,6 @@ use Illuminate\Http\RedirectResponse;
 
 class ProfessionalAgendaSettingsController extends Controller
 {
-    public function edit(): RedirectResponse
-    {
-        return redirect()->route('profile.edit');
-    }
-
     public function update(
         UpdateAgendaSettingsRequest $request,
         ProfessionalService $professionals,

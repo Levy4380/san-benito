@@ -28,7 +28,7 @@ class AppointmentController extends Controller
         );
 
         $redirect = match ($result['mode']) {
-            AppointmentBookingService::MODE_PATIENT => redirect()->route('paciente.my-appointments'),
+            AppointmentBookingService::MODE_PATIENT => redirect()->route('patient.my-appointments'),
             AppointmentBookingService::MODE_STAFF => redirect()->to(ProfessionalCatalogReturn::href($professional, 'agenda')),
             default => back(),
         };

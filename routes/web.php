@@ -111,37 +111,37 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware(Permission::middleware(Permission::ProfessionalsCreate))->group(function () {
-        Route::get('/professionals/create', [AdminProfessionalController::class, 'create'])->name('admin.professionals.create');
-        Route::post('/professionals', [AdminProfessionalController::class, 'store'])->name('admin.professionals.store');
+        Route::get('/professionals/create', [AdminProfessionalController::class, 'create'])->name('professionals.create');
+        Route::post('/professionals', [AdminProfessionalController::class, 'store'])->name('professionals.store');
     });
 
     Route::middleware(Permission::middleware(Permission::AvailabilityCreate))->group(function () {
-        Route::post('/professionals/{professional}/windows', [AdminProfessionalWindowController::class, 'store'])->name('admin.professionals.windows.store');
+        Route::post('/professionals/{professional}/windows', [AdminProfessionalWindowController::class, 'store'])->name('professionals.windows.store');
     });
 
     Route::middleware(Permission::middleware(Permission::AvailabilityProgram))->group(function () {
-        Route::post('/professionals/{professional}/windows/program', [AdminProfessionalWindowController::class, 'program'])->name('admin.professionals.windows.program');
+        Route::post('/professionals/{professional}/windows/program', [AdminProfessionalWindowController::class, 'program'])->name('professionals.windows.program');
     });
 
     Route::middleware(Permission::middleware(Permission::AvailabilityDelete))->group(function () {
         Route::delete('/professionals/{professional}/windows/{window}', [AdminProfessionalWindowController::class, 'destroy'])
             ->whereNumber(['professional', 'window'])
-            ->name('admin.professionals.windows.destroy');
+            ->name('professionals.windows.destroy');
     });
 
     Route::middleware(Permission::middleware(Permission::PatientsLink))->group(function () {
-        Route::post('/professionals/{professional}/patients', [AdminProfessionalPatientController::class, 'store'])->name('admin.professionals.patients.store');
+        Route::post('/professionals/{professional}/patients', [AdminProfessionalPatientController::class, 'store'])->name('professionals.patients.store');
     });
 
     Route::middleware(Permission::middleware(Permission::SpecialtiesManage))->group(function () {
-        Route::patch('/professionals/{professional}/specialties', [AdminProfessionalSpecialtyController::class, 'update'])->name('admin.professionals.specialties.update');
+        Route::patch('/professionals/{professional}/specialties', [AdminProfessionalSpecialtyController::class, 'update'])->name('professionals.specialties.update');
         Route::post('/specialties', [AdminSpecialtyController::class, 'store'])->name('specialties.store');
         Route::patch('/specialties/{specialty}', [AdminSpecialtyController::class, 'update'])->name('specialties.update');
         Route::delete('/specialties/{specialty}', [AdminSpecialtyController::class, 'destroy'])->name('specialties.destroy');
     });
 
     Route::middleware(Permission::middleware(Permission::HealthInsurancesManage))->group(function () {
-        Route::patch('/professionals/{professional}/health-insurances', [AdminProfessionalHealthInsuranceController::class, 'update'])->name('admin.professionals.health-insurances.update');
+        Route::patch('/professionals/{professional}/health-insurances', [AdminProfessionalHealthInsuranceController::class, 'update'])->name('professionals.health-insurances.update');
         Route::post('/health-insurances', [AdminHealthInsuranceController::class, 'store'])->name('health-insurances.store');
         Route::patch('/health-insurances/{healthInsurance}', [AdminHealthInsuranceController::class, 'update'])->name('health-insurances.update');
         Route::delete('/health-insurances/{healthInsurance}', [AdminHealthInsuranceController::class, 'destroy'])->name('health-insurances.destroy');
@@ -177,7 +177,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/admins', [AdminAdminController::class, 'store'])->name('admins.store');
     });
 
-    Route::prefix('paciente')->name('paciente.')->group(function () {
+    Route::prefix('paciente')->name('patient.')->group(function () {
         Route::get('/', [PatientHomeController::class, 'index'])
             ->middleware(Permission::middleware(Permission::PortalHome))
             ->name('home');
@@ -206,7 +206,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/agenda', [AgendaController::class, 'index'])->name('agenda');
             Route::get('/buscar/mis-turnos', ProfessionalAppointmentSearchController::class)
                 ->name('search.my-appointments');
-            Route::get('/historial/mis-turnos', fn (Request $request) => redirect()->route('professional.search.my-appointments', $request->query()));
+            Route::get('/historial/mis-turnos', fn (Request $request) => redirect()->route('professional.search.my-appointments', $request->query()))->name('legacy.history.my-appointments');
         });
 
         Route::middleware(Permission::middleware(Permission::OwnAvailabilityProgram))->group(function () {
@@ -218,13 +218,14 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::middleware(Permission::middleware(Permission::OwnAgendaSettingsUpdate))->group(function () {
-            Route::get('/configuracion/agenda', [ProfessionalAgendaSettingsController::class, 'edit'])->name('settings.agenda.edit');
+            /* Legacy: agenda settings live in the profile page. */
+            Route::get('/configuracion/agenda', fn () => redirect()->route('profile.edit'))->name('settings.agenda.edit');
         });
 
         Route::middleware(Permission::middleware(Permission::OwnSurgeriesView))->group(function () {
             Route::get('/buscar/mis-cirugias', [ProfessionalSurgeryController::class, 'search'])
                 ->name('search.my-surgeries');
-            Route::get('/historial/mis-cirugias', fn (Request $request) => redirect()->route('professional.search.my-surgeries', $request->query()));
+            Route::get('/historial/mis-cirugias', fn (Request $request) => redirect()->route('professional.search.my-surgeries', $request->query()))->name('legacy.history.my-surgeries');
             Route::get('/cirugias', [ProfessionalSurgeryController::class, 'index'])->name('surgeries.index');
             Route::get('/cirugias/calendario', [ProfessionalSurgeryController::class, 'calendar'])->name('surgeries.calendar');
         });
@@ -246,7 +247,7 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware(Permission::middleware(Permission::AppointmentsCatalogView))->group(function () {
             Route::get('/buscar/turnos', [AdminAppointmentController::class, 'index'])->name('search.appointments');
-            Route::get('/historial/turnos', fn (Request $request) => redirect()->route('admin.search.appointments', $request->query()));
+            Route::get('/historial/turnos', fn (Request $request) => redirect()->route('admin.search.appointments', $request->query()))->name('legacy.history.appointments');
             Route::get('/reservas', fn () => redirect()->route('admin.search.appointments'))->name('appointments.index');
         });
 
@@ -258,7 +259,7 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware(Permission::middleware(Permission::SurgeriesCatalogView))->group(function () {
             Route::get('/buscar/cirugias', [AdminSurgeryController::class, 'search'])->name('search.surgeries');
-            Route::get('/historial/cirugias', fn (Request $request) => redirect()->route('admin.search.surgeries', $request->query()));
+            Route::get('/historial/cirugias', fn (Request $request) => redirect()->route('admin.search.surgeries', $request->query()))->name('legacy.history.surgeries');
             Route::get('/cirugias', [AdminSurgeryController::class, 'index'])->name('surgeries.index');
             Route::get('/cirugias/calendario', [AdminSurgeryController::class, 'calendar'])->name('surgeries.calendar');
         });

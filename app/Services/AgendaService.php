@@ -235,6 +235,32 @@ class AgendaService
     }
 
     /**
+     * Props of the Programar wizard (`Professional/Program`), shared by the professional's own page and
+     * the staff one; a past or invalid `month` falls back to the current month.
+     *
+     * @return array<string, mixed>
+     */
+    public function programPage(Professional $professional, ?string $month): array
+    {
+        $today = now()->toDateString();
+        $view = is_string($month) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $month) === 1 ? Carbon::parse($month) : now();
+
+        if ($view->copy()->endOfMonth()->toDateString() < $today) {
+            $view = now();
+        }
+
+        $calendar = $this->programCalendar($professional, $view);
+
+        return [
+            'professional' => $professional->load(['user', 'specialties']),
+            'month' => $view->copy()->startOfMonth()->toDateString(),
+            'today' => $today,
+            'tones' => $calendar['tones'],
+            'blockedDates' => $calendar['blockedDates'],
+        ];
+    }
+
+    /**
      * Tones and days that already have a window or an appointment, for the program calendar.
      * Includes a week of padding so the month grid's spillover days are accurate.
      *

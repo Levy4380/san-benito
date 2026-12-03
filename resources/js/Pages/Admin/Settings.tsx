@@ -89,19 +89,19 @@ function SettingsEntry({ entry }: { entry: Entry }) {
     return (
         <ListRow asChild className="items-center gap-[var(--space-sm)] py-[var(--space-sm)]">
             <Link href={entry.href}>
-                <span className="grid size-[2.5rem] shrink-0 place-items-center rounded-md bg-accent-soft text-accent" aria-hidden>
+                <span className="bg-accent-soft text-accent grid size-[2.5rem] shrink-0 place-items-center rounded-md" aria-hidden>
                     <Icon className="size-[1.2rem]" strokeWidth={2} />
                 </span>
                 <span className="grid min-w-0 flex-1 gap-[0.2rem]">
                     <strong className="text-[length:var(--text-md)] leading-[1.25]">{entry.title}</strong>
-                    <span className="text-sm leading-[1.35] text-ink-2">{entry.description}</span>
+                    <span className="text-ink-2 text-sm leading-[1.35]">{entry.description}</span>
                     <span className="mt-[0.3rem] flex flex-wrap gap-[0.35rem]">
                         {entry.summary.map((fact) => (
                             <Chip key={fact} label={fact} />
                         ))}
                     </span>
                 </span>
-                <ChevronRight className="size-[1.05rem] shrink-0 text-ink-2" aria-hidden strokeWidth={2} />
+                <ChevronRight className="text-ink-2 size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
             </Link>
         </ListRow>
     );
@@ -113,7 +113,7 @@ export default function AdminSettings({ overview }: { overview: Overview }) {
     return (
         <>
             <Head title="Configuración" />
-            <PageScreen header={<PageHeader title="Configuración" description="Catálogos y horario del sanatorio." />}>
+            <PageScreen header={<PageHeader title="Configuración" />}>
                 <StageCard>
                     <Results>
                         {groups.length === 0 ? (

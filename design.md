@@ -245,7 +245,7 @@ Nav + foot; foot hairline + name + outline small “Cerrar sesión”.
 
 Three stacked paper blocks separated by `--space-2xs` (the body padding is the frame): **topbar → main → bottom bar**. Only `main` scrolls.
 
-- **Topbar** `--mobile-header-h` (3rem / 2.75rem): brand only — small logo + “San Benito” on the left, links home. No hamburger, no avatar. Respects `safe-area-inset-top`.
+- **Topbar** `--mobile-header-h` (3rem / 2.75rem): the page breadcrumbs (d58: house icon → home, closest parent, current page truncated). Pages without a `PageHeader` (the homes) show the brand instead — small logo + “San Benito”, links home. No hamburger, no avatar. Respects `safe-area-inset-top`.
 - **Bottom bar** `--bottom-nav-h` 3.75rem + `safe-area-inset-bottom`: **three daily destinations + “Más”**, icon over label (0.75rem). Active tab: accent label + accent-soft pill behind the icon, `aria-current="page"`.
   - Paciente: Inicio · Reservar · Mis turnos · Más
   - Profesional: Inicio · Agenda · Pacientes · Más
@@ -253,13 +253,15 @@ Three stacked paper blocks separated by `--space-2xs` (the body padding is the f
 - **Más** opens an `info` dialog (bottom sheet on phone) with the rest of the nav map grouped as in the sidebar (Cirugías children with counts, Buscador, Administración) and the account block (name, role, Mi perfil, Cerrar sesión). “Más” is highlighted when the current page is not one of the three tabs. Navigating closes it.
 - One nav map for both chromes: `resources/js/lib/nav.ts` (`navFor` for the sidebar and “Más”, `bottomTabsFor` for the tabs).
 
-Main padding under the topbar: `--space-sm` on all sides (<1200); on phone (≤767) horizontal stays `--space-sm`, vertical `--space-xs` — titles must not sit flush to the paper edge. Shared class fragment: `chromeMainPadClass` in `resources/js/lib/mobile-chrome.ts`.
+Main padding under the topbar: `--space-sm` on all sides (<1200); on phone (≤767) `--space-xs` on all sides so bordered surfaces get the width (d58). `Results` also drops to `--space-xs` horizontally on phone. Shared class fragment: `chromeMainPadClass` in `resources/js/lib/mobile-chrome.ts`.
 
 ### Page header
 
-Fixed footprint `--page-header-h` 5.75rem on desktop (auto below 1200 and whenever there is a back link): title band + subtitle **or** step pills (same 2.35rem sub-band). Quiet titles. No bottom rule. Titles ≈1.35–1.4rem under 1200.
+Breadcrumbs, not title + subtitle (d58). Desktop: one row, `Inicio › … › Página` on the left (`--text-lg`; parents ink-2 links, current ink 600 as the `<h1>`), actions on the right, min height `--control-h`. Below 1200 the trail moves to the topbar; the page header keeps only visible content (wizard «Atrás», steps, live context, actions) and the `<h1>` stays in `main` as `sr-only`.
 
-Back link: small `‹ {backLabel}` row (`--text-sm`, ≥`--control-h-sm` tall) **above** the title. The `<h1>` is always visible and always the page title (the back link never replaces it).
+No static subtitles. `description` is only for context that changes with the page (e.g. what is being scheduled).
+
+Back link: only for wizard steps («Atrás»): small `‹ Atrás` row (`--text-sm`, ≥`--control-h-sm` tall) under the trail. Hierarchy («Configuración», «Mi perfil») lives in the breadcrumbs.
 
 Step pills: an ordered list (`aria-current="step"`, “Paso X de Y” for screen readers); equal columns; 2px-radius bar. Idle paper-3; done accent-soft + accent label; on = accent bar + ink weight 600.
 

@@ -235,7 +235,6 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
                 header={
                     <PageHeader
                         title="Mi agenda"
-                        description="Franjas, huecos y reservas del día. Elegí un día para ver el detalle."
                         actions={
                             <Btn asChild>
                                 <Link href="/profesional/programar">

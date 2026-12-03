@@ -1,10 +1,10 @@
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
-import Combobox from '@/Components/Form/Combobox';
-import Field from '@/Components/Form/Field';
 import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
+import Combobox from '@/Components/Form/Combobox';
+import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import ProfessionalProfileFields from '@/Components/Professionals/ProfessionalProfileFields';
 import Catalog from '@/Components/Surfaces/Catalog';
@@ -32,7 +32,7 @@ export default function ProfessionalsIndex({ professionals, specialties, filters
     return (
         <>
             <Head title="Profesionales" />
-            <PageScreen header={<PageHeader title="Profesionales" description="Buscá por especialidad o nombre." />}>
+            <PageScreen header={<PageHeader title="Profesionales" />}>
                 <StageCard>
                     <Catalog
                         applied={{ specialty_id: filters.specialty_id || 'all' }}
@@ -47,9 +47,7 @@ export default function ProfessionalsIndex({ professionals, specialties, filters
                                 { kind: 'slots', href: `/paciente/profesionales/${professional.id}/horarios` },
                             ],
                         }))}
-                        primary={
-                            <SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />
-                        }
+                        primary={<SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />}
                         advanced={
                             <Field label="Especialidad" htmlFor="specialty_id" flush className="min-w-0">
                                 <Combobox

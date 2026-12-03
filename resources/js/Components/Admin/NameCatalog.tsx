@@ -24,11 +24,13 @@ export type NameCatalogKind = {
     plural: string;
     pagePath: string;
     apiPath: string;
-    /** Page subtitle: what the catalog is used for. */
+    /** What the catalog is used for (create modal message). */
     description: string;
     /** Who loses the link when an item is deleted. */
     unlinks: string;
 };
+
+const CONFIGURATION_CRUMB = { label: 'Configuración', href: '/admin/configuracion' };
 
 export const SPECIALTIES: NameCatalogKind = {
     title: 'Especialidades',
@@ -58,7 +60,6 @@ export function NameCatalogList({ kind, items }: { kind: NameCatalogKind; items:
     const { ask, dialog } = useConfirm();
     const [creating, setCreating] = useState(false);
     const createLabel = `Crear ${kind.singular}`;
-    const description = kind.description;
 
     const remove = async (item: NameCatalogItem) => {
         const ok = await ask({
@@ -80,9 +81,7 @@ export function NameCatalogList({ kind, items }: { kind: NameCatalogKind; items:
                 header={
                     <PageHeader
                         title={kind.title}
-                        description={description}
-                        backHref="/admin/configuracion"
-                        backLabel="Configuración"
+                        crumbs={[CONFIGURATION_CRUMB]}
                         actions={
                             <Btn type="button" onClick={() => setCreating(true)}>
                                 <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
@@ -104,7 +103,7 @@ export function NameCatalogList({ kind, items }: { kind: NameCatalogKind; items:
                                     <ListRow key={item.id} className="items-center">
                                         <span className="grid min-w-0 flex-1 gap-[0.15rem]">
                                             <strong className="truncate">{item.name}</strong>
-                                            <span className="text-sm text-ink-2">{countLabel(item.professionals_count)}</span>
+                                            <span className="text-ink-2 text-sm">{countLabel(item.professionals_count)}</span>
                                         </span>
                                         <span className="flex shrink-0 items-center gap-[0.45rem]">
                                             <Btn size="sm" variant="outline" className={settingsRowActionClass} asChild>
@@ -137,7 +136,7 @@ export function NameCatalogList({ kind, items }: { kind: NameCatalogKind; items:
             {creating ? (
                 <CreateNameModal
                     title={createLabel}
-                    message={description}
+                    message={kind.description}
                     submitLabel={createLabel}
                     loadUrl={`${kind.pagePath}/crear`}
                     storeUrl={kind.apiPath}
@@ -167,16 +166,7 @@ export function NameCatalogEdit({
     return (
         <>
             <Head title={item.name} />
-            <PageScreen
-                header={
-                    <PageHeader
-                        title={item.name}
-                        description={`Editar ${kind.singular}: nombre y profesionales asociados.`}
-                        backHref={kind.pagePath}
-                        backLabel={kind.title}
-                    />
-                }
-            >
+            <PageScreen header={<PageHeader title={item.name} crumbs={[CONFIGURATION_CRUMB, { label: kind.title, href: kind.pagePath }]} />}>
                 <StageCard>
                     <Results>
                         <form
@@ -218,7 +208,7 @@ export function NameCatalogEdit({
                                     />
                                 </Field>
                             </SettingsSection>
-                            <div className="grid border-t border-rule pt-[var(--space-md)] md:max-w-[40rem]">
+                            <div className="border-rule grid border-t pt-[var(--space-md)] md:max-w-[40rem]">
                                 <Btn type="submit" className={settingsSubmitClass} disabled={form.processing} aria-busy={form.processing}>
                                     <Save className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                                     {form.processing ? 'Guardando…' : 'Guardar'}

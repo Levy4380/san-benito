@@ -1,14 +1,14 @@
+import CalendarMonth from '@/Components/Calendar/CalendarMonth';
+import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
-import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
+import { DialogActions, useConfirm } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import Time24 from '@/Components/Form/Time24';
-import CalendarMonth from '@/Components/Calendar/CalendarMonth';
+import Panel from '@/Components/Surfaces/Panel';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import SurgeryDetailDialog from '@/Components/Surgeries/SurgeryDetailDialog';
-import { DialogActions, useConfirm } from '@/Components/Feedback/ConfirmModal';
-import Panel from '@/Components/Surfaces/Panel';
 import { clinicHours, clockMinutes, useClinic } from '@/lib/clinic';
 import { formatDateLabel, pad2 } from '@/lib/datetime';
 import { hasPermission, Permission, type PermissionName } from '@/lib/permissions';
@@ -41,7 +41,6 @@ export type SurgeryCalendarProps = {
     canMarkRequested?: boolean;
     canApprove?: boolean;
     canSchedule?: boolean;
-    calendarDescription?: string;
 };
 
 export default function AdminSurgeryCalendar({
@@ -63,7 +62,6 @@ export default function AdminSurgeryCalendar({
     canMarkRequested,
     canApprove,
     canSchedule,
-    calendarDescription = 'Cirugías programadas en el sanatorio.',
 }: SurgeryCalendarProps) {
     const page = usePage<SharedData>();
     const [mobileDayOpen, setMobileDayOpen] = useState(false);
@@ -84,11 +82,7 @@ export default function AdminSurgeryCalendar({
 
     const visit = (next: { date?: string; month?: string }) => {
         const path = scheduling && surgery ? `${basePath}/${surgery.id}/programar` : `${basePath}/calendario`;
-        router.get(
-            path,
-            { date: next.date ?? date, month: next.month ?? month, from },
-            { preserveState: true, preserveScroll: true },
-        );
+        router.get(path, { date: next.date ?? date, month: next.month ?? month, from }, { preserveState: true, preserveScroll: true });
     };
 
     /** d51: moving a surgery that is already scheduled (same screen and rules). */
@@ -107,9 +101,7 @@ export default function AdminSurgeryCalendar({
                     : ''}
                 {` · Solicita ${surgery.professional?.display_name}. Elegí un día y un horario libre.`}
             </>
-        ) : (
-            calendarDescription
-        );
+        ) : undefined;
 
     const calendar = (
         <CalendarMonth
@@ -133,7 +125,7 @@ export default function AdminSurgeryCalendar({
 
     const panel = (
         <Panel title={panelTitle} className="h-full min-h-0 gap-[var(--space-sm)]">
-            <p className="m-0 text-sm text-ink-2">
+            <p className="text-ink-2 m-0 text-sm">
                 {daySurgeries.length === 1 ? '1 cirugía programada.' : `${daySurgeries.length} cirugías programadas.`}
             </p>
             {scheduling && surgery && check ? (
@@ -184,7 +176,8 @@ export default function AdminSurgeryCalendar({
                 layout="split"
                 header={
                     <PageHeader
-                        title="Calendario de cirugías"
+                        title="Calendario"
+                        crumbs={[{ label: hideProfessional ? 'Mis cirugías' : 'Cirugías' }]}
                         description={subtitle}
                         actions={
                             canCreate ? (
@@ -272,11 +265,11 @@ function ScheduleControls({
                 {check.message}
             </p>
             <div role="group" aria-labelledby="schedule-gaps-label" className="grid gap-[0.35rem]">
-                <p id="schedule-gaps-label" className="m-0 text-sm leading-[1.3] font-medium text-ink">
+                <p id="schedule-gaps-label" className="text-ink m-0 text-sm leading-[1.3] font-medium">
                     Huecos libres
                 </p>
                 {gaps.length === 0 ? (
-                    <p className="m-0 text-sm text-ink-2">No quedan huecos libres de 30 min o más este día.</p>
+                    <p className="text-ink-2 m-0 text-sm">No quedan huecos libres de 30 min o más este día.</p>
                 ) : (
                     <div className="flex flex-wrap gap-[0.35rem]">
                         {gaps.map(([from, to]) => (
@@ -338,7 +331,11 @@ function SurgeryTimeline({
                 aria-label="Cirugías del día por hora"
             >
                 {Array.from({ length: lastHour - firstHour + 1 }, (_, index) => firstHour + index).map((hour) => (
-                    <div key={hour} className="tl-hour border-rule absolute right-0 left-[var(--tl-gutter)] border-t border-dashed" style={{ top: top(hour * 60) }}>
+                    <div
+                        key={hour}
+                        className="tl-hour border-rule absolute right-0 left-[var(--tl-gutter)] border-t border-dashed"
+                        style={{ top: top(hour * 60) }}
+                    >
                         <span className="text-ink-2 absolute top-[-0.5rem] left-[-3rem] font-mono text-[0.68rem] leading-none">{pad2(hour)}:00</span>
                     </div>
                 ))}
@@ -370,8 +367,8 @@ function SurgeryTimeline({
                             )}
                             style={{ top: top(startMin), height: `calc(${height(endMin - startMin)} - 2px)` }}
                         >
-                            <strong className="font-mono">{surgeryRange(surgery.starts_at, surgery.ends_at)}</strong>{' '}
-                            {surgery.patient?.name} · {surgery.professional?.display_name}
+                            <strong className="font-mono">{surgeryRange(surgery.starts_at, surgery.ends_at)}</strong> {surgery.patient?.name} ·{' '}
+                            {surgery.professional?.display_name}
                         </Tag>
                     );
                 })}

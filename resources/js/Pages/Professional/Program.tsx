@@ -218,8 +218,15 @@ export default function Program({
                 header={
                     <PageHeader
                         title="Programar horarios"
+                        crumbs={
+                            backHref
+                                ? [
+                                      { label: 'Profesionales', href: '/admin/profesionales' },
+                                      { label: professional.display_name, href: backHref },
+                                  ]
+                                : []
+                        }
                         backLabel="Atrás"
-                        backHref={step === 'hours' ? undefined : backHref}
                         onBack={step === 'hours' ? () => setStep('when') : undefined}
                         steps={
                             <StepPills

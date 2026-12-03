@@ -1,17 +1,17 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { Save } from 'lucide-react';
-import { FormEventHandler } from 'react';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
+import TextInput from '@/Components/Form/TextInput';
 import DeleteUser from '@/Components/Settings/delete-user';
 import UpdateAgenda from '@/Components/Settings/update-agenda';
 import UpdatePassword from '@/Components/Settings/update-password';
 import Hint from '@/Components/Surfaces/Hint';
 import Surface from '@/Components/Surfaces/Surface';
-import TextInput from '@/Components/Form/TextInput';
 import { type SharedData } from '@/types';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Save } from 'lucide-react';
+import { FormEventHandler } from 'react';
 
 type Props = {
     mustVerifyEmail: boolean;
@@ -36,7 +36,7 @@ export default function Profile({ mustVerifyEmail, status, slot_duration_minutes
     return (
         <>
             <Head title="Mi perfil" />
-            <PageScreen header={<PageHeader title="Mi perfil" description="Nombre, correo y contraseña de tu cuenta." />}>
+            <PageScreen header={<PageHeader title="Mi perfil" />}>
                 <div className="grid gap-[var(--space-md)]">
                     <Surface as="form" onSubmit={submit}>
                         <Field label="Nombre" htmlFor="name" error={errors.name}>
@@ -64,9 +64,7 @@ export default function Profile({ mustVerifyEmail, status, slot_duration_minutes
                                 <Link href="/email/verification-notification" method="post" as="button">
                                     Reenviar el correo de verificación.
                                 </Link>
-                                {status === 'verification-link-sent' ? (
-                                    <> Enviamos un nuevo enlace de verificación a tu correo.</>
-                                ) : null}
+                                {status === 'verification-link-sent' ? <> Enviamos un nuevo enlace de verificación a tu correo.</> : null}
                             </Hint>
                         ) : null}
                         <div className="flex items-center gap-[var(--space-sm)]">

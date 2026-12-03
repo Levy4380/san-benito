@@ -1,7 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
-import { Calendar, CalendarDays, History, NotebookPen } from 'lucide-react';
-import { useState } from 'react';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
+import CalendarMonth from '@/Components/Calendar/CalendarMonth';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
 import WeekTimeline, { blocksOnDay } from '@/Components/Calendar/WeekTimeline';
 import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
@@ -10,11 +8,13 @@ import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import ViewSwitch, { type ViewSwitchOption } from '@/Components/Common/ViewSwitch';
 import { Btn } from '@/Components/Form/Btn';
-import CalendarMonth from '@/Components/Calendar/CalendarMonth';
 import Empty from '@/Components/Surfaces/Empty';
 import Panel from '@/Components/Surfaces/Panel';
 import { formatDateLabel, wallDate } from '@/lib/datetime';
 import type { AppointmentRecord } from '@/types';
+import { Head, Link } from '@inertiajs/react';
+import { Calendar, CalendarDays, History, NotebookPen } from 'lucide-react';
+import { useState } from 'react';
 
 type Props = {
     appointments: AppointmentRecord[];
@@ -84,7 +84,6 @@ export default function MyAppointments({ appointments, today, now }: Props) {
                 header={
                     <PageHeader
                         title="Mis turnos"
-                        description="Tus reservas futuras."
                         actions={
                             <>
                                 <ViewSwitch
@@ -130,9 +129,7 @@ export default function MyAppointments({ appointments, today, now }: Props) {
                     </StageCard>
                 )}
             </PageScreen>
-            {open ? (
-                <AppointmentDetailDialog appointment={open} onDismiss={() => setOpenId(null)} />
-            ) : null}
+            {open ? <AppointmentDetailDialog appointment={open} onDismiss={() => setOpenId(null)} /> : null}
         </>
     );
 }

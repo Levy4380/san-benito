@@ -44,28 +44,16 @@ export type SurgeriesPageProps = {
     healthInsurances: HealthInsurance[];
 };
 
-const SECTIONS: Record<SurgerySection, { title: string; subtitle: string }> = {
-    pending: {
-        title: 'Pendientes',
-        subtitle: 'Cirugías de obra social que todavía no se solicitaron a la obra social.',
-    },
-    requested: {
-        title: 'Solicitadas',
-        subtitle: 'Enviadas a la obra social; la respuesta se carga a mano.',
-    },
-    approved: {
-        title: 'Aprobadas',
-        subtitle: 'A programar y programadas que todavía no terminaron.',
-    },
-    search: {
-        title: 'Buscar cirugías',
-        subtitle: 'Cirugías en cualquier estado, pasadas y futuras.',
-    },
+const SECTIONS: Record<SurgerySection, string> = {
+    pending: 'Pendientes',
+    requested: 'Solicitadas',
+    approved: 'Aprobadas',
+    search: 'Buscar cirugías',
 };
 
 const SCOPES = {
-    staff: { base: '/admin/cirugias', search: '/admin/buscar/cirugias' },
-    own: { base: '/profesional/cirugias', search: '/profesional/buscar/mis-cirugias' },
+    staff: { base: '/admin/cirugias', search: '/admin/buscar/cirugias', group: 'Cirugías' },
+    own: { base: '/profesional/cirugias', search: '/profesional/buscar/mis-cirugias', group: 'Mis cirugías' },
 } as const;
 
 /**
@@ -86,7 +74,8 @@ export default function SurgeriesPage({
     const paths = SCOPES[scope];
     const staff = scope === 'staff';
     const permissions = usePage<SharedData>().props.auth.user?.permissions;
-    const copy = SECTIONS[section];
+    const title = section === 'search' ? paths.group : SECTIONS[section];
+    const crumbs = section === 'search' ? [{ label: 'Buscador' }] : [{ label: paths.group, href: `${paths.base}/calendario` }];
     const { ask, dialog } = useConfirm();
     const [openId, setOpenId] = useState<number | null>(openSurgery?.id ?? null);
     const [requesting, setRequesting] = useState(false);
@@ -133,12 +122,12 @@ export default function SurgeriesPage({
 
     return (
         <>
-            <Head title={copy.title} />
+            <Head title={SECTIONS[section]} />
             <PageScreen
                 header={
                     <PageHeader
-                        title={copy.title}
-                        description={copy.subtitle}
+                        title={title}
+                        crumbs={crumbs}
                         actions={
                             <>
                                 <Btn asChild variant="outline">

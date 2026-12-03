@@ -18,7 +18,6 @@ export default function ProfessionalSurgeryCalendar(props: SurgeryCalendarProps)
             canMarkRequested={false}
             canApprove={false}
             canSchedule={canSchedule}
-            calendarDescription="Cirugías programadas propias."
         />
     );
 }

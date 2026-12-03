@@ -15,10 +15,9 @@ export const phoneListGapClass = 'max-md:gap-[0.75rem]';
 
 /**
  * Main column between the mobile topbar and the bottom tab bar (<1200); the column gap separates them.
- * Inner padding keeps titles off the paper edge.
+ * Phone (≤767) keeps the sides at `--space-xs` so bordered surfaces (Results, cards) get the width (d58).
  */
-export const chromeMainPadClass =
-    'max-[1199px]:p-[var(--space-sm)] max-md:px-[var(--space-sm)] max-md:py-[var(--space-xs)]';
+export const chromeMainPadClass = 'max-[1199px]:p-[var(--space-sm)] max-md:px-[var(--space-xs)] max-md:py-[var(--space-xs)]';
 
 /**
  * Toast stack: desktop stays near the top; <1200 clears the fixed topbar + safe-area.

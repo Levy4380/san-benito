@@ -1,6 +1,5 @@
 import CreatePatientModal from '@/Components/Admin/CreatePatientModal';
 import PatientAgendaModal from '@/Components/Admin/PatientAgendaModal';
-import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
@@ -8,6 +7,7 @@ import { Btn } from '@/Components/Form/Btn';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
+import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import Catalog from '@/Components/Surfaces/Catalog';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import type { HealthInsurance, PatientRecord } from '@/types';
@@ -40,7 +40,6 @@ export default function AdminPatients({ patients, healthInsurances, filters }: P
                 header={
                     <PageHeader
                         title="Pacientes"
-                        description="Alta de pacientes. Solo super admin."
                         actions={
                             <Btn type="button" onClick={() => setCreating(true)}>
                                 <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
@@ -66,9 +65,7 @@ export default function AdminPatients({ patients, healthInsurances, filters }: P
                                 { kind: 'agenda', name: patient.name, onClick: () => setAgendaId(patient.id) },
                             ],
                         }))}
-                        primary={
-                            <SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />
-                        }
+                        primary={<SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />}
                         advanced={
                             <Field label="Obra social" htmlFor="filter_health_insurance_id" flush className="min-w-0">
                                 <Combobox

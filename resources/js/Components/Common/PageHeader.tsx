@@ -1,12 +1,20 @@
 import BackLink from '@/Components/Common/BackLink';
+import Breadcrumbs, { type Crumb } from '@/Components/Common/Breadcrumbs';
 import { cn } from '@/lib/utils';
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useLayoutEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+
+export type { Crumb };
 
 type Props = {
+    /** Current page: last breadcrumb and the page's only `<h1>`. */
     title: string;
+    /** Steps between «Inicio» and this page (d58). Omit for pages that hang straight from the home. */
+    crumbs?: Crumb[];
+    /** Only for context that changes with the page state (e.g. what is being scheduled). No static blurbs (d58). */
     description?: ReactNode;
-    subtitle?: ReactNode;
     actions?: ReactNode;
+    /** Wizard step back («Atrás»). Hierarchy goes in `crumbs`, not here. */
     backHref?: string;
     backLabel?: string;
     onBack?: () => void;
@@ -15,26 +23,40 @@ type Props = {
 
 const backClass = 'min-h-[var(--control-h-sm)] -ml-[0.2rem] pl-[0.2rem] pr-[0.5rem] text-sm';
 
+/** Server render has no DOM: fall back to `useEffect` there so React does not warn. */
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 /**
- * Mobile-first page header: optional «‹ Volver a …» link on its own row, then the page title (always
- * visible: it is the page's only h1), then subtitle or steps; actions stack full width on phones,
- * wrap at md and sit on the right from 1200px.
+ * Page header (d58): breadcrumbs «Inicio › … › Página» instead of title + subtitle.
+ * - ≥1200px: the trail sits on the left (current page = h1), actions on the right.
+ * - <1200px: the trail is portaled into the topbar (replaces the brand) and the h1 stays here for
+ *   screen readers only; the header keeps only what is visible (wizard back, steps, live context, actions).
  */
-export default function PageHeader({ title, description, subtitle, actions, backHref, backLabel, onBack, steps }: Props) {
+export default function PageHeader({ title, crumbs = [], description, actions, backHref, backLabel, onBack, steps }: Props) {
     const showBack = Boolean(backHref || onBack);
-    const sub = description ?? subtitle;
     const back = backLabel ?? 'Atrás';
+    const [topbarSlot, setTopbarSlot] = useState<Element | null>(null);
+    const mobileContent = showBack || Boolean(steps) || Boolean(description) || Boolean(actions);
+
+    useIsomorphicLayoutEffect(() => {
+        setTopbarSlot(document.querySelector('[data-topbar-crumbs]'));
+    }, []);
 
     return (
         <header
             className={cn(
                 'mb-[0.45rem] box-border flex flex-wrap items-start gap-x-[var(--space-sm)] gap-y-[0.5rem]',
                 'md:mb-[var(--space-sm)] md:gap-y-[0.55rem]',
-                'min-[1200px]:mb-[var(--space-md)] min-[1200px]:flex-nowrap min-[1200px]:items-center min-[1200px]:justify-between min-[1200px]:gap-x-[var(--space-md)]',
-                !showBack && 'min-[1200px]:h-[var(--page-header-h)] min-[1200px]:max-h-[var(--page-header-h)] min-[1200px]:min-h-[var(--page-header-h)]',
+                'min-[1200px]:mb-[var(--space-md)] min-[1200px]:min-h-[var(--control-h)] min-[1200px]:flex-nowrap min-[1200px]:items-center min-[1200px]:justify-between min-[1200px]:gap-x-[var(--space-md)]',
+                !mobileContent && 'max-[1199px]:sr-only',
             )}
         >
+            {topbarSlot ? createPortal(<Breadcrumbs variant="topbar" trail={crumbs} current={title} />, topbarSlot) : null}
             <div className="grid w-full min-w-0 flex-[1_1_100%] content-center [row-gap:0.3rem] md:w-auto md:flex-[1_1_10rem]">
+                <div className="max-[1199px]:hidden">
+                    <Breadcrumbs variant="page" trail={crumbs} current={title} heading />
+                </div>
+                <h1 className="sr-only min-[1200px]:hidden">{title}</h1>
                 {showBack ? (
                     backHref ? (
                         <BackLink href={backHref} className={backClass}>
@@ -46,13 +68,10 @@ export default function PageHeader({ title, description, subtitle, actions, back
                         </BackLink>
                     )
                 ) : null}
-                <h1 className="m-0 text-[1.4rem] leading-[1.2] tracking-[-0.025em] md:text-[1.35rem] min-[1200px]:text-[length:var(--text-xl)] min-[1200px]:leading-[1.25] min-[1200px]:tracking-[-0.02em]">
-                    {title}
-                </h1>
                 {steps ? (
                     <div className="w-full pt-[0.2rem]">{steps}</div>
-                ) : sub ? (
-                    <p className="m-0 flex w-full items-center text-sm leading-[1.35] text-ink-2 min-[1200px]:min-h-[var(--page-header-sub-h)]">{sub}</p>
+                ) : description ? (
+                    <p className="text-ink-2 m-0 flex w-full items-center text-sm leading-[1.35]">{description}</p>
                 ) : null}
             </div>
             {actions ? (

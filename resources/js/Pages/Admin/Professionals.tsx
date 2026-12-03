@@ -70,7 +70,6 @@ export default function AdminProfessionals({ professionals, specialties, filters
                 header={
                     <PageHeader
                         title="Profesionales"
-                        description="Alta de profesionales."
                         actions={
                             <Btn type="button" onClick={() => setCreating(true)}>
                                 <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
@@ -96,9 +95,7 @@ export default function AdminProfessionals({ professionals, specialties, filters
                                 { kind: 'agenda', name: professional.display_name, onClick: () => setAgendaId(professional.id) },
                             ],
                         }))}
-                        primary={
-                            <SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />
-                        }
+                        primary={<SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />}
                         advanced={
                             <Field label="Especialidad" htmlFor="filter_specialty_id" flush className="min-w-0">
                                 <Combobox

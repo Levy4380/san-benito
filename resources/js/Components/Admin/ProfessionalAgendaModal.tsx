@@ -1,18 +1,20 @@
 import AgendaDialog from '@/Components/Admin/AgendaDialog';
+import DayWindowsList from '@/Components/Agenda/DayWindowsList';
+import EditDayWindowsDialog from '@/Components/Agenda/EditDayWindowsDialog';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
-import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
+import { ConfirmDialog, useConfirm } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import Hint from '@/Components/Surfaces/Hint';
 import { addMinutes } from '@/lib/booking';
 import { clinicHours, clockMinutes, useClinic } from '@/lib/clinic';
-import { formatDateLabel } from '@/lib/datetime';
+import { formatDateLabel, wallDate } from '@/lib/datetime';
 import { getJson } from '@/lib/json';
 import { overbookSlots } from '@/lib/overbook';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { AppointmentRecord, AvailabilityWindowRecord, ProfessionalRecord, SharedData, Slot } from '@/types';
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { CalendarPlus, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -48,6 +50,8 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
     const [overbookOpen, setOverbookOpen] = useState(false);
     const [confirming, setConfirming] = useState<{ startsAt: string; overbook: boolean } | null>(null);
     const [openAppointmentId, setOpenAppointmentId] = useState<number | null>(null);
+    const [editingDay, setEditingDay] = useState(false);
+    const { ask, dialog } = useConfirm();
     const [version, setVersion] = useState(0);
     const reload = () => setVersion((current) => current + 1);
 
@@ -71,7 +75,21 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
     }, [professionalId, date, version]);
 
     const canProgram = hasPermission(auth.user?.permissions, Permission.AvailabilityProgram);
+    const canDeleteWindow = hasPermission(auth.user?.permissions, Permission.AvailabilityDelete);
     const selectedDate = data?.selectedDate ?? null;
+    const canEditDay = Boolean(canProgram && data && selectedDate && selectedDate >= wallDate(data.timeline.now));
+
+    const removeWindow = async (windowId: number) => {
+        const ok = await ask({
+            title: 'Borrar franja',
+            message: '¿Borrar esta franja? Solo se puede si no tiene reservas.',
+            confirmLabel: 'Borrar',
+            danger: true,
+        });
+        if (ok) {
+            router.delete(`/professionals/${professionalId}/windows/${windowId}`, { preserveScroll: true, preserveState: true, onSuccess: reload });
+        }
+    };
     const openAppointment = data?.timeline.appointments.find((appointment) => appointment.id === openAppointmentId) ?? null;
     const assigning = hasPermission(auth.user?.permissions, Permission.AppointmentsAssign);
     const hours = selectedDate ? clinicHours(selectedDate, clinic) : null;
@@ -141,6 +159,14 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
                     onBlockSelect={(key) => setOpenAppointmentId(Number(key))}
                     freeSlots={assigning ? data.slots : undefined}
                     onFreeSelect={assigning ? openBooking : undefined}
+                />
+                <DayWindowsList
+                    className="pt-[var(--space-sm)]"
+                    windows={data.timeline.windows}
+                    appointments={data.timeline.appointments}
+                    slotMinutes={data.professional.slot_duration_minutes}
+                    onEdit={canEditDay ? () => setEditingDay(true) : undefined}
+                    onDelete={canDeleteWindow ? removeWindow : undefined}
                 />
                 {assigning || canProgram ? (
                     <div className="flex shrink-0 flex-wrap justify-end gap-[0.55rem] pt-[var(--space-sm)]">
@@ -240,6 +266,22 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
             {openAppointment ? (
                 <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} onChanged={reload} />
             ) : null}
+            {data && editingDay && selectedDate ? (
+                <EditDayWindowsDialog
+                    date={selectedDate}
+                    now={data.timeline.now}
+                    windows={data.timeline.windows}
+                    appointments={data.timeline.appointments}
+                    slotMinutes={data.professional.slot_duration_minutes}
+                    submitUrl={`/professionals/${professionalId}/windows/day`}
+                    onDismiss={() => setEditingDay(false)}
+                    onSaved={() => {
+                        setEditingDay(false);
+                        reload();
+                    }}
+                />
+            ) : null}
+            {dialog}
         </>
     );
 }

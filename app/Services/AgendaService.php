@@ -98,12 +98,7 @@ class AgendaService
     {
         $days = $this->availability->upcomingDaysWithSlots($professional, 10);
         $day = $date ? Carbon::parse($date) : Carbon::parse($days->first() ?? now());
-        $dayStart = $day->copy()->startOfDay();
-        $dayEnd = $day->copy()->endOfDay();
-
-        $slots = $dayEnd->lt(now())
-            ? collect()
-            : $this->availability->calculateSlots($professional, $dayStart->lt(now()) ? now() : $dayStart, $dayEnd)->values();
+        $slots = $this->availability->freeSlotsOfDay($professional, $day);
 
         return [
             'date' => $day->toDateString(),
@@ -132,12 +127,7 @@ class AgendaService
     {
         $professional = $appointment->professional()->firstOrFail();
         $day = Carbon::parse($date ?? $appointment->starts_at->toDateString());
-        $dayStart = $day->copy()->startOfDay();
-        $dayEnd = $day->copy()->endOfDay();
-
-        $slots = $dayEnd->lt(now())
-            ? collect()
-            : $this->availability->calculateSlots($professional, $dayStart->lt(now()) ? now() : $dayStart, $dayEnd)->values();
+        $slots = $this->availability->freeSlotsOfDay($professional, $day);
 
         return [
             'date' => $day->toDateString(),
@@ -229,7 +219,7 @@ class AgendaService
      *
      * @return array{windows: Collection<int, AvailabilityWindow>, appointments: Collection<int, Appointment>, now: string}
      */
-    private function dayTimeline(Professional $professional, Carbon $day): array
+    public function dayTimeline(Professional $professional, Carbon $day): array
     {
         $dayStart = $day->copy()->startOfDay();
         $dayEnd = $day->copy()->endOfDay();

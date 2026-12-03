@@ -71,13 +71,7 @@ class ProfessionalSlotsController extends Controller
             $dayEnd = Carbon::parse($selectedDate)->endOfDay();
             // Staff assign any free calculated slot (d42); patients only see the first offerable of the day (d39).
             $daySlots = $staff
-                ? ($dayEnd->lt(now())
-                    ? collect()
-                    : $availability->calculateSlots(
-                        $professional,
-                        $dayStart->lt(now()) ? now() : $dayStart,
-                        $dayEnd,
-                    )->values())
+                ? $availability->freeSlotsOfDay($professional, $dayStart)
                 : $availability->nextOfferableSlotPerDay($professional, $dayStart, $dayEnd);
         }
 

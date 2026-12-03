@@ -18,8 +18,8 @@ use App\Http\Controllers\AgendaAssignController;
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AgendaProgramController;
 use App\Http\Controllers\AppointmentAttendanceController;
-use App\Http\Controllers\AppointmentBookingController;
 use App\Http\Controllers\AppointmentCancellationController;
+use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AppointmentRescheduleController;
 use App\Http\Controllers\AvailabilityWindowController;
 use App\Http\Controllers\BookingWizardController;
@@ -28,6 +28,7 @@ use App\Http\Controllers\MyAppointmentsController;
 use App\Http\Controllers\MyPatientsController;
 use App\Http\Controllers\PatientHomeController;
 use App\Http\Controllers\PatientProfileController;
+use App\Http\Controllers\PatientSearchController;
 use App\Http\Controllers\Professional\AppointmentSearchController as ProfessionalAppointmentSearchController;
 use App\Http\Controllers\Professional\SurgeryController as ProfessionalSurgeryController;
 use App\Http\Controllers\ProfessionalHomeController;
@@ -35,6 +36,7 @@ use App\Http\Controllers\ProfessionalProfileController;
 use App\Http\Controllers\ProfessionalSearchController;
 use App\Http\Controllers\ProfessionalSlotsController;
 use App\Http\Controllers\Settings\ProfessionalAgendaSettingsController;
+use App\Http\Controllers\SlotOptionsController;
 use App\Http\Controllers\SurgeryAttendanceController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -62,8 +64,25 @@ Route::middleware('auth')->group(function () {
             ->name('appointments.reschedule.update');
     });
 
+    /* Booking (patient, professional, staff): one endpoint, one FormRequest, rules per capability. */
+    Route::middleware(Permission::middleware(Permission::AppointmentsBook, Permission::OwnAppointmentsAssign, Permission::AppointmentsAssign))->group(function () {
+        Route::post('/appointments', [AppointmentController::class, 'store'])->name('appointments.store');
+    });
+
+    Route::middleware(Permission::middleware(Permission::ProfessionalsBrowse, Permission::OwnAppointmentsAssign, Permission::AppointmentsAssign))->group(function () {
+        /* One slot payload for every picker; what the viewer may see is decided in SlotOptionsService. */
+        Route::get('/professionals/{professional}/slot-options', [SlotOptionsController::class, 'show'])
+            ->whereNumber('professional')
+            ->name('professionals.slot-options');
+    });
+
+    Route::middleware(Permission::middleware(Permission::OwnAppointmentsAssign, Permission::AppointmentsAssign))->group(function () {
+        Route::get('/patients/search', [PatientSearchController::class, 'index'])->name('patients.search');
+    });
+
     Route::middleware(Permission::middleware(Permission::AppointmentsBook, Permission::AppointmentsAssign))->group(function () {
-        Route::post('/professionals/{professional}/appointments', [AppointmentBookingController::class, 'store'])
+        /* Legacy alias of POST /appointments (professional in the URL). */
+        Route::post('/professionals/{professional}/appointments', [AppointmentController::class, 'store'])
             ->name('professionals.appointments.store');
     });
 
@@ -77,7 +96,8 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(Permission::middleware(Permission::OwnAppointmentsAssign))->group(function () {
         Route::get('/agenda/assign-options', [AgendaAssignController::class, 'options'])->name('agenda.assign-options');
-        Route::post('/agenda/appointments', [AgendaAssignController::class, 'store'])->name('agenda.appointments.store');
+        /* Legacy alias of POST /appointments (own agenda). */
+        Route::post('/agenda/appointments', [AppointmentController::class, 'store'])->name('agenda.appointments.store');
     });
 
     Route::middleware(Permission::middleware(Permission::OwnAvailabilityProgram))->group(function () {

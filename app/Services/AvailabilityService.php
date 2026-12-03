@@ -65,6 +65,24 @@ class AvailabilityService
     }
 
     /**
+     * Every free calculated slot of one day from now on (past day = none). Staff and the agenda owner
+     * offer all of them (d42, d45); patients get `nextOfferableSlotPerDay` instead (d39).
+     *
+     * @return Collection<int, array{starts_at: string, ends_at: string}>
+     */
+    public function freeSlotsOfDay(Professional $professional, Carbon $day): Collection
+    {
+        $dayStart = $day->copy()->startOfDay();
+        $dayEnd = $day->copy()->endOfDay();
+
+        if ($dayEnd->lt(now())) {
+            return collect();
+        }
+
+        return $this->calculateSlots($professional, $dayStart->lt(now()) ? now() : $dayStart, $dayEnd)->values();
+    }
+
+    /**
      * First future non-overlapping slot per civil day (institutional timezone).
      *
      * @return Collection<int, array{starts_at: string, ends_at: string}>

@@ -4,7 +4,6 @@ import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
 import { controlClass } from '@/lib/clinico-control';
-import { useJsonResource } from '@/lib/use-json-resource';
 import { cn } from '@/lib/utils';
 import type { HealthInsurance, ProfessionalRecord } from '@/types';
 import { useForm } from '@inertiajs/react';
@@ -37,13 +36,39 @@ export default function RequestSurgeryModal({ onDismiss, basePath = '/admin/ciru
         professional_id: '',
         note: '',
     });
-    const { data: options, loading, failed: loadFailed } = useJsonResource<CreateOptions>(`${basePath}/crear`);
+    const [options, setOptions] = useState<CreateOptions | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<PatientHit[]>([]);
     const [searched, setSearched] = useState('');
     const [picked, setPicked] = useState<PatientHit | null>(null);
     const needle = query.trim();
     const tooShort = [...needle].length < 2;
+
+    useEffect(() => {
+        const controller = new AbortController();
+        setLoading(true);
+        setLoadFailed(false);
+
+        fetch(`${basePath}/crear`, {
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            signal: controller.signal,
+        })
+            .then((response) => (response.ok ? (response.json() as Promise<CreateOptions>) : Promise.reject(response)))
+            .then((data) => {
+                setOptions(data);
+                setLoading(false);
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) {
+                    setLoadFailed(true);
+                    setLoading(false);
+                }
+            });
+
+        return () => controller.abort();
+    }, [basePath]);
 
     useEffect(() => {
         if (tooShort) {

@@ -45,7 +45,7 @@ export default function AppointmentHistory({
                                     key={appointment.id}
                                     as="button"
                                     onClick={() => setOpenId(appointment.id)}
-                                    aria-haspopup="dialog"
+                                    aria-label="Ver detalle del turno"
                                 >
                                     <BookingCardFields appointment={appointment} />
                                 </BookingCard>

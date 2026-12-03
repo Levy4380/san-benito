@@ -5,10 +5,9 @@ import Field from '@/Components/Form/Field';
 import NativeSelect from '@/Components/Form/NativeSelect';
 import TextInput from '@/Components/Form/TextInput';
 import type { HealthInsurance } from '@/types';
-import { useJsonResource } from '@/lib/use-json-resource';
 import { useForm } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type CreatePatientOptions = {
     healthInsurances: HealthInsurance[];
@@ -29,9 +28,34 @@ export default function CreatePatientModal({ onDismiss }: Props) {
         phone: '',
         health_insurance_id: '',
     });
-    const resource = useJsonResource<CreatePatientOptions>('/patients/create');
-    const { data: options, loading, failed: loadFailed } = resource;
+    const [options, setOptions] = useState<CreatePatientOptions | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
+
+    useEffect(() => {
+        const controller = new AbortController();
+        setLoading(true);
+        setLoadFailed(false);
+
+        fetch('/patients/create', {
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            signal: controller.signal,
+        })
+            .then((response) => (response.ok ? (response.json() as Promise<CreatePatientOptions>) : Promise.reject(response)))
+            .then((data) => {
+                setOptions(data);
+                setLoading(false);
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) {
+                    setLoadFailed(true);
+                    setLoading(false);
+                }
+            });
+
+        return () => controller.abort();
+    }, []);
 
     return (
         <ConfirmDialog title="Crear paciente" message="Alta de pacientes. Solo super admin." onDismiss={onDismiss} kind="info">

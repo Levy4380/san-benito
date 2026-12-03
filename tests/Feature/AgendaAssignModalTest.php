@@ -33,15 +33,17 @@ class AgendaAssignModalTest extends TestCase
         ]);
 
         $this->actingAs($professional->user)
-            ->getJson("/professionals/{$professional->id}/slot-options")
+            ->getJson('/agenda/assign-options')
             ->assertOk()
             ->assertJsonPath('date', '2026-10-09')
             ->assertJsonPath('today', '2026-10-07')
             ->assertJsonPath('days', ['2026-10-09'])
             ->assertJsonPath('slots.0.starts_at', '2026-10-09 09:00:00')
-            ->assertJsonMissingPath('patients')
-            ->assertJsonCount($professional->specialties()->count(), 'professional.specialties')
-            ->assertJsonPath('professional.slotMinutes', $professional->slot_duration_minutes)
+            ->assertJsonCount(1, 'patients')
+            ->assertJsonPath('patients.0.id', $linked->id)
+            ->assertJsonPath('patients.0.dni', $linked->dni)
+            ->assertJsonCount($professional->specialties()->count(), 'specialties')
+            ->assertJsonPath('slotMinutes', $professional->slot_duration_minutes)
             ->assertJsonCount(1, 'timeline.windows')
             ->assertJsonCount(0, 'timeline.appointments')
             ->assertJsonPath('timeline.now', '2026-10-07 10:30:00')
@@ -58,28 +60,17 @@ class AgendaAssignModalTest extends TestCase
         ]);
 
         $this->actingAs($professional->user)
-            ->getJson("/professionals/{$professional->id}/slot-options?date=2026-10-06")
+            ->getJson('/agenda/assign-options?date=2026-10-06')
             ->assertOk()
             ->assertJsonPath('date', '2026-10-06')
             ->assertJsonCount(0, 'slots');
     }
 
-    public function test_patients_get_options_without_the_agenda_timeline(): void
+    public function test_options_are_professional_only(): void
     {
-        $professional = $this->makeProfessional();
-
         $this->actingAs($this->makePatient()->user)
-            ->getJson("/professionals/{$professional->id}/slot-options")
-            ->assertOk()
-            ->assertJsonPath('timeline', null)
-            ->assertJsonPath('offerMode', 'first-per-day');
-    }
-
-    public function test_the_old_assign_options_endpoint_is_gone(): void
-    {
-        $this->actingAs($this->makeProfessional()->user)
             ->getJson('/agenda/assign-options')
-            ->assertNotFound();
+            ->assertForbidden();
     }
 
     public function test_assign_returns_to_the_page_it_came_from(): void

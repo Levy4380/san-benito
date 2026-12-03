@@ -142,25 +142,18 @@ export default function DayTimeline({
         if (event.button !== 0) {
             return;
         }
-        /* Touch keeps native vertical scrolling (touch-action: pan-y): a tap paints / erases one cell,
-           a swipe scrolls (pointercancel). Mouse and pen drag ranges as before. */
-        const touch = event.pointerType === 'touch';
-        if (!touch) {
-            event.preventDefault();
-        }
+        event.preventDefault();
         const raw = rawMinute(event);
         const band = clippedBands.find(({ range: [start, end] }) => raw >= start && raw < end);
         const origin = band ? gridOrigin(date, band.band.starts_at, step) : clampMinute(Math.floor(raw / PAINT_SNAP) * PAINT_SNAP);
         const minute = band ? snapCell(raw, origin) : origin;
         updatePaint({ from: minute, to: minute, on: !band, origin });
-        if (!touch) {
-            event.currentTarget.setPointerCapture(event.pointerId);
-        }
+        event.currentTarget.setPointerCapture(event.pointerId);
     };
 
     const onPaintMove = (event: PointerEvent<HTMLDivElement>) => {
         const draft = paintRef.current;
-        if (!draft || event.pointerType === 'touch') {
+        if (!draft) {
             return;
         }
         const minute = snapCell(rawMinute(event), draft.origin);
@@ -199,7 +192,6 @@ export default function DayTimeline({
             <div
                 className="timeline relative my-[0.4rem] h-[calc(var(--steps)*var(--tl-step-h))]"
                 style={{ '--steps': span / step } as CSSProperties}
-                role="group"
                 aria-label={label}
             >
                 {steps.map(({ key, minute }) => (
@@ -216,7 +208,7 @@ export default function DayTimeline({
                         className="tl-hour border-rule absolute right-0 left-[var(--tl-gutter)] border-t border-dashed"
                         style={{ top: top(hour * 60) }}
                     >
-                        <span className="text-ink-2 absolute top-[-0.5rem] left-[-3rem] font-mono text-[0.72rem] leading-none">{pad2(hour)}:00</span>
+                        <span className="text-ink-2 absolute top-[-0.5rem] left-[-3rem] font-mono text-[0.68rem] leading-none">{pad2(hour)}:00</span>
                     </div>
                 ))}
 
@@ -224,7 +216,7 @@ export default function DayTimeline({
                     end > start ? (
                         <div
                             key={band.key}
-                            className="tl-window text-ink-2 pointer-events-none absolute right-[0.35rem] left-[var(--tl-inset)] overflow-hidden rounded-[var(--radius-input)] bg-[var(--tl-window-bg)] px-[0.45rem] py-[0.15rem] text-right font-mono text-[0.7rem] leading-[1.2]"
+                            className="tl-window text-ink-2 pointer-events-none absolute right-[0.35rem] left-[var(--tl-inset)] overflow-hidden rounded-[var(--radius-input)] bg-[var(--tl-window-bg)] px-[0.45rem] py-[0.15rem] text-right font-mono text-[0.62rem] leading-[1.2]"
                             style={{ top: top(start), height: height(end - start) }}
                         >
                             {formatMinutes(start)}–{end === DAY_MINUTES ? '24:00' : formatMinutes(end)}
@@ -234,7 +226,7 @@ export default function DayTimeline({
 
                 {onPaint ? (
                     <div
-                        className="tl-paint absolute inset-y-0 right-0 left-[var(--tl-gutter)] cursor-crosshair touch-pan-y select-none"
+                        className="tl-paint absolute inset-y-0 right-0 left-[var(--tl-gutter)] cursor-crosshair touch-none select-none"
                         onPointerDown={onPaintStart}
                         onPointerMove={onPaintMove}
                         onPointerUp={onPaintEnd}
@@ -250,7 +242,7 @@ export default function DayTimeline({
                           return (
                               <div
                                   className={cn(
-                                      'tl-paint-draft pointer-events-none absolute right-[0.35rem] left-[var(--tl-inset)] rounded-[var(--radius-input)] border border-dashed px-[0.45rem] py-[0.15rem] text-right font-mono text-[0.7rem] leading-[1.2]',
+                                      'tl-paint-draft pointer-events-none absolute right-[0.35rem] left-[var(--tl-inset)] rounded-[var(--radius-input)] border border-dashed px-[0.45rem] py-[0.15rem] text-right font-mono text-[0.62rem] leading-[1.2]',
                                       paint.on
                                           ? 'border-accent text-accent bg-[var(--tl-paint-bg)]'
                                           : 'border-danger text-danger bg-[var(--tl-erase-bg)]',

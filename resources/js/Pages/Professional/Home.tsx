@@ -63,7 +63,7 @@ export default function ProfessionalHome({ upcoming }: Props) {
                                     <HomeUpcomingItem
                                         key={appointment.id}
                                         onClick={() => setOpenId(appointment.id)}
-                                        aria-haspopup="dialog"
+                                        aria-label="Ver detalle del turno"
                                     >
                                         <BookingCardFields appointment={appointment} />
                                     </HomeUpcomingItem>

@@ -89,7 +89,7 @@ class ProfessionalSlotsTimelineTest extends TestCase
             ->assertJsonPath('slots.1.starts_at', '2026-10-07 11:00:00')
             ->assertJsonPath('slots.2.starts_at', '2026-10-07 11:20:00')
             ->assertJsonPath('slots.3.starts_at', '2026-10-07 11:40:00')
-            ->assertJsonMissingPath('patients');
+            ->assertJsonStructure(['patients']);
     }
 
     public function test_admin_with_date_gets_that_day(): void

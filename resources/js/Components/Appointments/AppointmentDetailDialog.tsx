@@ -97,7 +97,6 @@ export default function AppointmentDetailDialog({ appointment, onDismiss, onChan
                             ['Fecha', formatDateLabel(wallDate(appointment.starts_at))],
                             ['Horario', <span key="time" className="font-mono">{`${wallTime(appointment.starts_at)} — ${wallTime(appointment.ends_at)}`}</span>],
                             ['Especialidad', appointment.specialty?.name ?? '—'],
-                            ['Cobertura', appointment.health_insurance?.name ?? 'Particular'],
                             [
                                 'Estado',
                                 <span key="status" className="inline-flex flex-wrap items-center gap-[0.4rem]">

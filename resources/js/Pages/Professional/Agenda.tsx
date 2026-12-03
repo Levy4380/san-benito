@@ -1,10 +1,11 @@
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
-import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
+import AssignModal from '@/Components/Agenda/AssignModal';
 import CalendarMonth from '@/Components/Calendar/CalendarMonth';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
-import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
+import MobileDaySwap from '@/Components/Common/MobileDaySwap';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
+import StageCard from '@/Components/Common/StageCard';
 import { ConfirmDialog, useConfirm } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import FieldError from '@/Components/Form/FieldError';
@@ -151,8 +152,13 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
         />
     );
 
-    const dayActions = () => (
-        <div className="border-rule bg-paper mt-auto shrink-0 border-t pt-[var(--space-sm)] max-md:sticky max-md:bottom-0 max-md:z-[6] max-md:-mx-[var(--space-sm)] max-md:px-[var(--space-sm)] max-md:pb-[0.65rem]">
+    const dayActions = (sticky: boolean) => (
+        <div
+            className={cn(
+                'border-rule bg-paper mt-auto shrink-0 border-t pt-[var(--space-sm)]',
+                sticky && 'sticky bottom-0 z-[6] -mx-[var(--space-sm)] px-[var(--space-sm)] pb-[0.65rem]',
+            )}
+        >
             <Btn type="button" block onClick={() => setModal('load')}>
                 <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                 Cargar sobreturno
@@ -160,7 +166,7 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
         </div>
     );
 
-    const panelBody = () => (
+    const panelBody = (opts: { stickyDayActions: boolean }) => (
         <>
             <Hint className="mt-[0.25rem] shrink-0">{dayMeta}</Hint>
             <DayTimeline
@@ -180,7 +186,7 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
                 freeSlots={slots}
                 onFreeSelect={openAssign}
             />
-            {dayActions()}
+            {dayActions(opts.stickyDayActions)}
         </>
     );
 
@@ -259,28 +265,28 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
                     />
                 }
             >
-                <CalendarDayLayout
-                    id="agenda-body"
-                    dayOpen={mobileDayOpen}
-                    onBackToCalendar={() => setMobileDayOpen(false)}
-                    calendar={renderCalendar()}
-                    panel={
-                        <Panel title={panelTitle} className="h-full min-h-0 gap-0">
-                            {panelBody()}
+                <StageCard id="agenda-body">
+                    <MobileDaySwap
+                        dayOpen={mobileDayOpen}
+                        onBackToCalendar={() => setMobileDayOpen(false)}
+                        calendar={renderCalendar()}
+                        panel={
+                            <Panel title={panelTitle} className="h-full min-h-0 gap-0">
+                                {panelBody({ stickyDayActions: true })}
+                            </Panel>
+                        }
+                    />
+
+                    <StageCard layout="split" className="max-md:!hidden">
+                        {renderCalendar()}
+                        <Panel title={panelTitle} className="gap-0">
+                            {panelBody({ stickyDayActions: false })}
                         </Panel>
-                    }
-                />
+                    </StageCard>
+                </StageCard>
             </PageScreen>
             {loadModal}
-            {modal === 'assign' && assignStartsAt ? (
-                <BookingConfirmDialog
-                    professional={{ id: professional.id, name: professional.user.name, specialties: professional.specialties }}
-                    startsAt={assignStartsAt}
-                    endsAt={slots.find((slot) => slot.starts_at === assignStartsAt)?.ends_at}
-                    patient={null}
-                    onDismiss={() => setModal(null)}
-                />
-            ) : null}
+            {modal === 'assign' ? <AssignModal date={selectedDate} startsAt={assignStartsAt} onDismiss={() => setModal(null)} /> : null}
             {openAppointment ? (
                 <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} />
             ) : null}

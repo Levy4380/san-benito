@@ -4,10 +4,9 @@ import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
 import type { HealthInsurance, Specialty } from '@/types';
-import { useJsonResource } from '@/lib/use-json-resource';
 import { useForm } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type CreateProfessionalOptions = {
     specialties: Specialty[];
@@ -27,9 +26,34 @@ export default function CreateProfessionalModal({ onDismiss }: Props) {
         specialty_ids: [] as number[],
         health_insurance_ids: [] as number[],
     });
-    const resource = useJsonResource<CreateProfessionalOptions>('/professionals/create');
-    const { data: options, loading, failed: loadFailed } = resource;
+    const [options, setOptions] = useState<CreateProfessionalOptions | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
+
+    useEffect(() => {
+        const controller = new AbortController();
+        setLoading(true);
+        setLoadFailed(false);
+
+        fetch('/professionals/create', {
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            signal: controller.signal,
+        })
+            .then((response) => (response.ok ? (response.json() as Promise<CreateProfessionalOptions>) : Promise.reject(response)))
+            .then((data) => {
+                setOptions(data);
+                setLoading(false);
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) {
+                    setLoadFailed(true);
+                    setLoading(false);
+                }
+            });
+
+        return () => controller.abort();
+    }, []);
 
     return (
         <ConfirmDialog title="Crear profesional" message="Alta de profesionales." onDismiss={onDismiss} kind="info">

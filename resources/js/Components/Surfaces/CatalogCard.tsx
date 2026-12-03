@@ -21,7 +21,7 @@ export type CatalogAction =
     | { kind: 'agenda'; href: string; name?: string }
     | { kind: 'agenda'; onClick: () => void; name?: string }
     | { kind: 'assign'; onClick: () => void }
-    | { kind: 'link'; onClick: () => void; pending?: boolean };
+    | { kind: 'link'; onClick: () => void };
 
 export type CatalogLayout = 'grid' | 'list';
 
@@ -118,9 +118,9 @@ function CatalogActionButtons({ actions, className }: { actions: CatalogAction[]
                 }
 
                 return (
-                    <Btn key="link" type="button" size="sm" disabled={action.pending} aria-busy={action.pending} onClick={action.onClick}>
+                    <Btn key="link" type="button" size="sm" onClick={action.onClick}>
                         <Link2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                        {action.pending ? 'Vinculando…' : 'Vincular'}
+                        Vincular
                     </Btn>
                 );
             })}

@@ -31,7 +31,7 @@ A wizard step that paints days follows the same single tree: phone = calendar �
 
 ## DayTimeline
 
-Painting: mouse / pen drag a range; on touch the timeline keeps native vertical scroll — a **tap** paints or erases one cell, ranges use the «Desde / Hasta + Agregar» form. Hour / band labels ≥0.7rem. Timelines are `role="group"` with an `aria-label`.
+Painting: mouse / pen drag a range; on touch the timeline keeps native vertical scroll — a **tap** paints or erases one cell, ranges use the «Desde / Hasta + Agregar» form. Hour / band labels ≥0.7rem. Past hours (and past days in `WeekTimeline` / surgery calendar): a flat washed-grey veil `--tl-past-bg` over the elapsed part — **no stripes / diagonal lines**; it must read as disabled while bands, blocks and labels stay legible. Finished reservations use `--tl-done-bg`. Timelines are `role="group"` with an `aria-label`.
 
 ## Phone density
 

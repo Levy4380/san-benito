@@ -265,7 +265,7 @@ export default function DayTimeline({
 
                 {nowMin > firstHour * 60 ? (
                     <div
-                        className="tl-past pointer-events-none absolute top-0 right-0 left-[var(--tl-gutter)] bg-[repeating-linear-gradient(-45deg,var(--tl-past-stripe)_0_6px,transparent_6px_12px)]"
+                        className="tl-past pointer-events-none absolute top-0 right-0 left-[var(--tl-gutter)] bg-[var(--tl-past-bg)]"
                         style={{ height: height(nowMin - firstHour * 60) }}
                     />
                 ) : null}

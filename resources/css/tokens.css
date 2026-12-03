@@ -69,7 +69,8 @@
   --tl-busy-ink: oklch(32% 0.08 250);
   --tl-done-bg: var(--color-paper-3);
   --tl-window-bg: color-mix(in oklch, var(--color-accent) 8%, transparent);
-  --tl-past-stripe: oklch(93.5% 0.014 255 / 0.7);
+  /* Horas pasadas: velo gris liso (sin rayado) que se lee como deshabilitado sin tapar el contenido. */
+  --tl-past-bg: oklch(55% 0.01 260 / 0.12);
   --tl-paint-bg: color-mix(in oklch, var(--color-accent) 16%, transparent);
   --tl-erase-bg: color-mix(in oklch, var(--color-danger) 10%, transparent);
 }

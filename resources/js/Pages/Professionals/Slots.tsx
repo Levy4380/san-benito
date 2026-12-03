@@ -1,3 +1,4 @@
+import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
 import CalendarMonth from '@/Components/Calendar/CalendarMonth';
 import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
 import PageHeader from '@/Components/Common/PageHeader';
@@ -67,15 +68,7 @@ export default function ProfessionalSlots({
         });
     };
 
-    const book = (startsAt: string) => {
-        if (!selectedSpecialtyId) {
-            return;
-        }
-        router.post(`/professionals/${professional.id}/appointments`, {
-            starts_at: startsAt,
-            specialty_id: selectedSpecialtyId,
-        });
-    };
+    const [confirming, setConfirming] = useState<Slot | null>(null);
 
     const specialtyField = (id: string) => (
         <Field label="Especialidad" htmlFor={id} className="shrink-0">
@@ -116,8 +109,8 @@ export default function ProfessionalSlots({
                             type="button"
                             size="sm"
                             className="shrink-0"
-                            disabled={!selectedSpecialtyId}
-                            onClick={() => book(slot.starts_at)}
+                            aria-haspopup="dialog"
+                            onClick={() => setConfirming(slot)}
                         >
                             <NotebookPen className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                             Reservar turno
@@ -153,13 +146,23 @@ export default function ProfessionalSlots({
                         <CalendarMonth month={month} selected={selectedDate} tones={tones} onSelect={selectDay} onMonthChange={changeMonth} legend={legend} />
                     }
                     panel={
-                        <Panel title={selectedDate ? formatDateLabel(selectedDate) : 'Próximos días con turnos'} className="h-full min-h-0 gap-0">
+                        <Panel title={selectedDate ? formatDateLabel(selectedDate).replace(/^./, (letter) => letter.toUpperCase()) : 'Próximos días con turnos'} className="h-full min-h-0 gap-0">
                             {specialtyField('slot_specialty_id')}
                             {dayBody}
                         </Panel>
                     }
                 />
             </PageScreen>
+            {confirming ? (
+                <BookingConfirmDialog
+                    professional={{ id: professional.id, name: professional.user.name, specialties: professional.specialties }}
+                    startsAt={confirming.starts_at}
+                    endsAt={confirming.ends_at}
+                    specialtyId={selectedSpecialtyId}
+                    patient="self"
+                    onDismiss={() => setConfirming(null)}
+                />
+            ) : null}
         </>
     );
 }

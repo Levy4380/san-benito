@@ -9,6 +9,7 @@ export type AuthUser = {
     phone: string | null;
     roles: RoleName[];
     permissions: string[];
+    professional_id: number | null;
 };
 
 export type SurgeryNavCounts = {

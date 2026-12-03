@@ -1,5 +1,5 @@
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
-import AssignModal from '@/Components/Agenda/AssignModal';
+import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
 import CalendarMonth from '@/Components/Calendar/CalendarMonth';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
 import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
@@ -272,7 +272,15 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
                 />
             </PageScreen>
             {loadModal}
-            {modal === 'assign' ? <AssignModal date={selectedDate} startsAt={assignStartsAt} onDismiss={() => setModal(null)} /> : null}
+            {modal === 'assign' && assignStartsAt ? (
+                <BookingConfirmDialog
+                    professional={{ id: professional.id, name: professional.user.name, specialties: professional.specialties }}
+                    startsAt={assignStartsAt}
+                    endsAt={slots.find((slot) => slot.starts_at === assignStartsAt)?.ends_at}
+                    patient={null}
+                    onDismiss={() => setModal(null)}
+                />
+            ) : null}
             {openAppointment ? (
                 <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} />
             ) : null}

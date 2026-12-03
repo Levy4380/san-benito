@@ -289,6 +289,14 @@ Programar paint mode: `cursor: crosshair` on enabled days; selected-day swatch u
 
 Phone list/card density: shared `phoneInteractivePadClass` / `phoneSurfaceRadiusClass` (`calc(var(--radius-card) + 2px)` — not a third radius token).
 
+## Booking (one flow, every role — d45)
+
+Every reservation ends in **Confirmar turno** (`BookingConfirmDialog`, kind `info`: bottom sheet on phone, centered from md). Body: summary card (`dl`, `bg-paper-2`, label column `text-ink-2`, value `font-medium`; day capitalized), then only what is missing — Especialidad (Combobox) and/or Paciente (`PatientPicker`). One primary action at the bottom, icon + verb by context: **Reservar turno** (patient), **Asignar turno**, **Cargar sobreturno** (outside a window; title «Confirmar sobreturno»). Pending = disabled + «Guardando…»; errors inline under the fields (`aria-live`), dialog stays open. Never book on a single tap.
+
+`PatientPicker`: search input (`type=search`, «Nombre o DNI») + status line (`aria-live`: «Buscando…», «N pacientes.», «Sin resultados.») + result list (bordered, rows ≥`--control-h`, name + mono DNI, max ~15rem scroll). Picked patient collapses to one row with outline **Cambiar**.
+
+`BookingDialog` (workspace): calendar on top, `DayTimeline` of the chosen day below; tap a dashed free slot → Confirmar stacked on top. Same component for the professional and staff; the server payload (`slot-options`) decides what is offered.
+
 ---
 
 ## Feedback (locked — not silent)

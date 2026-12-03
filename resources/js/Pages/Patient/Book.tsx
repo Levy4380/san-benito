@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { Calendar, List, NotebookPen, Search } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
 import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
@@ -17,7 +18,7 @@ import Panel, { PanelScroll } from '@/Components/Surfaces/Panel';
 import Results, { ResultList } from '@/Components/Surfaces/Results';
 import SlotRow from '@/Components/Surfaces/SlotRow';
 import StepPills from '@/Components/Common/StepPills';
-import { wallTime } from '@/lib/datetime';
+import { shortDateLabel, wallTime } from '@/lib/datetime';
 import { specialtyNames } from '@/lib/specialties';
 import { cn } from '@/lib/utils';
 import type { ProfessionalRecord, Slot, Specialty } from '@/types';
@@ -228,14 +229,14 @@ export default function Book({
                                             <Panel className="h-full min-h-0">
                                                 <SlotList
                                                     slots={filters.date ? slots : []}
-                                                    professionalId={professional.id}
+                                                    professional={professional}
                                                     specialtyId={filters.specialty_id}
                                                 />
                                             </Panel>
                                         }
                                     />
                             ) : (
-                                <SlotList slots={slots.slice(0, 40)} professionalId={professional.id} specialtyId={filters.specialty_id} />
+                                <SlotList slots={slots.slice(0, 40)} professional={professional} specialtyId={filters.specialty_id} />
                             )}
                         </>
                     ) : null}
@@ -290,7 +291,9 @@ function StepTitle({ children }: { children: string }) {
     return <h2 className="m-0 mb-3 shrink-0 font-display text-[length:var(--text-md)] font-semibold leading-[1.3] text-ink">{children}</h2>;
 }
 
-function SlotList({ slots, professionalId, specialtyId }: { slots: Slot[]; professionalId: number; specialtyId: number | null }) {
+function SlotList({ slots, professional, specialtyId }: { slots: Slot[]; professional: ProfessionalRecord; specialtyId: number | null }) {
+    const [confirming, setConfirming] = useState<Slot | null>(null);
+
     if (slots.length === 0) {
         return <Empty>No hay horarios para mostrar.</Empty>;
     }
@@ -300,25 +303,25 @@ function SlotList({ slots, professionalId, specialtyId }: { slots: Slot[]; profe
             {slots.map((slot) => (
                 <SlotRow key={slot.starts_at}>
                     <strong>
-                        {slot.starts_at.slice(0, 10)} · {wallTime(slot.starts_at)} — {wallTime(slot.ends_at)}
+                        <span className="first-letter:uppercase">{shortDateLabel(slot.starts_at.slice(0, 10))}</span> · {wallTime(slot.starts_at)} —{' '}
+                        {wallTime(slot.ends_at)}
                     </strong>
-                    <Btn
-                        type="button"
-                        size="sm"
-                        className="shrink-0"
-                        disabled={!specialtyId}
-                        onClick={() =>
-                            router.post(`/professionals/${professionalId}/appointments`, {
-                                starts_at: slot.starts_at,
-                                specialty_id: specialtyId,
-                            })
-                        }
-                    >
+                    <Btn type="button" size="sm" className="shrink-0" aria-haspopup="dialog" onClick={() => setConfirming(slot)}>
                         <NotebookPen className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                         Reservar turno
                     </Btn>
                 </SlotRow>
             ))}
+            {confirming ? (
+                <BookingConfirmDialog
+                    professional={{ id: professional.id, name: professional.user.name, specialties: professional.specialties }}
+                    startsAt={confirming.starts_at}
+                    endsAt={confirming.ends_at}
+                    specialtyId={specialtyId}
+                    patient="self"
+                    onDismiss={() => setConfirming(null)}
+                />
+            ) : null}
         </PanelScroll>
     );
 }

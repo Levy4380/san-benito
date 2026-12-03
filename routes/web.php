@@ -14,7 +14,6 @@ use App\Http\Controllers\Admin\ProfessionalWindowController as AdminProfessional
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\SpecialtyController as AdminSpecialtyController;
 use App\Http\Controllers\Admin\SurgeryController as AdminSurgeryController;
-use App\Http\Controllers\AgendaAssignController;
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AgendaProgramController;
 use App\Http\Controllers\AppointmentAttendanceController;
@@ -95,7 +94,6 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware(Permission::middleware(Permission::OwnAppointmentsAssign))->group(function () {
-        Route::get('/agenda/assign-options', [AgendaAssignController::class, 'options'])->name('agenda.assign-options');
         /* Legacy alias of POST /appointments (own agenda). */
         Route::post('/agenda/appointments', [AppointmentController::class, 'store'])->name('agenda.appointments.store');
     });

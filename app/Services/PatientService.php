@@ -101,18 +101,6 @@ class PatientService
     }
 
     /**
-     * @return SupportCollection<int, array{id: int, name: string, dni: string}>
-     */
-    public function options(): SupportCollection
-    {
-        return Patient::query()
-            ->orderBy('name')
-            ->get(['id', 'name', 'dni'])
-            ->toBase()
-            ->map(fn (Patient $patient) => ['id' => $patient->id, 'name' => $patient->name, 'dni' => $patient->dni]);
-    }
-
-    /**
      * Picker search for booking (D10 by capability): staff see every patient, a professional only
      * the ones linked to them (D21). Empty term lists the first `$limit` alphabetically.
      *

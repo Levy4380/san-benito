@@ -2,11 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Permission;
 use App\Models\Professional;
 use App\Services\AgendaService;
 use App\Services\AvailabilityService;
-use App\Services\PatientService;
 use App\Services\ProfessionalSearchService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,11 +20,10 @@ class ProfessionalSlotsController extends Controller
         AvailabilityService $availability,
         ProfessionalSearchService $search,
         AgendaService $agenda,
-        PatientService $patients,
     ): Response {
         return Inertia::render(
             'Professionals/Slots',
-            $this->payload($request, $professional, $availability, $search, $agenda, $patients, false),
+            $this->payload($request, $professional, $availability, $search, $agenda, false),
         );
     }
 
@@ -36,10 +33,9 @@ class ProfessionalSlotsController extends Controller
         AvailabilityService $availability,
         ProfessionalSearchService $search,
         AgendaService $agenda,
-        PatientService $patients,
     ): JsonResponse {
         return response()->json(
-            $this->payload($request, $professional, $availability, $search, $agenda, $patients, true),
+            $this->payload($request, $professional, $availability, $search, $agenda, true),
         );
     }
 
@@ -52,7 +48,6 @@ class ProfessionalSlotsController extends Controller
         AvailabilityService $availability,
         ProfessionalSearchService $search,
         AgendaService $agenda,
-        PatientService $patients,
         bool $staff,
     ): array {
         $professional = $search->profile($professional);
@@ -88,7 +83,6 @@ class ProfessionalSlotsController extends Controller
             'previewDays' => $daysWithSlots,
             'specialtyId' => $specialty?->id,
             ...($staff && $selectedDate ? $agenda->staffDayTimeline($professional, $selectedDate) : []),
-            ...(Permission::AppointmentsAssign->allows($request->user()) ? ['patients' => $patients->options()] : []),
         ];
     }
 }

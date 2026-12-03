@@ -11,10 +11,7 @@ use Illuminate\Support\Collection;
 
 class AgendaService
 {
-    public function __construct(
-        private readonly AvailabilityService $availability,
-        private readonly ProfessionalPatientService $links,
-    ) {}
+    public function __construct(private readonly AvailabilityService $availability) {}
 
     /**
      * @return array<string, mixed>
@@ -86,34 +83,6 @@ class AgendaService
             'monthAppointments' => $appointments,
             'tones' => $tones,
             'now' => now()->format('Y-m-d H:i:s'),
-        ];
-    }
-
-    /**
-     * Data for the professional's assign modal: linked patients, specialties, upcoming days with free slots and the free slots of one day.
-     *
-     * @return array<string, mixed>
-     */
-    public function assignOptions(Professional $professional, ?string $date, ?string $month = null): array
-    {
-        $days = $this->availability->upcomingDaysWithSlots($professional, 10);
-        $day = $date ? Carbon::parse($date) : Carbon::parse($days->first() ?? now());
-        $slots = $this->availability->freeSlotsOfDay($professional, $day);
-
-        return [
-            'date' => $day->toDateString(),
-            'today' => now()->toDateString(),
-            'days' => $days,
-            'slots' => $slots,
-            'slotMinutes' => $professional->slot_duration_minutes,
-            'timeline' => $this->dayTimeline($professional, $day),
-            'tones' => $this->tonesForMonth($professional, Carbon::parse($month ?? now()->toDateString())),
-            'patients' => $this->links->patientsFor($professional)
-                ->map(fn ($patient) => ['id' => $patient->id, 'name' => $patient->name, 'dni' => $patient->dni])
-                ->values(),
-            'specialties' => $professional->specialties()->orderBy('name')->get(['specialties.id', 'specialties.name'])
-                ->map(fn ($specialty) => ['id' => $specialty->id, 'name' => $specialty->name])
-                ->values(),
         ];
     }
 

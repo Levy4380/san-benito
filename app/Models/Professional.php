@@ -44,7 +44,7 @@ class Professional extends Model
     ];
 
     /**
-     * `display_name` = title + name (d54), e.g. "Dra. Videla Lynch Ángeles". `has_account` tells the UI
+     * `display_name` = title + name (d55), e.g. "Dra. Videla Lynch Ángeles". `has_account` tells the UI
      * whether the professional can log in.
      *
      * @var list<string>

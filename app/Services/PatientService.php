@@ -270,7 +270,7 @@ class PatientService
     }
 
     /**
-     * d55: the número de afiliado only makes sense with an obra social (Particular has none).
+     * d56: the número de afiliado only makes sense with an obra social (Particular has none).
      *
      * @param  array<string, mixed>  $data
      */

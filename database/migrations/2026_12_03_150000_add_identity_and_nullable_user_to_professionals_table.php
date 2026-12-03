@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * d54: the professional keeps its own identity (name, email, phone, DNI, gender, degree) so it can exist
+ * d55: the professional keeps its own identity (name, email, phone, DNI, gender, degree) so it can exist
  * without a `users` row (same pattern as patients, 2026_09_29). Existing rows copy name/email/phone from
  * their user; DNI stays null for them until staff loads it, and gender/degree default to male/doctor.
  */

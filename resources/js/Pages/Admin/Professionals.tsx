@@ -7,10 +7,10 @@ import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
-import TextInput from '@/Components/Form/TextInput';
+import SearchInput from '@/Components/Form/SearchInput';
 import Catalog from '@/Components/Surfaces/Catalog';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
-import { specialtyNames } from '@/lib/specialties';
+import { specialtyChip } from '@/lib/specialties';
 import type { ProfessionalRecord, Specialty } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
@@ -88,16 +88,16 @@ export default function AdminProfessionals({ professionals, specialties, filters
                         items={professionals.map((professional) => ({
                             key: professional.id,
                             title: professional.display_name,
-                            lines: [specialtyNames(professional.specialties), professional.license_number],
+                            chip: specialtyChip(professional.specialties),
+                            meta: professional.license_number,
+                            metaMono: true,
                             actions: [
                                 { kind: 'info', name: professional.display_name, onClick: () => setInfoId(professional.id) },
                                 { kind: 'agenda', name: professional.display_name, onClick: () => setAgendaId(professional.id) },
                             ],
                         }))}
                         primary={
-                            <Field label="Buscar" htmlFor="q" flush className="min-w-0">
-                                <TextInput id="q" name="q" defaultValue={filters.q} placeholder="Nombre" />
-                            </Field>
+                            <SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />
                         }
                         advanced={
                             <Field label="Especialidad" htmlFor="filter_specialty_id" flush className="min-w-0">

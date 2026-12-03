@@ -64,7 +64,7 @@ export type ProfessionalRecord = {
     id: number;
     user_id: number | null;
     name: string;
-    /** d54: título + nombre, e.g. "Dra. Videla Lynch Ángeles". Use it wherever the professional is shown. */
+    /** d55: título + nombre, e.g. "Dra. Videla Lynch Ángeles". Use it wherever the professional is shown. */
     display_name: string;
     title: string;
     email: string | null;

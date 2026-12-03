@@ -5,7 +5,7 @@ import { useConfirm } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
-import TextInput from '@/Components/Form/TextInput';
+import SearchInput from '@/Components/Form/SearchInput';
 import type { SearchCriterion } from '@/Components/Search/SearchCriteria';
 import SurgerySearchPanel from '@/Components/Search/SurgerySearchPanel';
 import Empty from '@/Components/Surfaces/Empty';
@@ -177,16 +177,13 @@ export default function SurgeriesPage({
                                 applied={applied}
                                 onApply={apply}
                                 primary={
-                                    <Field label="Paciente" htmlFor="surgery-q" flush className="min-w-0">
-                                        <TextInput
-                                            id="surgery-q"
-                                            name="q"
-                                            type="search"
-                                            placeholder="Nombre o DNI"
-                                            defaultValue={filters.q}
-                                            autoComplete="off"
-                                        />
-                                    </Field>
+                                    <SearchInput
+                                        id="surgery-q"
+                                        name="q"
+                                        label="Buscar paciente"
+                                        placeholder="Paciente: nombre o DNI"
+                                        defaultValue={filters.q}
+                                    />
                                 }
                                 advanced={
                                     <>

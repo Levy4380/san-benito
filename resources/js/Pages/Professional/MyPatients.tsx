@@ -4,7 +4,7 @@ import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
-import TextInput from '@/Components/Form/TextInput';
+import SearchInput from '@/Components/Form/SearchInput';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import Catalog, { type CatalogAction } from '@/Components/Surfaces/Catalog';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
@@ -20,8 +20,9 @@ type Props = {
     filters: { q: string; health_insurance_id: string; specialty_id: string };
 };
 
-function patientLines(patient: PatientRecord): string[] {
-    return [`DNI ${patient.dni}`, patient.health_insurance ?? 'Particular'];
+/** Person card (d54): health insurance chip, DNI under the name. */
+function patientCard(patient: PatientRecord) {
+    return { chip: { label: patient.health_insurance ?? 'Particular' }, meta: `DNI ${patient.dni}`, metaMono: true };
 }
 
 export default function MyPatients({ patients, candidates, healthInsurances, specialties, filters }: Props) {
@@ -44,7 +45,7 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
         ...toLink.map((patient) => ({
             key: `link-${patient.id}`,
             title: patient.name,
-            lines: patientLines(patient),
+            ...patientCard(patient),
             actions: [
                 {
                     kind: 'link' as const,
@@ -65,7 +66,7 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
         ...patients.map((patient) => ({
             key: patient.id,
             title: patient.name,
-            lines: patientLines(patient),
+            ...patientCard(patient),
             actions: [
                 { kind: 'info' as const, name: patient.name, onClick: () => setInfoId(patient.id) },
                 { kind: 'assign' as const, onClick: () => setAssigning(patient) },
@@ -87,9 +88,7 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no tenés pacientes vinculados.'}
                         items={items}
                         primary={
-                            <Field label="Buscar" htmlFor="q" flush className="min-w-0">
-                                <TextInput id="q" name="q" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />
-                            </Field>
+                            <SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />
                         }
                         advanced={
                             <>

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Hash;
 class ProfessionalService
 {
     /**
-     * Alta de professional (d54). With `with_account` it also creates the `users` row and assigns the
+     * Alta de professional (d55). With `with_account` it also creates the `users` row and assigns the
      * `professional` role (D10); without it, only the domain record exists: agenda, turnos and cirugías
      * work, but nobody can log in as that professional.
      *

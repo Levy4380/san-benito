@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesDomainUsers;
 use Tests\TestCase;
 
-/** d54: professional record with its own identity, title from gender + degree, account optional. */
+/** d55: professional record with its own identity, title from gender + degree, account optional. */
 class ProfessionalWithoutAccountTest extends TestCase
 {
     use CreatesDomainUsers;

@@ -38,7 +38,7 @@ class ProfessionalFactory extends Factory
     }
 
     /**
-     * Ficha sin cuenta (d54): no `users` row, nobody logs in as this professional.
+     * Ficha sin cuenta (d55): no `users` row, nobody logs in as this professional.
      */
     public function withoutAccount(): static
     {

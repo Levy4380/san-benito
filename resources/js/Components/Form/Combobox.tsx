@@ -3,7 +3,7 @@ import TextInput from '@/Components/Form/TextInput';
 import Empty from '@/Components/Surfaces/Empty';
 import { controlClass } from '@/lib/clinico-control';
 import { cn } from '@/lib/utils';
-import { Check, ChevronDown, X } from 'lucide-react';
+import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -443,24 +443,32 @@ export default function Combobox(props: ComboboxProps) {
                                   <label className="sr-only" htmlFor={searchId}>
                                       {searchLabel}
                                   </label>
-                                  <TextInput
-                                      ref={searchRef}
-                                      id={searchId}
-                                      value={query}
-                                      placeholder={searchLabel}
-                                      autoComplete="off"
-                                      role="combobox"
-                                      aria-expanded
-                                      aria-controls={listId}
-                                      aria-autocomplete="list"
-                                      aria-activedescendant={activeDescendant}
-                                      className="mb-[0.35rem] h-[var(--control-h-sm)] min-h-[var(--control-h-sm)] shrink-0 focus-visible:outline-offset-1"
-                                      onChange={(event) => {
-                                          setQuery(event.target.value);
-                                          setHighlight(0);
-                                      }}
-                                      onKeyDown={onSearchKeyDown}
-                                  />
+                                  {/* Same look as every search field (d54): magnifier inside, on the right. */}
+                                  <div className="relative mb-[0.35rem] shrink-0">
+                                      <TextInput
+                                          ref={searchRef}
+                                          id={searchId}
+                                          value={query}
+                                          placeholder={searchLabel}
+                                          autoComplete="off"
+                                          role="combobox"
+                                          aria-expanded
+                                          aria-controls={listId}
+                                          aria-autocomplete="list"
+                                          aria-activedescendant={activeDescendant}
+                                          className="h-[var(--control-h-sm)] min-h-[var(--control-h-sm)] pr-9 focus-visible:outline-offset-1"
+                                          onChange={(event) => {
+                                              setQuery(event.target.value);
+                                              setHighlight(0);
+                                          }}
+                                          onKeyDown={onSearchKeyDown}
+                                      />
+                                      <Search
+                                          className="pointer-events-none absolute top-1/2 right-3 size-[1rem] -translate-y-1/2 text-ink-2"
+                                          aria-hidden
+                                          strokeWidth={2}
+                                      />
+                                  </div>
                               </>
                           ) : null}
                           <div

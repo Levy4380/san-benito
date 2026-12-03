@@ -5,11 +5,11 @@ import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
-import TextInput from '@/Components/Form/TextInput';
+import SearchInput from '@/Components/Form/SearchInput';
 import ProfessionalProfileFields from '@/Components/Professionals/ProfessionalProfileFields';
 import Catalog from '@/Components/Surfaces/Catalog';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
-import { specialtyNames } from '@/lib/specialties';
+import { specialtyChip } from '@/lib/specialties';
 import type { ProfessionalRecord, Specialty } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { CalendarClock } from 'lucide-react';
@@ -41,16 +41,14 @@ export default function ProfessionalsIndex({ professionals, specialties, filters
                         items={professionals.map((professional) => ({
                             key: professional.id,
                             title: professional.user.name,
-                            lines: [specialtyNames(professional.specialties)],
+                            chip: specialtyChip(professional.specialties),
                             actions: [
                                 { kind: 'info', name: professional.user.name, onClick: () => setInfo(professional) },
                                 { kind: 'slots', href: `/paciente/profesionales/${professional.id}/horarios` },
                             ],
                         }))}
                         primary={
-                            <Field label="Buscar" htmlFor="q" flush className="min-w-0">
-                                <TextInput id="q" name="q" defaultValue={filters.q} placeholder="Nombre" />
-                            </Field>
+                            <SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />
                         }
                         advanced={
                             <Field label="Especialidad" htmlFor="specialty_id" flush className="min-w-0">

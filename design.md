@@ -272,6 +272,7 @@ Header actions: match `--control-h` next to ViewSwitch on desktop; on phone (≤
 - `.surface` / `.doctor-results` / `.cal` / `.panel`: hairline, radius-card, paper.
 - Results recuadro: filters or heading in a bottom-ruled band, then scrollable grid/list.
 - `.slot-row` / `.list-row` / `.doctor-card` / `.booking-card`: hairline, radius-card. Clickable rows/cards hover **border → accent** (doctor selected also gets accent-soft fill).
+- Person cards and search toolbars: see `new-design.md` d54 (two-row card with an `accent-soft` chip; magnifier inside the search field; icon-only **Filtros**).
 - Names in lists: Inter Tight 600. Times: mono. Meta: ink-2.
 
 ---

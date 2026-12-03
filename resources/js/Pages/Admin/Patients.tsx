@@ -7,7 +7,7 @@ import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
-import TextInput from '@/Components/Form/TextInput';
+import SearchInput from '@/Components/Form/SearchInput';
 import Catalog from '@/Components/Surfaces/Catalog';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import type { HealthInsurance, PatientRecord } from '@/types';
@@ -58,16 +58,16 @@ export default function AdminPatients({ patients, healthInsurances, filters }: P
                         items={patients.map((patient) => ({
                             key: patient.id,
                             title: patient.name,
-                            lines: [patient.email, `DNI ${patient.dni}`, patient.health_insurance ?? 'Particular'],
+                            chip: { label: patient.health_insurance ?? 'Particular' },
+                            meta: `DNI ${patient.dni}`,
+                            metaMono: true,
                             actions: [
                                 { kind: 'info', name: patient.name, onClick: () => setInfoId(patient.id) },
                                 { kind: 'agenda', name: patient.name, onClick: () => setAgendaId(patient.id) },
                             ],
                         }))}
                         primary={
-                            <Field label="Buscar" htmlFor="q" flush className="min-w-0">
-                                <TextInput id="q" name="q" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />
-                            </Field>
+                            <SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />
                         }
                         advanced={
                             <Field label="Obra social" htmlFor="filter_health_insurance_id" flush className="min-w-0">

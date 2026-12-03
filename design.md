@@ -209,7 +209,7 @@ Dialog behaviour (one base, `ConfirmDialog`):
 - **Header actions** (`.header-actions`): one primary (optional) + outline siblings; nowrap on desktop, wrap full-width under the title on ≤1199px.
 - **Filters**: fields + one primary “Buscar” aligned to the control baseline (`align-items: end`).
 - **Lists / slots**: action buttons `flex-shrink: 0` on the right; `btn-sm`.
-- **Wizard footer**: primary “Continuar >” (`book-next-btn`) bottom-right of the recuadro; disabled until the step has a selection. On **Programar** phone, sticky Continuar (`WizardStickyCta`). On phone cal flows (Agenda / Book cal / Mis turnos cal / Slots): `MobileDaySwap` (cal XOR day), not cal+sheet together.
+- **Wizard footer**: primary “Continuar >” (`book-next-btn`) bottom-right of the recuadro; disabled until the step has a selection. On **Programar** phone, sticky Continuar (`WizardStickyCta`). On phone cal flows (Agenda / Book cal / Mis turnos cal / Slots / Cirugías / agenda modals): `CalendarDayLayout` (cal XOR day), never a sheet.
 - **In-row vs page**: never put a full `--control-h` primary inside a slot row.
 
 ---
@@ -281,7 +281,9 @@ Header actions: match `--control-h` next to ViewSwitch on desktop; on phone (≤
 Month title centered, capitalize; ‹ › outline icon buttons.
 7×6 grid; day cells radius 6px, mono, no inner border.
 Legend: 0.55rem swatches, 2px radius.
-Desktop: cal | panel (2fr / 3fr). Phone (≤767): calendar **or** day panel — never both. Choosing a day opens the day view and hides the calendar; **Calendario** (BackLink) returns to the month. Shared primitive: `MobileDaySwap`. CalendarMonth on phone uses a near-square aspect capped at `38dvh` so short viewports (e.g. 340×525) keep toolbar + Continuar on screen. On `md+`, Book / Mis turnos / Slots still use bottom sheet on the split; Mi agenda uses split without sheet.
+Desktop / md+: cal | panel (2fr / 3fr), both visible, **no bottom sheet anywhere** (d15: day detail in the right panel). Phone (≤767): calendar **or** day panel — never both. Choosing a day opens the day view and hides the calendar; **‹ Calendario** (BackLink, ≥`--control-h-sm` tall) returns to the month. Shared primitive: `CalendarDayLayout` — rendered **once** (no duplicated phone/desktop trees, so ids and state stay unique). CalendarMonth on phone uses a near-square aspect capped at `50dvh`, aligned to the top of the stage. Programar «Cuándo» follows the same single tree: phone = calendar → toolbar → sticky Continuar; md+ = calendar | panel.
+
+DayTimeline painting (Programar «Horario»): mouse / pen drag a range; on touch the timeline keeps native vertical scroll — a **tap** paints or erases one cell, ranges use the «Desde / Hasta + Agregar franja» form. Hour / band labels ≥0.7rem. Timelines are `role="group"` with an `aria-label`.
 
 Programar paint mode: `cursor: crosshair` on enabled days; selected-day swatch uses accent fill.
 

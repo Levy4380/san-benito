@@ -1,7 +1,6 @@
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
-import StageCard from '@/Components/Common/StageCard';
-import MobileDaySwap from '@/Components/Common/MobileDaySwap';
+import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import Time24 from '@/Components/Form/Time24';
@@ -198,13 +197,13 @@ export default function AdminSurgeryCalendar({
                     />
                 }
             >
-                <StageCard id="surgery-calendar">
-                    <MobileDaySwap dayOpen={mobileDayOpen} onBackToCalendar={() => setMobileDayOpen(false)} calendar={calendar} panel={panel} />
-                    <StageCard layout="split" className="max-md:!hidden">
-                        {calendar}
-                        {panel}
-                    </StageCard>
-                </StageCard>
+                <CalendarDayLayout
+                    id="surgery-calendar"
+                    dayOpen={mobileDayOpen}
+                    onBackToCalendar={() => setMobileDayOpen(false)}
+                    calendar={calendar}
+                    panel={panel}
+                />
             </PageScreen>
             {openSurgery ? (
                 <SurgeryDetailDialog
@@ -335,6 +334,7 @@ function SurgeryTimeline({
             <div
                 className="timeline relative my-[0.4rem]"
                 style={{ height: `${(lastHour - firstHour) * 3}rem` } as CSSProperties}
+                role="group"
                 aria-label="Cirugías del día por hora"
             >
                 {Array.from({ length: lastHour - firstHour + 1 }, (_, index) => firstHour + index).map((hour) => (

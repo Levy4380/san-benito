@@ -1,13 +1,8 @@
 /**
  * Shared mobile chrome / phone density classes.
- * Breakpoints (design.md): chrome <1200; agenda sheet ≤767; filters 640.
+ * Breakpoints (design.md): chrome <1200; calendar XOR day ≤767; filters 640.
  * Do not invent parallel tokens — use tokens.css + these class fragments.
  */
-
-/** Bottom sheet snap points — keep in sync with Panel.tsx + design.md Calendar */
-export const SHEET_COLLAPSED_PCT = 13;
-export const SHEET_EXPANDED_PCT = 72;
-export const SHEET_SNAP_PCT = 40;
 
 /** Phone surface radius (≤767): card + 2px, not a third radius token */
 export const phoneSurfaceRadiusClass = 'max-md:rounded-[calc(var(--radius-card)+2px)]';
@@ -17,12 +12,6 @@ export const phoneInteractivePadClass = 'max-md:px-[0.9rem] max-md:py-[0.85rem]'
 
 /** Result / booking list gap on phone */
 export const phoneListGapClass = 'max-md:gap-[0.75rem]';
-
-/**
- * Stage clearance above the collapsed bottom sheet (phone only).
- * Matches SHEET_COLLAPSED_PCT so the calendar is not covered when the sheet is docked.
- */
-export const phoneAgendaSheetClearanceClass = 'max-md:pb-[calc(13%+0.85rem)]';
 
 /**
  * Main column between the mobile topbar and the bottom tab bar (<1200); the column gap separates them.

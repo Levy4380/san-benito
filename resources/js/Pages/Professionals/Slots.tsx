@@ -1,8 +1,7 @@
 import CalendarMonth from '@/Components/Calendar/CalendarMonth';
-import MobileDaySwap from '@/Components/Common/MobileDaySwap';
+import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
-import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
@@ -10,7 +9,7 @@ import Empty from '@/Components/Surfaces/Empty';
 import ListRow from '@/Components/Surfaces/ListRow';
 import Panel, { PanelScroll } from '@/Components/Surfaces/Panel';
 import SlotRow from '@/Components/Surfaces/SlotRow';
-import { wallTime } from '@/lib/datetime';
+import { formatDateLabel, wallTime } from '@/lib/datetime';
 import type { ProfessionalRecord, Slot } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { NotebookPen } from 'lucide-react';
@@ -101,7 +100,7 @@ export default function ProfessionalSlots({
                 ) : (
                     previewDays.map((day) => (
                         <ListRow key={day} as="button" onClick={() => selectDay(day)}>
-                            {day}
+                            <span className="first-letter:uppercase">{formatDateLabel(day)}</span>
                         </ListRow>
                     ))
                 )
@@ -143,51 +142,23 @@ export default function ProfessionalSlots({
                     />
                 }
             >
-                <StageCard id="slots-body">
-                    <MobileDaySwap
-                        dayOpen={mobileDayOpen}
-                        onBackToCalendar={() => {
-                            setMobileDayOpen(false);
-                            go({ specialty_id: selectedSpecialtyId ?? undefined });
-                        }}
-                        calendar={
-                            <div className="flex h-full min-h-0 flex-col gap-[var(--space-xs)]">
-                                {specialtyField('slot_specialty_id_mobile_cal')}
-                                <div className="flex min-h-0 flex-1 items-center justify-center">
-                                    <CalendarMonth
-                                        month={month}
-                                        selected={selectedDate}
-                                        tones={tones}
-                                        onSelect={selectDay}
-                                        onMonthChange={changeMonth}
-                                        legend={legend}
-                                    />
-                                </div>
-                            </div>
-                        }
-                        panel={
-                            <Panel title={selectedDate ?? 'Próximos días con turnos'} className="h-full min-h-0 gap-0">
-                                {specialtyField('slot_specialty_id_mobile_day')}
-                                {dayBody}
-                            </Panel>
-                        }
-                    />
-
-                    <StageCard layout="split" className="max-md:!hidden">
-                        <CalendarMonth
-                            month={month}
-                            selected={selectedDate}
-                            tones={tones}
-                            onSelect={selectDay}
-                            onMonthChange={changeMonth}
-                            legend={legend}
-                        />
-                        <Panel sheet title={!selectedDate ? 'Próximos días con turnos' : selectedDate}>
+                <CalendarDayLayout
+                    id="slots-body"
+                    dayOpen={mobileDayOpen}
+                    onBackToCalendar={() => {
+                        setMobileDayOpen(false);
+                        go({ specialty_id: selectedSpecialtyId ?? undefined });
+                    }}
+                    calendar={
+                        <CalendarMonth month={month} selected={selectedDate} tones={tones} onSelect={selectDay} onMonthChange={changeMonth} legend={legend} />
+                    }
+                    panel={
+                        <Panel title={selectedDate ? formatDateLabel(selectedDate) : 'Próximos días con turnos'} className="h-full min-h-0 gap-0">
                             {specialtyField('slot_specialty_id')}
                             {dayBody}
                         </Panel>
-                    </StageCard>
-                </StageCard>
+                    }
+                />
             </PageScreen>
         </>
     );

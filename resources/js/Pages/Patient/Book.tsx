@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { Calendar, List, NotebookPen, Search } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import MobileDaySwap from '@/Components/Common/MobileDaySwap';
+import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
@@ -195,8 +195,7 @@ export default function Book({
                                 }}
                             />
                             {mode === 'cal' ? (
-                                <>
-                                    <MobileDaySwap
+                                <CalendarDayLayout
                                         dayOpen={mobileDayOpen}
                                         onBackToCalendar={() => {
                                             setMobileDayOpen(false);
@@ -235,33 +234,6 @@ export default function Book({
                                             </Panel>
                                         }
                                     />
-                                    <StageCard layout="split" nested className="max-md:!hidden">
-                                        <CalendarMonth
-                                            month={month}
-                                            selected={filters.date}
-                                            tones={tones}
-                                            onSelect={(date) =>
-                                                go({
-                                                    specialty_id: filters.specialty_id ?? '',
-                                                    professional_id: professional.id,
-                                                    date,
-                                                })
-                                            }
-                                            onMonthChange={setMonth}
-                                            legend={[
-                                                { tone: 'empty', label: 'Sin turnos' },
-                                                { tone: 'has', label: 'Con turnos' },
-                                            ]}
-                                        />
-                                        <Panel sheet>
-                                            <SlotList
-                                                slots={filters.date ? slots : []}
-                                                professionalId={professional.id}
-                                                specialtyId={filters.specialty_id}
-                                            />
-                                        </Panel>
-                                    </StageCard>
-                                </>
                             ) : (
                                 <SlotList slots={slots.slice(0, 40)} professionalId={professional.id} specialtyId={filters.specialty_id} />
                             )}

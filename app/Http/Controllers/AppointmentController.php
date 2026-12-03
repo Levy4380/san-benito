@@ -25,6 +25,7 @@ class AppointmentController extends Controller
             $request->validated('starts_at'),
             (int) $request->validated('specialty_id'),
             $patientId === null ? null : (int) $patientId,
+            $request->validated('coverage') ?? AppointmentBookingService::COVERAGE_PARTICULAR,
         );
 
         $redirect = match ($result['mode']) {

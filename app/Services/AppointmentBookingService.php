@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\Permission;
 use App\Models\Appointment;
+use App\Models\Patient;
 use App\Models\Professional;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -22,30 +23,50 @@ class AppointmentBookingService
 
     public const MODE_PATIENT = 'patient';
 
-    public function __construct(private readonly AppointmentService $appointments) {}
+    public const COVERAGE_PARTICULAR = 'particular';
+
+    public const COVERAGE_HEALTH_INSURANCE = 'health_insurance';
+
+    public function __construct(
+        private readonly AppointmentService $appointments,
+        private readonly PatientService $patients,
+    ) {}
 
     /**
      * @return array{appointment: Appointment, overbook: bool, mode: string}
      */
-    public function store(User $actor, Professional $professional, string $startsAt, int $specialtyId, ?int $patientId): array
-    {
+    public function store(
+        User $actor,
+        Professional $professional,
+        string $startsAt,
+        int $specialtyId,
+        ?int $patientId,
+        string $coverage = self::COVERAGE_PARTICULAR,
+    ): array {
         if (Permission::AppointmentsAssign->allows($actor)) {
-            $result = $this->appointments->assignAsStaff($professional, $this->requirePatient($patientId), $startsAt, $specialtyId);
+            $patientId = $this->requirePatient($patientId);
+            $insuranceId = $this->coverage($coverage, Patient::query()->findOrFail($patientId), $professional, false);
+            $result = $this->appointments->assignAsStaff($professional, $patientId, $startsAt, $specialtyId, $insuranceId);
 
             return [...$result, 'mode' => self::MODE_STAFF];
         }
 
         if (Permission::OwnAppointmentsAssign->allows($actor) && $actor->professional?->is($professional)) {
+            $patientId = $this->requirePatient($patientId);
+            $insuranceId = $this->coverage($coverage, Patient::query()->findOrFail($patientId), $professional, false);
+
             return [
-                'appointment' => $this->appointments->assign($actor, $professional, $this->requirePatient($patientId), $startsAt, $specialtyId),
+                'appointment' => $this->appointments->assign($actor, $professional, $patientId, $startsAt, $specialtyId, $insuranceId),
                 'overbook' => false,
                 'mode' => self::MODE_OWN,
             ];
         }
 
         if (Permission::AppointmentsBook->allows($actor) && $patientId === null) {
+            $insuranceId = $this->coverage($coverage, $this->patients->forUser($actor), $professional, true);
+
             return [
-                'appointment' => $this->appointments->book($actor, $professional, $startsAt, $specialtyId),
+                'appointment' => $this->appointments->book($actor, $professional, $startsAt, $specialtyId, $insuranceId),
                 'overbook' => false,
                 'mode' => self::MODE_PATIENT,
             ];
@@ -69,6 +90,35 @@ class AppointmentBookingService
                 ? 'Cargaste el sobreturno de '.$appointment->patient->name.' a las '.$time.'.'
                 : 'Asignaste el turno de '.$appointment->patient->name.' a las '.$time.'.',
         };
+    }
+
+    /**
+     * d40: Particular is always allowed (null). Obra social = the patient's own (0..1) and only if the
+     * professional accepts it; otherwise a `coverage` error the confirm dialog shows inline.
+     */
+    private function coverage(string $coverage, Patient $patient, Professional $professional, bool $self): ?int
+    {
+        if ($coverage !== self::COVERAGE_HEALTH_INSURANCE) {
+            return null;
+        }
+
+        $insurance = $patient->healthInsurances()->first();
+
+        if ($insurance === null) {
+            throw ValidationException::withMessages([
+                'coverage' => $self ? 'No tenés obra social cargada. Elegí Particular.' : 'El paciente no tiene obra social. Elegí Particular.',
+            ]);
+        }
+
+        if (! $professional->healthInsurances()->whereKey($insurance->id)->exists()) {
+            $professional->loadMissing('user');
+
+            throw ValidationException::withMessages([
+                'coverage' => sprintf('%s no atiende %s. Elegí Particular u otro profesional.', $professional->user->name, $insurance->name),
+            ]);
+        }
+
+        return $insurance->id;
     }
 
     private function requirePatient(?int $patientId): int

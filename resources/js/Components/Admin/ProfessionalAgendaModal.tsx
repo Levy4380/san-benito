@@ -1,7 +1,7 @@
 import AgendaDialog from '@/Components/Admin/AgendaDialog';
-import DayTimeline from '@/Components/Calendar/DayTimeline';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
+import DayTimeline from '@/Components/Calendar/DayTimeline';
 import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import Hint from '@/Components/Surfaces/Hint';
@@ -27,6 +27,7 @@ type AgendaPayload = {
         now: string;
     };
     bookingTones: Record<string, 'empty' | 'has'>;
+    acceptedHealthInsuranceIds: number[];
 };
 
 type Props = {
@@ -109,8 +110,7 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
 
     const openBooking = (startsAt: string) => setConfirming({ startsAt, overbook: false });
 
-    const pickOverbook = (startsAt: string) =>
-        setConfirming({ startsAt, overbook: !data?.slots.some((slot) => slot.starts_at === startsAt) });
+    const pickOverbook = (startsAt: string) => setConfirming({ startsAt, overbook: !data?.slots.some((slot) => slot.starts_at === startsAt) });
 
     const booked = () => {
         setConfirming(null);
@@ -184,9 +184,16 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
                 panel={panel}
             />
             {data && overbookOpen && selectedDate ? (
-                <ConfirmDialog title="Cargar sobreturno" message={formatDateLabel(selectedDate)} onDismiss={() => setOverbookOpen(false)} kind="workspace">
+                <ConfirmDialog
+                    title="Cargar sobreturno"
+                    message={formatDateLabel(selectedDate)}
+                    onDismiss={() => setOverbookOpen(false)}
+                    kind="workspace"
+                >
                     <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-sm)]">
-                        <Hint className="m-0">Elegí un horario: dentro de una franja se asigna el hueco libre; fuera de ella queda como sobreturno.</Hint>
+                        <Hint className="m-0">
+                            Elegí un horario: dentro de una franja se asigna el hueco libre; fuera de ella queda como sobreturno.
+                        </Hint>
                         <DayTimeline
                             className="min-h-[12rem] flex-1"
                             date={selectedDate}
@@ -212,7 +219,12 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
             ) : null}
             {data && confirming ? (
                 <BookingConfirmDialog
-                    professional={{ id: data.professional.id, name: data.professional.user.name, specialties: data.professional.specialties }}
+                    professional={{
+                        id: data.professional.id,
+                        name: data.professional.user.name,
+                        specialties: data.professional.specialties,
+                        healthInsuranceIds: data.acceptedHealthInsuranceIds,
+                    }}
                     startsAt={confirming.startsAt}
                     endsAt={
                         data.slots.find((slot) => slot.starts_at === confirming.startsAt)?.ends_at ??
@@ -226,11 +238,7 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
                 />
             ) : null}
             {openAppointment ? (
-                <AppointmentDetailDialog
-                    appointment={openAppointment}
-                    onDismiss={() => setOpenAppointmentId(null)}
-                    onChanged={reload}
-                />
+                <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} onChanged={reload} />
             ) : null}
         </>
     );

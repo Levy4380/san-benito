@@ -98,6 +98,8 @@ export type AppointmentRecord = {
     professional?: ProfessionalRecord;
     patient?: PatientRecord;
     specialty?: Specialty;
+    /** d40: obra social of the booking; null = Particular. */
+    health_insurance?: { id: number; name: string } | null;
 };
 
 export type SurgeryStatusName = 'pending' | 'requested' | 'to_schedule' | 'scheduled';

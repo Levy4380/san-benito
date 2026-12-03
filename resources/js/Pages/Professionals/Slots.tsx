@@ -23,6 +23,8 @@ type Props = {
     slots: Slot[];
     previewDays: string[];
     specialtyId: number | null;
+    myHealthInsurance: { id: number; name: string } | null;
+    acceptedHealthInsuranceIds: number[];
 };
 
 export default function ProfessionalSlots({
@@ -32,6 +34,8 @@ export default function ProfessionalSlots({
     slots,
     previewDays,
     specialtyId,
+    myHealthInsurance,
+    acceptedHealthInsuranceIds,
 }: Props) {
     const [month, setMonth] = useState((selectedDate ?? previewDays[0] ?? new Date().toISOString().slice(0, 10)).slice(0, 7) + '-01');
     const [mobileDayOpen, setMobileDayOpen] = useState(Boolean(selectedDate));
@@ -105,13 +109,7 @@ export default function ProfessionalSlots({
                         <strong>
                             {wallTime(slot.starts_at)} — {wallTime(slot.ends_at)}
                         </strong>
-                        <Btn
-                            type="button"
-                            size="sm"
-                            className="shrink-0"
-                            aria-haspopup="dialog"
-                            onClick={() => setConfirming(slot)}
-                        >
+                        <Btn type="button" size="sm" className="shrink-0" aria-haspopup="dialog" onClick={() => setConfirming(slot)}>
                             <NotebookPen className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                             Reservar turno
                         </Btn>
@@ -127,12 +125,7 @@ export default function ProfessionalSlots({
             <PageScreen
                 layout="split"
                 header={
-                    <PageHeader
-                        title="Turnos disponibles"
-                        description={description}
-                        backHref="/paciente/profesionales"
-                        backLabel="Profesionales"
-                    />
+                    <PageHeader title="Turnos disponibles" description={description} backHref="/paciente/profesionales" backLabel="Profesionales" />
                 }
             >
                 <CalendarDayLayout
@@ -143,10 +136,24 @@ export default function ProfessionalSlots({
                         go({ specialty_id: selectedSpecialtyId ?? undefined });
                     }}
                     calendar={
-                        <CalendarMonth month={month} selected={selectedDate} tones={tones} onSelect={selectDay} onMonthChange={changeMonth} legend={legend} />
+                        <CalendarMonth
+                            month={month}
+                            selected={selectedDate}
+                            tones={tones}
+                            onSelect={selectDay}
+                            onMonthChange={changeMonth}
+                            legend={legend}
+                        />
                     }
                     panel={
-                        <Panel title={selectedDate ? formatDateLabel(selectedDate).replace(/^./, (letter) => letter.toUpperCase()) : 'Próximos días con turnos'} className="h-full min-h-0 gap-0">
+                        <Panel
+                            title={
+                                selectedDate
+                                    ? formatDateLabel(selectedDate).replace(/^./, (letter) => letter.toUpperCase())
+                                    : 'Próximos días con turnos'
+                            }
+                            className="h-full min-h-0 gap-0"
+                        >
                             {specialtyField('slot_specialty_id')}
                             {dayBody}
                         </Panel>
@@ -155,11 +162,17 @@ export default function ProfessionalSlots({
             </PageScreen>
             {confirming ? (
                 <BookingConfirmDialog
-                    professional={{ id: professional.id, name: professional.user.name, specialties: professional.specialties }}
+                    professional={{
+                        id: professional.id,
+                        name: professional.user.name,
+                        specialties: professional.specialties,
+                        healthInsuranceIds: acceptedHealthInsuranceIds,
+                    }}
                     startsAt={confirming.starts_at}
                     endsAt={confirming.ends_at}
                     specialtyId={selectedSpecialtyId}
                     patient="self"
+                    selfInsurance={myHealthInsurance}
                     onDismiss={() => setConfirming(null)}
                 />
             ) : null}

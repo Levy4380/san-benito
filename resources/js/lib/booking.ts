@@ -1,11 +1,21 @@
 import { useJsonResource } from '@/lib/use-json-resource';
 import type { AppointmentRecord, AvailabilityWindowRecord, Slot } from '@/types';
 
-export type PatientOption = { id: number; name: string; dni?: string };
+export type Coverage = 'particular' | 'health_insurance';
+
+export type InsuranceOption = { id: number; name: string };
+
+export type PatientOption = { id: number; name: string; dni?: string; health_insurance?: InsuranceOption | null };
 
 export type SpecialtyOption = { id: number; name: string };
 
-export type BookingProfessional = { id: number; name: string; specialties: SpecialtyOption[] };
+export type BookingProfessional = {
+    id: number;
+    name: string;
+    specialties: SpecialtyOption[];
+    /** Obras sociales the professional accepts (d40); unknown = let the server decide. */
+    healthInsuranceIds?: number[];
+};
 
 /** `GET /professionals/{id}/slot-options`: one payload for every slot picker (patient, own agenda, staff). */
 export type SlotOptions = {

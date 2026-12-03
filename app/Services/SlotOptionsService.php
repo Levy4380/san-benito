@@ -57,6 +57,8 @@ class SlotOptionsService
                     ->sortBy('name')
                     ->map(fn ($specialty) => ['id' => $specialty->id, 'name' => $specialty->name])
                     ->values(),
+                /* d40: obras sociales the professional accepts, so the confirm step can disable the rest. */
+                'healthInsuranceIds' => $professional->healthInsurances()->pluck('health_insurances.id'),
             ],
             'today' => now()->toDateString(),
             'date' => $day->toDateString(),

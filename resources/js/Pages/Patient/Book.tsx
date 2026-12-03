@@ -40,6 +40,7 @@ type Props = {
     slots: Slot[];
     daysWithSlots: string[];
     has_health_insurance: boolean;
+    my_health_insurance: { id: number; name: string } | null;
     filters: { coverage: Coverage | null; specialty_id: number | null; professional_id: number | null; date: string | null };
 };
 
@@ -51,6 +52,7 @@ export default function Book({
     slots,
     daysWithSlots,
     has_health_insurance,
+    my_health_insurance,
     filters,
 }: Props) {
     const step = !filters.coverage ? 'coverage' : !filters.specialty_id ? 'specialty' : !filters.professional_id ? 'professional' : 'horario';
@@ -231,12 +233,20 @@ export default function Book({
                                                     slots={filters.date ? slots : []}
                                                     professional={professional}
                                                     specialtyId={filters.specialty_id}
+                                                    coverage={filters.coverage}
+                                                    insurance={my_health_insurance}
                                                 />
                                             </Panel>
                                         }
                                     />
                             ) : (
-                                <SlotList slots={slots.slice(0, 40)} professional={professional} specialtyId={filters.specialty_id} />
+                                <SlotList
+                                    slots={slots.slice(0, 40)}
+                                    professional={professional}
+                                    specialtyId={filters.specialty_id}
+                                    coverage={filters.coverage}
+                                    insurance={my_health_insurance}
+                                />
                             )}
                         </>
                     ) : null}
@@ -291,7 +301,19 @@ function StepTitle({ children }: { children: string }) {
     return <h2 className="m-0 mb-3 shrink-0 font-display text-[length:var(--text-md)] font-semibold leading-[1.3] text-ink">{children}</h2>;
 }
 
-function SlotList({ slots, professional, specialtyId }: { slots: Slot[]; professional: ProfessionalRecord; specialtyId: number | null }) {
+function SlotList({
+    slots,
+    professional,
+    specialtyId,
+    coverage,
+    insurance,
+}: {
+    slots: Slot[];
+    professional: ProfessionalRecord;
+    specialtyId: number | null;
+    coverage: Coverage | null;
+    insurance: { id: number; name: string } | null;
+}) {
     const [confirming, setConfirming] = useState<Slot | null>(null);
 
     if (slots.length === 0) {
@@ -319,6 +341,8 @@ function SlotList({ slots, professional, specialtyId }: { slots: Slot[]; profess
                     endsAt={confirming.ends_at}
                     specialtyId={specialtyId}
                     patient="self"
+                    coverage={coverage}
+                    selfInsurance={insurance}
                     onDismiss={() => setConfirming(null)}
                 />
             ) : null}

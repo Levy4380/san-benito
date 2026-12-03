@@ -4,7 +4,9 @@ namespace App\Http\Requests;
 
 use App\Enums\Permission;
 use App\Models\Professional;
+use App\Services\AppointmentBookingService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Single booking payload for patients, professionals and staff (`AppointmentBookingService` decides what
@@ -43,6 +45,8 @@ class StoreAppointmentRequest extends FormRequest
             'starts_at' => ['required', 'date_format:Y-m-d H:i:s'],
             'specialty_id' => ['required', 'integer', 'exists:specialties,id'],
             'patient_id' => ['nullable', 'integer', 'exists:patients,id'],
+            /* d40: Particular (default) or the patient's own obra social, which the professional must accept. */
+            'coverage' => ['nullable', Rule::in([AppointmentBookingService::COVERAGE_PARTICULAR, AppointmentBookingService::COVERAGE_HEALTH_INSURANCE])],
         ];
     }
 
@@ -56,6 +60,7 @@ class StoreAppointmentRequest extends FormRequest
             'starts_at' => 'horario',
             'patient_id' => 'paciente',
             'specialty_id' => 'especialidad',
+            'coverage' => 'cobertura',
         ];
     }
 }

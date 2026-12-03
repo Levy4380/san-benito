@@ -104,7 +104,7 @@ class PatientService
      * Picker search for booking (D10 by capability): staff see every patient, a professional only
      * the ones linked to them (D21). Empty term lists the first `$limit` alphabetically.
      *
-     * @return SupportCollection<int, array{id: int, name: string, dni: string}>
+     * @return SupportCollection<int, array{id: int, name: string, dni: string, health_insurance: array{id: int, name: string}|null}>
      */
     public function search(User $viewer, string $term, int $limit = 20): SupportCollection
     {
@@ -127,9 +127,27 @@ class PatientService
 
         return $query->orderBy('patients.name')
             ->limit($limit)
+            ->with('healthInsurances:id,name')
             ->get(['patients.id', 'patients.name', 'patients.dni'])
             ->toBase()
-            ->map(fn (Patient $patient) => ['id' => $patient->id, 'name' => $patient->name, 'dni' => $patient->dni]);
+            ->map(fn (Patient $patient) => [
+                'id' => $patient->id,
+                'name' => $patient->name,
+                'dni' => $patient->dni,
+                'health_insurance' => $this->coverageOf($patient),
+            ]);
+    }
+
+    /**
+     * The patient's obra social as `{id, name}` for booking (d40), or null (Particular).
+     *
+     * @return array{id: int, name: string}|null
+     */
+    public function coverageOf(?Patient $patient): ?array
+    {
+        $insurance = $patient?->healthInsurances->first();
+
+        return $insurance === null ? null : ['id' => $insurance->id, 'name' => $insurance->name];
     }
 
     /**

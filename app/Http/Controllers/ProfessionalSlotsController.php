@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Professional;
 use App\Services\AgendaService;
 use App\Services\AvailabilityService;
+use App\Services\PatientService;
 use App\Services\ProfessionalSearchService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,10 +21,11 @@ class ProfessionalSlotsController extends Controller
         AvailabilityService $availability,
         ProfessionalSearchService $search,
         AgendaService $agenda,
+        PatientService $patients,
     ): Response {
         return Inertia::render(
             'Professionals/Slots',
-            $this->payload($request, $professional, $availability, $search, $agenda, false),
+            $this->payload($request, $professional, $availability, $search, $agenda, $patients, false),
         );
     }
 
@@ -33,9 +35,10 @@ class ProfessionalSlotsController extends Controller
         AvailabilityService $availability,
         ProfessionalSearchService $search,
         AgendaService $agenda,
+        PatientService $patients,
     ): JsonResponse {
         return response()->json(
-            $this->payload($request, $professional, $availability, $search, $agenda, true),
+            $this->payload($request, $professional, $availability, $search, $agenda, $patients, true),
         );
     }
 
@@ -48,6 +51,7 @@ class ProfessionalSlotsController extends Controller
         AvailabilityService $availability,
         ProfessionalSearchService $search,
         AgendaService $agenda,
+        PatientService $patients,
         bool $staff,
     ): array {
         $professional = $search->profile($professional);
@@ -82,6 +86,9 @@ class ProfessionalSlotsController extends Controller
             'slots' => $daySlots,
             'previewDays' => $daysWithSlots,
             'specialtyId' => $specialty?->id,
+            /* d40: confirm step offers «Obra social» only with the viewer's own obra, disabled if not accepted. */
+            'myHealthInsurance' => $patients->coverageOf($request->user()->patient?->loadMissing('healthInsurances')),
+            'acceptedHealthInsuranceIds' => $professional->healthInsurances()->pluck('health_insurances.id'),
             ...($staff && $selectedDate ? $agenda->staffDayTimeline($professional, $selectedDate) : []),
         ];
     }

@@ -13,6 +13,7 @@
     --color-ink: var(--color-ink);
     --color-ink-2: var(--color-ink-2);
     --color-rule: var(--color-rule);
+    --color-rule-strong: var(--color-rule-strong);
     --color-accent: var(--color-accent);
     --color-accent-ink: var(--color-accent-ink);
     --color-accent-soft: var(--color-accent-soft);
@@ -35,8 +36,23 @@
     --color-danger-soft: oklch(96% 0.03 25);
     --color-ok-faint: oklch(98.5% 0.015 150);
     --color-danger-faint: oklch(98.5% 0.012 25);
+    /* Estado de turnos / cirugías (D7, d52): un solo set de tokens para badges y avisos. */
+    --color-status-scheduled: oklch(88% 0.06 250);
+    --color-status-scheduled-ink: oklch(32% 0.08 250);
+    --color-status-past: oklch(92% 0.01 250);
+    --color-status-past-ink: oklch(40% 0.02 250);
+    --color-status-attended: oklch(90% 0.08 150);
+    --color-status-attended-ink: oklch(36% 0.1 150);
+    --color-status-absent: oklch(90% 0.06 25);
+    --color-status-absent-ink: oklch(42% 0.14 25);
+    --color-status-pending: oklch(88% 0.12 55);
+    --color-status-pending-ink: oklch(35% 0.1 45);
+    --color-status-requested: oklch(90% 0.06 200);
+    --color-status-requested-ink: oklch(32% 0.08 210);
+    --color-scrim: oklch(22% 0.02 255 / 0.42);
+    --color-hover-ink: oklch(22% 0.02 255 / 0.06);
     --color-day: oklch(90% 0.008 260);
-    --color-day-ink: oklch(55% 0.02 260);
+    --color-day-ink: oklch(40% 0.02 260);
     --color-day-has: oklch(88% 0.06 250);
     --color-day-has-ink: oklch(32% 0.08 250);
     --color-day-full: oklch(88% 0.12 55);
@@ -190,43 +206,5 @@
         display: none;
         width: 0;
         height: 0;
-    }
-}
-
-@media (max-width: 1199px) {
-    [data-app-sidebar] {
-        transform: translateY(-100%);
-        visibility: hidden;
-        pointer-events: none;
-        transition:
-            transform 320ms var(--ease-out),
-            visibility 0s linear 320ms;
-    }
-
-    [data-app-sidebar][data-open] {
-        transform: translateY(0);
-        visibility: visible;
-        pointer-events: auto;
-        transition:
-            transform 320ms var(--ease-out),
-            visibility 0s linear 0s;
-    }
-}
-
-@media (max-width: 1199px) and (prefers-reduced-motion: reduce) {
-    [data-app-sidebar] {
-        transform: none;
-        opacity: 0;
-        transition:
-            opacity 150ms var(--ease-out),
-            visibility 0s linear 150ms;
-    }
-
-    [data-app-sidebar][data-open] {
-        transform: none;
-        opacity: 1;
-        transition:
-            opacity 150ms var(--ease-out),
-            visibility 0s linear 0s;
     }
 }

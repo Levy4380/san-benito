@@ -56,7 +56,7 @@ export default function PatientHome({ upcoming }: Props) {
                                     <HomeUpcomingItem
                                         key={appointment.id}
                                         onClick={() => setOpenId(appointment.id)}
-                                        aria-label="Ver detalle del turno"
+                                        aria-haspopup="dialog"
                                     >
                                         <BookingCardFields appointment={appointment} />
                                     </HomeUpcomingItem>

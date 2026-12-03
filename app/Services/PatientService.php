@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Permission;
 use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -100,15 +101,53 @@ class PatientService
     }
 
     /**
-     * @return SupportCollection<int, array{id: int, name: string, dni: string}>
+     * Picker search for booking (D10 by capability): staff see every patient, a professional only
+     * the ones linked to them (D21). Empty term lists the first `$limit` alphabetically.
+     *
+     * @return SupportCollection<int, array{id: int, name: string, dni: string, health_insurance: array{id: int, name: string}|null}>
      */
-    public function options(): SupportCollection
+    public function search(User $viewer, string $term, int $limit = 20): SupportCollection
     {
-        return Patient::query()
-            ->orderBy('name')
-            ->get(['id', 'name', 'dni'])
+        if (Permission::AppointmentsAssign->allows($viewer)) {
+            $query = Patient::query();
+        } elseif ($viewer->professional) {
+            $query = $viewer->professional->patients()->getQuery();
+        } else {
+            return collect();
+        }
+
+        $term = trim($term);
+
+        if ($term !== '') {
+            $query->where(function ($patients) use ($term) {
+                $patients->where('patients.dni', 'like', '%'.$term.'%')
+                    ->orWhere('patients.name', 'like', '%'.$term.'%');
+            });
+        }
+
+        return $query->orderBy('patients.name')
+            ->limit($limit)
+            ->with('healthInsurances:id,name')
+            ->get(['patients.id', 'patients.name', 'patients.dni'])
             ->toBase()
-            ->map(fn (Patient $patient) => ['id' => $patient->id, 'name' => $patient->name, 'dni' => $patient->dni]);
+            ->map(fn (Patient $patient) => [
+                'id' => $patient->id,
+                'name' => $patient->name,
+                'dni' => $patient->dni,
+                'health_insurance' => $this->coverageOf($patient),
+            ]);
+    }
+
+    /**
+     * The patient's obra social as `{id, name}` for booking (d40), or null (Particular).
+     *
+     * @return array{id: int, name: string}|null
+     */
+    public function coverageOf(?Patient $patient): ?array
+    {
+        $insurance = $patient?->healthInsurances->first();
+
+        return $insurance === null ? null : ['id' => $insurance->id, 'name' => $insurance->name];
     }
 
     /**

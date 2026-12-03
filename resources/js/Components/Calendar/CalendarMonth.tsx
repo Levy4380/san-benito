@@ -8,7 +8,15 @@ import { addMonths, isWeekendKey, lastDateOfMonth, monthGrid, monthTitle, wallDa
 import { phoneSurfaceRadiusClass } from '@/lib/mobile-chrome';
 import { cn } from '@/lib/utils';
 
-const WEEKDAYS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+const WEEKDAYS = [
+    ['D', 'Domingo'],
+    ['L', 'Lunes'],
+    ['M', 'Martes'],
+    ['X', 'Miércoles'],
+    ['J', 'Jueves'],
+    ['V', 'Viernes'],
+    ['S', 'Sábado'],
+] as const;
 
 type Tone = 'empty' | 'has' | 'full';
 
@@ -59,6 +67,7 @@ export default function CalendarMonth({
         ...(marks.some((mark) => mark === 'shifted') ? [{ tone: 'shifted' as const, label: 'Horario distinto' }] : []),
     ];
     const todayKey = today ? wallDate(today) : null;
+    const toneLabel = new Map((legend ?? []).map((item) => [item.tone, item.label]));
     const prevDisabled = Boolean(minDate && lastDateOfMonth(addMonths(month, -1)) < minDate);
     const painting = useRef<boolean | null>(null);
     const selectedRef = useRef(selectedDates);
@@ -130,7 +139,7 @@ export default function CalendarMonth({
                 >
                     <ChevronLeft className="size-[1.35rem] shrink-0" aria-hidden strokeWidth={2} />
                 </Btn>
-                <h2 className="min-w-0 flex-1 text-center leading-[1.2] capitalize text-[clamp(0.75rem,6.5cqh,var(--text-md))]">
+                <h2 className="min-w-0 flex-1 text-center leading-[1.2] first-letter:uppercase text-[clamp(0.75rem,6.5cqh,var(--text-md))]">
                     {monthTitle(month)}
                 </h2>
                 <Btn
@@ -152,12 +161,13 @@ export default function CalendarMonth({
                 onPointerCancel={paint ? endPaint : undefined}
                 onLostPointerCapture={paint ? endPaint : undefined}
             >
-                {WEEKDAYS.map((day) => (
+                {WEEKDAYS.map(([short, long]) => (
                     <div
-                        key={day}
-                        className="flex w-full min-h-0 items-center justify-center py-[0.15rem] font-sans text-[0.65rem] font-medium leading-none tracking-normal text-ink-2 uppercase"
+                        key={short}
+                        className="flex w-full min-h-0 items-center justify-center py-[0.15rem] font-sans text-xs font-medium leading-none tracking-normal text-ink-2 uppercase"
                     >
-                        {day}
+                        <span aria-hidden>{short}</span>
+                        <span className="sr-only">{long}</span>
                     </div>
                 ))}
                 {days.map((day, index) => {
@@ -184,8 +194,17 @@ export default function CalendarMonth({
                             past={isDimmed}
                             disabled={isMuted}
                             paint={paint}
-                            onClick={() => {
-                                if (paint || isMuted) {
+                            isToday={todayKey === day.key}
+                            description={toneLabel.get(tone)}
+                            onClick={(event) => {
+                                if (isMuted) {
+                                    return;
+                                }
+                                if (paint) {
+                                    /* Keyboard (detail 0) has no pointer stroke: Enter / Space toggle the day. */
+                                    if (event.detail === 0) {
+                                        onPaint?.(day.key, !(selectedDates ?? []).includes(day.key));
+                                    }
                                     return;
                                 }
                                 onSelect?.(day.key);
@@ -197,7 +216,7 @@ export default function CalendarMonth({
             {shownLegend.length > 0 ? (
                 <div
                     data-cal-legend=""
-                    className="mt-[0.35rem] flex shrink-0 flex-wrap items-center gap-x-[0.55rem] gap-y-[0.2rem] text-[0.65rem] leading-[1.2] text-ink-2 "
+                    className="mt-[0.35rem] flex shrink-0 flex-wrap items-center gap-x-[0.65rem] gap-y-[0.2rem] text-xs leading-[1.2] text-ink-2"
                 >
                     {shownLegend.map((item) => (
                         <span key={item.tone} className="inline-flex max-w-none shrink-0 items-center gap-1">

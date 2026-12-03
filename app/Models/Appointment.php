@@ -25,6 +25,7 @@ class Appointment extends Model
         'professional_id',
         'patient_id',
         'specialty_id',
+        'health_insurance_id',
         'starts_at',
         'ends_at',
         'attendance',
@@ -34,6 +35,13 @@ class Appointment extends Model
      * @var list<string>
      */
     protected $appends = ['status'];
+
+    /**
+     * Coverage travels with every appointment payload (d40): `health_insurance` = `{id, name}` or null (Particular).
+     *
+     * @var list<string>
+     */
+    protected $with = ['healthInsurance:id,name'];
 
     /**
      * @return array<string, string>
@@ -80,6 +88,14 @@ class Appointment extends Model
     public function specialty(): BelongsTo
     {
         return $this->belongsTo(Specialty::class);
+    }
+
+    /**
+     * @return BelongsTo<HealthInsurance, $this>
+     */
+    public function healthInsurance(): BelongsTo
+    {
+        return $this->belongsTo(HealthInsurance::class);
     }
 
     /**

@@ -25,7 +25,7 @@ class AppointmentService
         private readonly ProfessionalService $professionals,
     ) {}
 
-    public function book(User $actor, Professional $professional, string $startsAt, int $specialtyId): Appointment
+    public function book(User $actor, Professional $professional, string $startsAt, int $specialtyId, ?int $healthInsuranceId = null): Appointment
     {
         $patient = $this->patients->forUser($actor);
         $this->assertSpecialtyOfProfessional($professional, $specialtyId);
@@ -35,7 +35,7 @@ class AppointmentService
         $dayEnd = $requested->copy()->endOfDay();
 
         try {
-            return DB::transaction(function () use ($professional, $patient, $requested, $dayStart, $dayEnd, $specialtyId) {
+            return DB::transaction(function () use ($professional, $patient, $requested, $dayStart, $dayEnd, $specialtyId, $healthInsuranceId) {
                 AvailabilityWindow::query()
                     ->forProfessional($professional)
                     ->overlapping($dayStart, $dayEnd)
@@ -70,6 +70,7 @@ class AppointmentService
                             'professional_id' => $professional->id,
                             'patient_id' => $patient->id,
                             'specialty_id' => $specialtyId,
+                            'health_insurance_id' => $healthInsuranceId,
                             'starts_at' => $start,
                             'ends_at' => $end,
                         ]);
@@ -93,7 +94,7 @@ class AppointmentService
         }
     }
 
-    public function assign(User $actor, Professional $professional, int $patientId, string $startsAt, int $specialtyId): Appointment
+    public function assign(User $actor, Professional $professional, int $patientId, string $startsAt, int $specialtyId, ?int $healthInsuranceId = null): Appointment
     {
         $this->professionals->forUser($actor);
 
@@ -109,7 +110,7 @@ class AppointmentService
             ]);
         }
 
-        return $this->insertReservation($professional, $patient, $startsAt, $specialtyId);
+        return $this->insertReservation($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId);
     }
 
     /**
@@ -119,7 +120,7 @@ class AppointmentService
      *
      * @return array{appointment: Appointment, overbook: bool}
      */
-    public function assignAsStaff(Professional $professional, int $patientId, string $startsAt, int $specialtyId): array
+    public function assignAsStaff(Professional $professional, int $patientId, string $startsAt, int $specialtyId, ?int $healthInsuranceId = null): array
     {
         $patient = Patient::query()->findOrFail($patientId);
         $this->assertSpecialtyOfProfessional($professional, $specialtyId);
@@ -128,7 +129,7 @@ class AppointmentService
 
         if ($this->availability->isBookableSlot($professional, $start)) {
             return [
-                'appointment' => $this->insertReservation($professional, $patient, $startsAt, $specialtyId),
+                'appointment' => $this->insertReservation($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId),
                 'overbook' => false,
             ];
         }
@@ -148,10 +149,10 @@ class AppointmentService
         }
 
         try {
-            $appointment = DB::transaction(function () use ($professional, $patient, $startsAt, $specialtyId) {
+            $appointment = DB::transaction(function () use ($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId) {
                 $this->windows->createShortWindow($professional, $startsAt);
 
-                return $this->insertReservation($professional, $patient, $startsAt, $specialtyId);
+                return $this->insertReservation($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId);
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages([
@@ -332,7 +333,7 @@ class AppointmentService
             ->get();
     }
 
-    private function insertReservation(Professional $professional, Patient $patient, string $startsAt, int $specialtyId): Appointment
+    private function insertReservation(Professional $professional, Patient $patient, string $startsAt, int $specialtyId, ?int $healthInsuranceId = null): Appointment
     {
         $this->assertSpecialtyOfProfessional($professional, $specialtyId);
 
@@ -346,7 +347,7 @@ class AppointmentService
         }
 
         try {
-            return DB::transaction(function () use ($professional, $patient, $start, $end, $specialtyId) {
+            return DB::transaction(function () use ($professional, $patient, $start, $end, $specialtyId, $healthInsuranceId) {
                 if (! $this->availability->isBookableSlot($professional, $start)) {
                     throw ValidationException::withMessages([
                         'starts_at' => 'El turno ya no está disponible',
@@ -357,6 +358,7 @@ class AppointmentService
                     'professional_id' => $professional->id,
                     'patient_id' => $patient->id,
                     'specialty_id' => $specialtyId,
+                    'health_insurance_id' => $healthInsuranceId,
                     'starts_at' => $start,
                     'ends_at' => $end,
                 ]);

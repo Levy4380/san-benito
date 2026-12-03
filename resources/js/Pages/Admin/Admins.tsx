@@ -1,3 +1,4 @@
+import CreateAdminModal from '@/Components/Admin/CreateAdminModal';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
@@ -7,8 +8,9 @@ import TextInput from '@/Components/Form/TextInput';
 import Catalog from '@/Components/Surfaces/Catalog';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import type { RoleName } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
+import { useState } from 'react';
 
 type StaffRole = { name: string } | string;
 
@@ -22,6 +24,8 @@ type StaffUser = {
 type Props = {
     users: StaffUser[];
     filters: { q: string };
+    /** `GET /admin/administradores/crear`: open the create modal on load. */
+    creating?: boolean;
 };
 
 function roleNames(roles: StaffRole[] | undefined): RoleName[] {
@@ -42,7 +46,14 @@ function staffRoleLabel(roles: StaffRole[] | undefined): string {
     return 'Staff';
 }
 
-export default function AdminAdmins({ users, filters }: Props) {
+export default function AdminAdmins({ users, filters, creating: openOnLoad = false }: Props) {
+    const [creating, setCreating] = useState(openOnLoad);
+    const closeCreate = () => {
+        setCreating(false);
+        if (openOnLoad) {
+            router.get('/admin/administradores', {}, { replace: true, preserveState: true, preserveScroll: true });
+        }
+    };
     const hasFilters = filters.q.trim() !== '';
 
     const apply = (data: FilterValues) => {
@@ -58,11 +69,9 @@ export default function AdminAdmins({ users, filters }: Props) {
                         title="Administradores"
                         description="Alta de admins. Solo super admin."
                         actions={
-                            <Btn asChild>
-                                <Link href="/admin/administradores/crear">
-                                    <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                    Crear administrador
-                                </Link>
+                            <Btn type="button" aria-haspopup="dialog" onClick={() => setCreating(true)}>
+                                <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                Crear administrador
                             </Btn>
                         }
                     />
@@ -85,6 +94,7 @@ export default function AdminAdmins({ users, filters }: Props) {
                     />
                 </StageCard>
             </PageScreen>
+            {creating ? <CreateAdminModal onDismiss={closeCreate} /> : null}
         </>
     );
 }

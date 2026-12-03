@@ -9,10 +9,10 @@ import { useState } from 'react';
 
 /** Shared with the surgery badge for Pasada / Atendida / Ausente (d52). */
 export const APPOINTMENT_BADGE_STYLE: Record<AppointmentStatusName, StatusTone> = {
-    scheduled: { background: 'oklch(88% 0.06 250)', color: 'oklch(32% 0.08 250)' },
-    past: { background: 'oklch(92% 0.01 250)', color: 'oklch(40% 0.02 250)' },
-    attended: { background: 'oklch(90% 0.08 150)', color: 'oklch(36% 0.1 150)' },
-    absent: { background: 'oklch(90% 0.06 25)', color: 'oklch(42% 0.14 25)' },
+    scheduled: { background: 'var(--color-status-scheduled)', color: 'var(--color-status-scheduled-ink)' },
+    past: { background: 'var(--color-status-past)', color: 'var(--color-status-past-ink)' },
+    attended: { background: 'var(--color-status-attended)', color: 'var(--color-status-attended-ink)' },
+    absent: { background: 'var(--color-status-absent)', color: 'var(--color-status-absent-ink)' },
 };
 
 export function AppointmentStatusBadge({ status, className }: { status: AppointmentStatusName; className?: string }) {
@@ -37,16 +37,21 @@ export function useCanMarkAttendance(): boolean {
  * Local attendance state for a dialog: starts from the server value and follows the PATCH
  * (pages fed by JSON — agenda modals — don't reload their data after `back()`).
  */
-export function useAppointmentAttendance(appointment: AppointmentRecord, onChanged?: () => void) {
+/**
+ * PATCH `{url}` with `{ attendance }` (appointments d50, surgeries d52): pending flag, double-submit guard,
+ * and the last saved value kept locally so the dialog updates without a page reload.
+ */
+export function useAttendance(url: string, initial: AppointmentAttendance | null, onChanged?: () => void) {
     const [local, setLocal] = useState<{ attendance: AppointmentAttendance | null } | null>(null);
     const [saving, setSaving] = useState(false);
-
-    const attendance = local ? local.attendance : appointment.attendance;
-    const status = local ? appointmentStatus(appointment.starts_at, local.attendance) : appointment.status;
+    const attendance = local ? local.attendance : initial;
 
     const mark = (next: AppointmentAttendance | null) => {
+        if (saving) {
+            return;
+        }
         router.patch(
-            `/appointments/${appointment.id}/attendance`,
+            url,
             { attendance: next },
             {
                 preserveScroll: true,
@@ -60,6 +65,13 @@ export function useAppointmentAttendance(appointment: AppointmentRecord, onChang
             },
         );
     };
+
+    return { attendance, saving, mark };
+}
+
+export function useAppointmentAttendance(appointment: AppointmentRecord, onChanged?: () => void) {
+    const { attendance, saving, mark } = useAttendance(`/appointments/${appointment.id}/attendance`, appointment.attendance, onChanged);
+    const status = attendance === appointment.attendance ? appointment.status : appointmentStatus(appointment.starts_at, attendance);
 
     return { attendance, status, saving, mark };
 }

@@ -2,7 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { Slot } from '@radix-ui/react-slot';
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 import { focusVisibleClass } from '@/lib/clinico-control';
-import { wallDate, wallTime } from '@/lib/datetime';
+import { shortDateLabel, wallTime } from '@/lib/datetime';
 import { phoneListGapClass, phoneSurfaceRadiusClass } from '@/lib/mobile-chrome';
 import { canSeeAppointmentProfessional, canSeeAppointmentPatient } from '@/lib/roles';
 import { cn } from '@/lib/utils';
@@ -68,11 +68,11 @@ export function BookingList({ children, className }: { children: ReactNode; clas
 }
 
 export function BookingCardRow({ children, className }: { children: ReactNode; className?: string }) {
-    return <div className={cn('flex min-w-0 items-start justify-between gap-[0.4rem] max-md:gap-[0.55rem]', className)}>{children}</div>;
+    return <span className={cn('flex min-w-0 items-start justify-between gap-[0.55rem] md:gap-[0.4rem]', className)}>{children}</span>;
 }
 
 export function BookingCardActions({ children, className }: { children: ReactNode; className?: string }) {
-    return <div className={cn('flex shrink-0 flex-col items-stretch gap-[0.2rem] max-md:gap-[0.35rem]', className)}>{children}</div>;
+    return <span className={cn('flex shrink-0 flex-col items-stretch gap-[0.35rem] md:gap-[0.2rem]', className)}>{children}</span>;
 }
 
 export function BookingCardFields({ appointment, className }: { appointment: AppointmentRecord; className?: string }) {
@@ -81,21 +81,22 @@ export function BookingCardFields({ appointment, className }: { appointment: App
     const showPatient = canSeeAppointmentPatient(roles);
 
     return (
-        <dl className={cn('m-0 grid min-w-0 gap-[0.1rem] text-sm', className)}>
-            <BookingCardField label="Fecha" value={wallDate(appointment.starts_at)} mono />
+        /* Spans, not <dl>: these cards are often <button>s, which only allow phrasing content. */
+        <span className={cn('m-0 grid min-w-0 gap-[0.1rem] text-left text-sm', className)}>
+            <BookingCardField label="Fecha" value={shortDateLabel(appointment.starts_at)} />
             <BookingCardField label="Hora" value={`${wallTime(appointment.starts_at)} — ${wallTime(appointment.ends_at)}`} mono />
             {showProfessional ? <BookingCardField label="Profesional" value={appointment.professional?.user.name} /> : null}
             <BookingCardField label="Especialidad" value={appointment.specialty?.name} />
             {showPatient ? <BookingCardField label="Paciente" value={appointment.patient?.name} /> : null}
-        </dl>
+        </span>
     );
 }
 
 function BookingCardField({ label, value, mono = false }: { label: string; value?: string; mono?: boolean }) {
     return (
-        <div className="min-w-0 truncate">
-            <dt className="inline text-ink-2">{label}: </dt>
-            <dd className={cn('inline m-0 text-ink', mono && 'font-mono')}>{value ?? ''}</dd>
-        </div>
+        <span className="block min-w-0 truncate">
+            <span className="text-ink-2">{label}: </span>
+            <span className={cn('text-ink', mono && 'font-mono')}>{value ?? ''}</span>
+        </span>
     );
 }

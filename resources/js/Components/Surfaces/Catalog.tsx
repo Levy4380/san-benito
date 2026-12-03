@@ -1,3 +1,4 @@
+import type { ChipValue } from '@/Components/Common/Chip';
 import ViewSwitch, { type ViewSwitchOption } from '@/Components/Common/ViewSwitch';
 import CatalogCard, { CatalogGrid, type CatalogAction, type CatalogLayout } from '@/Components/Surfaces/CatalogCard';
 import Empty from '@/Components/Surfaces/Empty';
@@ -14,7 +15,9 @@ const viewOptions: readonly ViewSwitchOption<CatalogLayout>[] = [
 export type CatalogItem = {
     key: string | number;
     title: string;
-    lines: string[];
+    chip?: ChipValue;
+    meta?: string;
+    metaMono?: boolean;
     actions?: CatalogAction[];
 };
 
@@ -65,7 +68,9 @@ export default function Catalog({
                                 key={item.key}
                                 as="div"
                                 title={item.title}
-                                lines={item.lines}
+                                chip={item.chip}
+                                meta={item.meta}
+                                metaMono={item.metaMono}
                                 actions={item.actions}
                             />
                         ))}

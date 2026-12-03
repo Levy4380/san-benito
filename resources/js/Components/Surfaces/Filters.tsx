@@ -1,7 +1,7 @@
 import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import { cn } from '@/lib/utils';
-import { Check, ListFilter, Search } from 'lucide-react';
+import { Check, ListFilter, X } from 'lucide-react';
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 export type FilterValues = Record<string, string>;
@@ -14,7 +14,7 @@ type Props = {
     listExtras?: ReactNode;
     children?: ReactNode;
     className?: string;
-    /** Criterio fijo del buscador: sin Buscar; Limpiar (danger) después de Filtros. */
+    /** Criterio fijo del buscador: sin lupa; Limpiar (danger) después de Filtros. */
     locked?: boolean;
     onClear?: () => void;
 };
@@ -39,6 +39,7 @@ export default function Filters({
     const listFormRef = useRef<HTMLFormElement>(null);
     const appliedKey = useMemo(() => JSON.stringify(applied), [applied]);
     const hasAdvanced = advanced != null;
+    const filtered = Object.values(applied).some((value) => value !== '' && value !== 'all');
 
     const applyFromForm = (form: HTMLFormElement) => {
         onApply(entriesFromForm(form));
@@ -65,18 +66,10 @@ export default function Filters({
         <>
             <div data-band="" className={cn('flex flex-col gap-[var(--space-sm)] md:flex-row md:items-end', className)}>
                 {listExtras}
+                {/* Compact toolbar (d54): the primary field carries its own submit (magnifier), Enter searches. */}
                 <form
                     ref={listFormRef}
-                    className={cn(
-                        'mb-0 grid w-full min-w-0 shrink-0 items-end gap-[var(--space-sm)] max-md:gap-[var(--space-xs)] md:flex-1',
-                        locked && hasAdvanced
-                            ? 'sm:grid-cols-[1fr_auto_auto]'
-                            : locked
-                              ? 'sm:grid-cols-[1fr_auto]'
-                              : hasAdvanced
-                                ? 'sm:grid-cols-[1fr_auto_auto]'
-                                : 'sm:grid-cols-[1fr_auto]',
-                    )}
+                    className="mb-0 flex w-full min-w-0 items-end gap-[var(--space-xs)] md:flex-1"
                     onSubmit={(event: FormEvent<HTMLFormElement>) => {
                         event.preventDefault();
                         if (locked) {
@@ -85,25 +78,32 @@ export default function Filters({
                         applyFromForm(event.currentTarget);
                     }}
                 >
-                    {primary}
+                    <div className="flex min-w-0 flex-1 [&>*]:min-w-0 [&>*]:flex-1">{primary}</div>
                     {Object.entries(applied).map(([name, value]) => (
                         <input key={name} type="hidden" name={name} value={value} />
                     ))}
-                    {locked ? null : (
-                        <Btn type="submit" className="self-end">
-                            <Search className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                            Buscar
-                        </Btn>
-                    )}
                     {hasAdvanced ? (
-                        <Btn type="button" variant="outline" className="self-end" onClick={openPanel}>
-                            <ListFilter className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                            Filtros
+                        <Btn
+                            type="button"
+                            variant="outline"
+                            className="relative size-[var(--control-h)] shrink-0 px-0"
+                            aria-label={filtered ? 'Filtros (hay filtros aplicados)' : 'Filtros'}
+                            title="Filtros"
+                            onClick={openPanel}
+                        >
+                            <ListFilter className="size-[1.15rem] shrink-0" aria-hidden strokeWidth={2} />
+                            {filtered ? (
+                                <span
+                                    className="absolute top-[0.35rem] right-[0.35rem] size-[0.5rem] rounded-full bg-accent ring-2 ring-paper"
+                                    aria-hidden
+                                />
+                            ) : null}
                         </Btn>
                     ) : null}
                     {locked && onClear ? (
-                        <Btn type="button" variant="danger" className="self-end" onClick={onClear}>
-                            Limpiar búsqueda
+                        <Btn type="button" variant="danger" className="shrink-0 max-md:size-[var(--control-h)] max-md:px-0" aria-label="Limpiar búsqueda" title="Limpiar búsqueda" onClick={onClear}>
+                            <X className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                            <span className="max-md:sr-only">Limpiar búsqueda</span>
                         </Btn>
                     ) : null}
                 </form>

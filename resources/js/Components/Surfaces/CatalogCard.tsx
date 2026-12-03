@@ -1,10 +1,11 @@
+import Chip, { type ChipValue } from '@/Components/Common/Chip';
 import { Btn } from '@/Components/Form/Btn';
 import { focusVisibleClass } from '@/lib/clinico-control';
 import { phoneInteractivePadClass } from '@/lib/mobile-chrome';
 import { cn } from '@/lib/utils';
 import { Slot } from '@radix-ui/react-slot';
 import { Link } from '@inertiajs/react';
-import { CalendarClock, CalendarDays, Info, Link2, UserPlus } from 'lucide-react';
+import { CalendarClock, CalendarDays, IdCard, Link2, UserPlus } from 'lucide-react';
 import { useLayoutEffect, useRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 
 const catalogCardBase = cn(
@@ -31,7 +32,12 @@ type Common = {
     selected?: boolean;
     asChild?: boolean;
     title?: string;
-    lines?: string[];
+    /** Category pill at the top right (specialty, health insurance, role; d54). */
+    chip?: ChipValue;
+    /** One identifier under the name (DNI, license, email), left of the actions. */
+    meta?: string;
+    /** Monospace `meta` (DNI, license number). */
+    metaMono?: boolean;
     actions?: CatalogAction[];
 };
 
@@ -47,28 +53,40 @@ type DivProps = Common &
 
 type Props = ButtonProps | DivProps;
 
+/* Phones: «Abrir ficha» is a square icon button so the actions fit beside the DNI (d54). */
+const infoPhoneClass = 'max-md:w-[var(--control-h-sm)] max-md:px-0';
+
 function CatalogActionButtons({ actions, className }: { actions: CatalogAction[]; className?: string }) {
     return (
         <CatalogCardActions className={className}>
             {actions.map((action) => {
                 if (action.kind === 'info') {
-                    const aria = action.name ? `Más información de ${action.name}` : 'Más información';
-                    const icon = <Info className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />;
+                    const aria = action.name ? `Abrir ficha de ${action.name}` : 'Abrir ficha';
+                    const icon = <IdCard className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />;
 
                     if ('onClick' in action) {
                         return (
-                            <Btn key="info" type="button" size="sm" variant="outline" aria-label={aria} title={aria} onClick={action.onClick}>
+                            <Btn
+                                key="info"
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className={infoPhoneClass}
+                                aria-label={aria}
+                                title={aria}
+                                onClick={action.onClick}
+                            >
                                 {icon}
-                                Más información
+                                <span className="max-md:sr-only">Abrir ficha</span>
                             </Btn>
                         );
                     }
 
                     return (
-                        <Btn key={`info-${action.href}`} size="sm" variant="outline" asChild>
+                        <Btn key={`info-${action.href}`} size="sm" variant="outline" className={infoPhoneClass} asChild>
                             <Link href={action.href} aria-label={aria} title={aria}>
                                 {icon}
-                                Más información
+                                <span className="max-md:sr-only">Abrir ficha</span>
                             </Link>
                         </Btn>
                     );
@@ -110,9 +128,9 @@ function CatalogActionButtons({ actions, className }: { actions: CatalogAction[]
 
                 if (action.kind === 'assign') {
                     return (
-                        <Btn key="assign" type="button" size="sm" onClick={action.onClick}>
+                        <Btn key="assign" type="button" size="sm" aria-label="Asignar turno" onClick={action.onClick}>
                             <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                            Asignar turno
+                            Asignar<span className="max-md:hidden">&nbsp;turno</span>
                         </Btn>
                     );
                 }
@@ -128,10 +146,6 @@ function CatalogActionButtons({ actions, className }: { actions: CatalogAction[]
     );
 }
 
-function CatalogLines({ lines }: { lines: string[] }) {
-    return lines.map((line, index) => <span key={`${index}-${line}`}>{line}</span>);
-}
-
 export default function CatalogCard({
     as,
     asChild = false,
@@ -139,7 +153,9 @@ export default function CatalogCard({
     className,
     children,
     title,
-    lines,
+    chip,
+    meta,
+    metaMono = false,
     actions,
     ...props
 }: Props) {
@@ -147,15 +163,20 @@ export default function CatalogCard({
     const resolvedAs = as ?? (structured ? 'div' : 'button');
     const interactive = asChild || resolvedAs === 'button' || typeof (props as { onClick?: unknown }).onClick === 'function';
     const classes = cn(catalogCardBase, interactive && catalogCardInteractive, selected && 'border-accent bg-accent-soft', className);
-    const meta = lines ?? [];
-    const actionButtons = actions && actions.length > 0 ? <CatalogActionButtons actions={actions} className="mt-auto" /> : null;
+    const hasActions = actions !== undefined && actions.length > 0;
+    /* Two rows (d54): name + chip, then the identifier + the actions (they wrap under it when narrow). */
     const body = structured ? (
-        <div className="flex h-full w-full min-w-0 flex-1 flex-col gap-[0.65rem]">
-            <div className="flex min-w-0 flex-col gap-[0.65rem]">
-                <strong className="min-w-0">{title}</strong>
-                {meta.length > 0 ? <CatalogLines lines={meta} /> : null}
+        <div className="flex h-full w-full min-w-0 flex-1 flex-col justify-between gap-[0.5rem]">
+            <div className="flex min-w-0 items-start justify-between gap-[0.5rem]">
+                <strong className="min-w-0 truncate">{title}</strong>
+                {chip ? <Chip {...chip} /> : null}
             </div>
-            {actionButtons}
+            {meta || hasActions ? (
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-[0.75rem] gap-y-[0.5rem]">
+                    {meta ? <span className={cn('min-w-0 truncate', metaMono && 'font-mono')}>{meta}</span> : <span aria-hidden />}
+                    {hasActions ? <CatalogActionButtons actions={actions} className="mt-0 ml-auto" /> : null}
+                </div>
+            ) : null}
         </div>
     ) : (
         children
@@ -198,6 +219,15 @@ export function CatalogCardActions({ children, className }: { children: ReactNod
             const items = [...root.children] as HTMLElement[];
 
             if (items.length === 0) {
+                return;
+            }
+
+            /* Equal widths only from md up; on phones each action keeps its own (icon-only «Abrir ficha», d54). */
+            if (!window.matchMedia('(min-width: 768px)').matches) {
+                for (const item of items) {
+                    item.style.width = '';
+                }
+
                 return;
             }
 

@@ -1,16 +1,16 @@
 import { Head, router } from '@inertiajs/react';
-import { Calendar, List, NotebookPen, Search } from 'lucide-react';
+import { Calendar, List, NotebookPen } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
 import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
+import Chip from '@/Components/Common/Chip';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import ViewSwitch, { type ViewSwitchOption } from '@/Components/Common/ViewSwitch';
 import { Btn } from '@/Components/Form/Btn';
 import CalendarMonth from '@/Components/Calendar/CalendarMonth';
-import Field from '@/Components/Form/Field';
-import TextInput from '@/Components/Form/TextInput';
+import SearchInput from '@/Components/Form/SearchInput';
 import CatalogCard from '@/Components/Surfaces/CatalogCard';
 import Empty from '@/Components/Surfaces/Empty';
 import ListRow from '@/Components/Surfaces/ListRow';
@@ -19,7 +19,7 @@ import Results, { ResultList } from '@/Components/Surfaces/Results';
 import SlotRow from '@/Components/Surfaces/SlotRow';
 import StepPills from '@/Components/Common/StepPills';
 import { shortDateLabel, wallTime } from '@/lib/datetime';
-import { specialtyNames } from '@/lib/specialties';
+import { specialtyChip, specialtyNames } from '@/lib/specialties';
 import { cn } from '@/lib/utils';
 import type { ProfessionalRecord, Slot, Specialty } from '@/types';
 
@@ -159,19 +159,18 @@ export default function Book({
                                             <CatalogCard
                                                 key={item.id}
                                                 className={cn(
-                                                    'flex-row items-center justify-between gap-[var(--space-sm)]',
+                                                    'gap-[0.5rem]',
                                                     item.id === nearest_professional_id && 'border-accent bg-accent/[0.06]',
                                                 )}
                                                 onClick={() => go({ specialty_id: filters.specialty_id ?? '', professional_id: item.id })}
                                             >
-                                                <div className="flex min-w-0 flex-1 flex-col gap-[0.65rem]">
-                                                    <strong>{item.user.name}</strong>
-                                                    <span>{specialtyNames(item.specialties)}</span>
-                                                </div>
+                                                {/* Person card (d54): name + specialty chip; the nearest slot below. */}
+                                                <span className="flex min-w-0 items-start justify-between gap-[0.5rem]">
+                                                    <strong className="min-w-0 truncate">{item.user.name}</strong>
+                                                    <SpecialtyChip specialties={item.specialties} />
+                                                </span>
                                                 {item.id === nearest_professional_id ? (
-                                                    <span className="shrink-0 self-center text-right !font-medium !text-accent">
-                                                        Turno más cercano
-                                                    </span>
+                                                    <span className="!font-medium !text-accent">Turno más cercano</span>
                                                 ) : null}
                                             </CatalogCard>
                                         )}
@@ -268,18 +267,23 @@ function CoverageCard({ label, disabled = false, onClick }: { label: string; dis
     );
 }
 
+function SpecialtyChip({ specialties }: { specialties: Specialty[] | undefined }) {
+    const chip = specialtyChip(specialties);
+
+    return chip ? <Chip {...chip} /> : null;
+}
+
 function NameSearch({ id, value, onChange }: { id: string; value: string; onChange: (value: string) => void }) {
     return (
-        <Field label="Buscar" htmlFor={id} flush className="mb-3 shrink-0">
-            <div className="relative">
-                <Search
-                    className="pointer-events-none absolute top-1/2 left-3 size-[1.05rem] -translate-y-1/2 text-ink-2"
-                    aria-hidden
-                    strokeWidth={2}
-                />
-                <TextInput id={id} value={value} placeholder="Buscar" className="pl-9" onChange={(event) => onChange(event.target.value)} />
-            </div>
-        </Field>
+        <SearchInput
+            id={id}
+            live
+            label="Buscar"
+            value={value}
+            placeholder="Buscar por nombre"
+            wrapperClassName="mb-3 flex-none shrink-0"
+            onChange={(event) => onChange(event.target.value)}
+        />
     );
 }
 

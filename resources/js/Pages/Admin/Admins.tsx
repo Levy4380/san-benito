@@ -3,8 +3,7 @@ import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
-import Field from '@/Components/Form/Field';
-import TextInput from '@/Components/Form/TextInput';
+import SearchInput from '@/Components/Form/SearchInput';
 import Catalog from '@/Components/Surfaces/Catalog';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import type { RoleName } from '@/types';
@@ -84,12 +83,11 @@ export default function AdminAdmins({ users, filters, creating: openOnLoad = fal
                         items={users.map((user) => ({
                             key: user.id,
                             title: user.name,
-                            lines: [user.email, staffRoleLabel(user.roles)],
+                            chip: { label: staffRoleLabel(user.roles) },
+                            meta: user.email,
                         }))}
                         primary={
-                            <Field label="Buscar" htmlFor="q" flush className="min-w-0">
-                                <TextInput id="q" name="q" defaultValue={filters.q} placeholder="Nombre o correo" />
-                            </Field>
+                            <SearchInput id="q" name="q" label="Buscar administrador" defaultValue={filters.q} placeholder="Nombre o correo" />
                         }
                     />
                 </StageCard>

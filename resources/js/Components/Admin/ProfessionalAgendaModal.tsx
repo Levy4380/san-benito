@@ -1,4 +1,5 @@
 import AgendaDialog from '@/Components/Admin/AgendaDialog';
+import { useMonthTones } from '@/Components/Admin/useMonthTones';
 import DayWindowsEditor from '@/Components/Agenda/DayWindowsEditor';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
@@ -40,8 +41,8 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
     const { auth } = usePage<SharedData>().props;
     const clinic = useClinic();
     const [date, setDate] = useState<string | null>(null);
-    const [month, setMonth] = useState('');
     const [data, setData] = useState<AgendaPayload | null>(null);
+    const { month, tones, syncToDay, changeMonth } = useMonthTones(`/professionals/${professionalId}/agenda`, data?.bookingTones);
     const [failed, setFailed] = useState(false);
     const [confirming, setConfirming] = useState<{ startsAt: string; overbook: boolean } | null>(null);
     const [openAppointmentId, setOpenAppointmentId] = useState<number | null>(null);
@@ -57,7 +58,7 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
         getJson<AgendaPayload>(`/professionals/${professionalId}/agenda${query}`, controller.signal)
             .then((payload) => {
                 setData(payload);
-                setMonth(`${payload.selectedDate.slice(0, 7)}-01`);
+                syncToDay(payload.selectedDate);
             })
             .catch(() => {
                 if (!controller.signal.aborted) {
@@ -66,7 +67,7 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
             });
 
         return () => controller.abort();
-    }, [professionalId, date, version]);
+    }, [professionalId, date, version, syncToDay]);
 
     const permissions = auth.user?.permissions;
     const canProgram = hasPermission(permissions, Permission.AvailabilityProgram);
@@ -114,17 +115,14 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
                 failed={failed}
                 month={month}
                 selected={selectedDate}
-                tones={data?.bookingTones ?? {}}
+                tones={tones}
                 today={data?.timeline.now}
                 legend={[
                     { tone: 'empty', label: 'Sin reservas' },
                     { tone: 'has', label: 'Con reservas' },
                 ]}
                 onSelect={setDate}
-                onMonthChange={(next) => {
-                    setMonth(next);
-                    setDate(next);
-                }}
+                onMonthChange={changeMonth}
                 actions={
                     canProgram ? (
                         <>

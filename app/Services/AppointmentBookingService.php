@@ -111,10 +111,8 @@ class AppointmentBookingService
         }
 
         if (! $professional->healthInsurances()->whereKey($insurance->id)->exists()) {
-            $professional->loadMissing('user');
-
             throw ValidationException::withMessages([
-                'coverage' => sprintf('%s no atiende %s. Elegí Particular u otro profesional.', $professional->user->name, $insurance->name),
+                'coverage' => sprintf('%s no atiende %s. Elegí Particular u otro profesional.', $professional->display_name, $insurance->name),
             ]);
         }
 

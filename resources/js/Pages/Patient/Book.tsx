@@ -152,7 +152,7 @@ export default function Book({
                                     <NameSearch id="professional-search" value={professionalQuery} onChange={setProfessionalQuery} />
                                     <FilteredList
                                         items={professionals.filter((item) =>
-                                            matchesQuery(`${item.user.name} ${specialtyNames(item.specialties)}`, professionalQuery),
+                                            matchesQuery(`${item.display_name} ${specialtyNames(item.specialties)}`, professionalQuery),
                                         )}
                                         empty="Ningún profesional coincide."
                                         render={(item) => (
@@ -165,7 +165,7 @@ export default function Book({
                                                 onClick={() => go({ specialty_id: filters.specialty_id ?? '', professional_id: item.id })}
                                             >
                                                 <div className="flex min-w-0 flex-1 flex-col gap-[0.65rem]">
-                                                    <strong>{item.user.name}</strong>
+                                                    <strong>{item.display_name}</strong>
                                                     <span>{specialtyNames(item.specialties)}</span>
                                                 </div>
                                                 {item.id === nearest_professional_id ? (
@@ -336,7 +336,7 @@ function SlotList({
             ))}
             {confirming ? (
                 <BookingConfirmDialog
-                    professional={{ id: professional.id, name: professional.user.name, specialties: professional.specialties }}
+                    professional={{ id: professional.id, name: professional.display_name, specialties: professional.specialties }}
                     startsAt={confirming.starts_at}
                     endsAt={confirming.ends_at}
                     specialtyId={specialtyId}

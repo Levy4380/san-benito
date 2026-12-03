@@ -14,12 +14,20 @@ export default function ProfessionalProfileFields({ professional, specialtyActio
 
     return (
         <ProfileFields>
-            <Field label="Nombre" value={professional.user.name} />
+            <Field label="Nombre" value={professional.display_name} />
+            {professional.dni !== undefined ? <Field label="DNI" value={professional.dni || '—'} /> : null}
             <Field label="Especialidades" value={specialtyNames(professional.specialties)} action={specialtyAction} />
             {showCoverages ? (
                 <Field label="Obras sociales" value={coverageNames(professional.health_insurances)} action={healthInsuranceAction} />
             ) : null}
             <Field label="Matrícula" value={professional.license_number} />
+            {professional.dni !== undefined ? (
+                <>
+                    <Field label="Correo" value={professional.email || '—'} />
+                    <Field label="Teléfono" value={professional.phone || '—'} />
+                    <Field label="Cuenta" value={professional.has_account ? 'Puede ingresar al portal' : 'Sin cuenta'} />
+                </>
+            ) : null}
         </ProfileFields>
     );
 }

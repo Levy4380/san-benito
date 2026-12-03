@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Settings;
 
 use App\Models\Patient;
+use App\Models\Professional;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -28,6 +29,7 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
                 Rule::unique(Patient::class, 'email')->ignore($this->user()->patient?->id),
+                Rule::unique(Professional::class, 'email')->ignore($this->user()->professional?->id),
             ],
         ];
     }

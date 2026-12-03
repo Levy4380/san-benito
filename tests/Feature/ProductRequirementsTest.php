@@ -36,6 +36,7 @@ class ProductRequirementsTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '40111222',
             'birth_date' => '1995-04-10',
+            'address' => 'Av. Siempre Viva 742',
             'phone' => '1144445555',
         ]);
 
@@ -68,8 +69,8 @@ class ProductRequirementsTest extends TestCase
                 ->has('professionals', 2)
                 ->where('filters.specialty_id', 'all')
                 ->where('filters.q', '')
-                ->where('professionals.0.user.name', 'Ana Pérez')
-                ->where('professionals.1.user.name', 'Luis Gómez'));
+                ->where('professionals.0.name', 'Ana Pérez')
+                ->where('professionals.1.name', 'Luis Gómez'));
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales?specialty_id='.$specialty->id)
@@ -95,15 +96,15 @@ class ProductRequirementsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->has('professionals', 2)
-                ->where('professionals.0.user.name', 'Ana Pérez')
-                ->where('professionals.1.user.name', 'Ana Dual'));
+                ->where('professionals.0.name', 'Ana Pérez')
+                ->where('professionals.1.name', 'Ana Dual'));
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales?specialty_id='.$derm->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->has('professionals', 1)
-                ->where('professionals.0.user.name', 'Ana Dual'));
+                ->where('professionals.0.name', 'Ana Dual'));
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales?specialty_id='.$pedia->id)
@@ -647,7 +648,11 @@ class ProductRequirementsTest extends TestCase
             ->post('/professionals', [
                 'name' => 'Carla Ruiz',
                 'email' => 'carla@example.com',
+                'with_account' => true,
                 'password' => 'password',
+                'dni' => '3088888',
+                'gender' => 'female',
+                'degree' => 'doctor',
                 'license_number' => 'MN-88888',
                 'specialty_ids' => [$specialty->id],
             ])
@@ -675,7 +680,11 @@ class ProductRequirementsTest extends TestCase
             ->post('/professionals', [
                 'name' => 'Ana Dual',
                 'email' => 'ana.dual@example.com',
+                'with_account' => true,
                 'password' => 'password',
+                'dni' => '3088887',
+                'gender' => 'female',
+                'degree' => 'doctor',
                 'license_number' => 'MN-88887',
                 'specialty_ids' => [$cardio->id, $derm->id],
             ])
@@ -694,7 +703,11 @@ class ProductRequirementsTest extends TestCase
             ->post('/professionals', [
                 'name' => 'Sin Especialidad',
                 'email' => 'sin.esp@example.com',
+                'with_account' => true,
                 'password' => 'password',
+                'dni' => '3088886',
+                'gender' => 'female',
+                'degree' => 'doctor',
                 'license_number' => 'MN-88886',
                 'specialty_ids' => [],
             ])
@@ -705,7 +718,11 @@ class ProductRequirementsTest extends TestCase
             ->post('/professionals', [
                 'name' => 'Escalar Solo',
                 'email' => 'escalar@example.com',
+                'with_account' => true,
                 'password' => 'password',
+                'dni' => '3088885',
+                'gender' => 'female',
+                'degree' => 'doctor',
                 'license_number' => 'MN-88885',
                 'specialty_id' => $cardio->id,
             ])
@@ -898,7 +915,7 @@ class ProductRequirementsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->has('professionals', 1)
-                ->where('professionals.0.user.name', 'Ana Pérez')
+                ->where('professionals.0.name', 'Ana Pérez')
                 ->where('filters.professional_id', null)
                 ->where('nearest_professional_id', $professional->id));
 
@@ -974,9 +991,9 @@ class ProductRequirementsTest extends TestCase
                 ->has('professionals', 2)
                 ->where('nearest_professional_id', $sooner->id)
                 ->where('professionals.0.id', $sooner->id)
-                ->where('professionals.0.user.name', 'Luis Gómez')
+                ->where('professionals.0.name', 'Luis Gómez')
                 ->where('professionals', function ($professionals): bool {
-                    return collect($professionals)->pluck('user.name')->doesntContain('Sin Agenda');
+                    return collect($professionals)->pluck('name')->doesntContain('Sin Agenda');
                 }));
 
         $this->actingAs($patient->user)

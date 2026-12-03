@@ -137,7 +137,7 @@ class SurgeryController extends Controller
         }
 
         $professional = $professionals->forUser($request->user());
-        $surgery->load(['patient', 'professional.user', 'professional.specialties', 'healthInsurance']);
+        $surgery->load(['patient', 'professional.specialties', 'healthInsurance']);
 
         return Inertia::render(
             'Professional/SurgeryCalendar',

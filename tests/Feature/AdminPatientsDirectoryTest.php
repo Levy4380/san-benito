@@ -38,6 +38,7 @@ class AdminPatientsDirectoryTest extends TestCase
                 'password' => 'password',
                 'dni' => '40111222',
                 'birth_date' => '1995-04-10',
+                'address' => 'Av. Siempre Viva 742',
             ])->assertRedirect(RoleRedirector::landing($user));
             $this->actingAs($user)->post('/admins', [
                 'name' => 'Otro Admin',
@@ -81,6 +82,7 @@ class AdminPatientsDirectoryTest extends TestCase
                 'password' => 'password',
                 'dni' => '40111000',
                 'birth_date' => '1995-04-10',
+                'address' => 'Av. Siempre Viva 742',
                 'health_insurance_id' => 'OSDE',
             ])
             ->assertSessionHasErrors('health_insurance_id');
@@ -95,8 +97,10 @@ class AdminPatientsDirectoryTest extends TestCase
                 'password' => 'password',
                 'dni' => '40111222',
                 'birth_date' => '1995-04-10',
+                'address' => 'Av. Siempre Viva 742',
                 'phone' => '1144445555',
                 'health_insurance_id' => $osde->id,
+                'affiliate_number' => '123456',
             ])
             ->assertRedirect('/admin/pacientes');
 
@@ -130,6 +134,7 @@ class AdminPatientsDirectoryTest extends TestCase
                 'password' => 'password',
                 'dni' => '40111223',
                 'birth_date' => '1995-04-10',
+                'address' => 'Av. Siempre Viva 742',
             ])
             ->assertSessionHasErrors('email');
 
@@ -140,6 +145,7 @@ class AdminPatientsDirectoryTest extends TestCase
                 'password' => 'password',
                 'dni' => $existing->dni,
                 'birth_date' => '1995-04-10',
+                'address' => 'Av. Siempre Viva 742',
             ])
             ->assertSessionHasErrors('dni');
 
@@ -183,7 +189,7 @@ class AdminPatientsDirectoryTest extends TestCase
                 ->assertJsonPath('selectedDate', '2026-10-07')
                 ->assertJsonPath('bookingTones.2026-10-07', 'has')
                 ->assertJsonCount(1, 'timeline.appointments')
-                ->assertJsonPath('timeline.appointments.0.professional.user.name', $professional->user->name);
+                ->assertJsonPath('timeline.appointments.0.professional.name', $professional->name);
         }
 
         $this->actingAs($super)->getJson('/patients/999999')->assertNotFound();

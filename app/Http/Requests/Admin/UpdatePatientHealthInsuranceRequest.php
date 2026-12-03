@@ -19,6 +19,7 @@ class UpdatePatientHealthInsuranceRequest extends FormRequest
     {
         return [
             'health_insurance_id' => ['present', 'nullable', 'integer', 'exists:health_insurances,id'],
+            'affiliate_number' => ['exclude_without:health_insurance_id', 'required_with:health_insurance_id', 'nullable', 'string', 'max:64'],
         ];
     }
 
@@ -28,6 +29,7 @@ class UpdatePatientHealthInsuranceRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'affiliate_number.required_with' => 'Cargá el número de afiliado de la obra social.',
             'health_insurance_id.present' => 'La obra social seleccionada no existe.',
             'health_insurance_id.integer' => 'La obra social seleccionada no existe.',
             'health_insurance_id.exists' => 'La obra social seleccionada no existe.',

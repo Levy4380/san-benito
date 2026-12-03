@@ -49,7 +49,7 @@ function lockedLabel(
         return filters.date ?? '';
     }
     if (by === 'professional') {
-        return professionals.find((item) => item.id === filters.professional_id)?.user.name ?? '';
+        return professionals.find((item) => item.id === filters.professional_id)?.display_name ?? '';
     }
     if (by === 'patient') {
         return filters.q;
@@ -181,7 +181,7 @@ export default function SurgerySearchPanel({
                                     { value: '', label: 'Elegí un doctor…' },
                                     ...professionals.map((professional) => ({
                                         value: String(professional.id),
-                                        label: professional.user.name,
+                                        label: professional.display_name,
                                     })),
                                 ]}
                             />
@@ -289,7 +289,7 @@ export default function SurgerySearchPanel({
                                                 { value: '', label: 'Todos' },
                                                 ...professionals.map((professional) => ({
                                                     value: String(professional.id),
-                                                    label: professional.user.name,
+                                                    label: professional.display_name,
                                                 })),
                                             ]}
                                         />

@@ -287,7 +287,7 @@ class AppointmentService
     public function upcomingTodayForStaff(int $limit = 3): Collection
     {
         return Appointment::query()
-            ->with(['professional.user', 'professional.specialties', 'patient.user', 'specialty'])
+            ->with(['professional.specialties', 'patient.user', 'specialty'])
             ->where('starts_at', '>', now())
             ->where('starts_at', '<=', now()->endOfDay())
             ->orderBy('starts_at')
@@ -303,7 +303,7 @@ class AppointmentService
         return Appointment::query()
             ->forPatient($patient)
             ->upcoming()
-            ->with(['professional.user', 'professional.specialties', 'specialty'])
+            ->with(['professional.specialties', 'specialty'])
             ->get();
     }
 
@@ -315,7 +315,7 @@ class AppointmentService
         return Appointment::query()
             ->forPatient($patient)
             ->past()
-            ->with(['professional.user', 'professional.specialties', 'specialty'])
+            ->with(['professional.specialties', 'specialty'])
             ->get();
     }
 
@@ -327,7 +327,7 @@ class AppointmentService
         return Appointment::query()
             ->forProfessional($professional)
             ->past()
-            ->with(['patient', 'specialty', 'professional.user', 'professional.specialties'])
+            ->with(['patient', 'specialty', 'professional.specialties'])
             ->get();
     }
 
@@ -341,7 +341,7 @@ class AppointmentService
         $weekEnd = now()->endOfWeek(Carbon::SUNDAY);
 
         return $query
-            ->with(['professional.user', 'professional.specialties', 'patient.user', 'specialty'])
+            ->with(['professional.specialties', 'patient.user', 'specialty'])
             ->where('starts_at', '>', now())
             ->whereBetween('starts_at', [$weekStart, $weekEnd])
             ->orderBy('starts_at')

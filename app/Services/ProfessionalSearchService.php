@@ -31,7 +31,7 @@ class ProfessionalSearchService
             return new Collection;
         }
 
-        $query = Professional::query()->with(['user', 'specialties']);
+        $query = Professional::query()->with(['specialties']);
 
         if ($onlyWithSpecialties) {
             $query->withSpecialties();
@@ -44,17 +44,15 @@ class ProfessionalSearchService
         $name = trim((string) $name);
 
         if ($name !== '') {
-            $query->whereHas('user', function ($users) use ($name) {
-                $users->where('name', 'like', '%'.$name.'%');
-            });
+            $query->nameLike($name);
         }
 
-        return $query->orderBy('id')->get();
+        return $query->orderBy('professionals.id')->get();
     }
 
     public function profile(Professional $professional): Professional
     {
-        return $professional->load(['user', 'specialties']);
+        return $professional->load(['specialties']);
     }
 
     /**

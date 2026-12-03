@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\ProfessionalDegree;
+use App\Enums\ProfessionalGender;
 use App\Models\Concerns\SerializesInstitutionalDates;
 use Database\Factories\ProfessionalFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,8 +24,35 @@ class Professional extends Model
      */
     protected $fillable = [
         'user_id',
+        'name',
+        'email',
+        'phone',
+        'dni',
+        'gender',
+        'degree',
         'license_number',
         'slot_duration_minutes',
+    ];
+
+    /**
+     * The DNI is only for staff (catalog); controllers that need it call `makeVisible('dni')`.
+     *
+     * @var list<string>
+     */
+    protected $hidden = [
+        'dni',
+    ];
+
+    /**
+     * `display_name` = title + name (d54), e.g. "Dra. Videla Lynch Ángeles". `has_account` tells the UI
+     * whether the professional can log in.
+     *
+     * @var list<string>
+     */
+    protected $appends = [
+        'title',
+        'display_name',
+        'has_account',
     ];
 
     /**
@@ -32,7 +62,34 @@ class Professional extends Model
     {
         return [
             'slot_duration_minutes' => 'integer',
+            'gender' => ProfessionalGender::class,
+            'degree' => ProfessionalDegree::class,
         ];
+    }
+
+    /**
+     * @return Attribute<string, never>
+     */
+    protected function title(): Attribute
+    {
+        return Attribute::get(fn (): string => ($this->degree ?? ProfessionalDegree::Doctor)
+            ->title($this->gender ?? ProfessionalGender::Male));
+    }
+
+    /**
+     * @return Attribute<string, never>
+     */
+    protected function displayName(): Attribute
+    {
+        return Attribute::get(fn (): string => trim($this->title.' '.$this->name));
+    }
+
+    /**
+     * @return Attribute<bool, never>
+     */
+    protected function hasAccount(): Attribute
+    {
+        return Attribute::get(fn (): bool => $this->user_id !== null);
     }
 
     public function user(): BelongsTo
@@ -82,6 +139,14 @@ class Professional extends Model
         $query->whereHas('specialties', function (Builder $specialties) use ($specialtyId): void {
             $specialties->whereKey($specialtyId);
         });
+    }
+
+    /**
+     * @param  Builder<Professional>  $query
+     */
+    public function scopeNameLike(Builder $query, string $name): void
+    {
+        $query->where('professionals.name', 'like', '%'.$name.'%');
     }
 
     /**

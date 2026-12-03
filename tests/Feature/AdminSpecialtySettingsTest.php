@@ -83,7 +83,11 @@ class AdminSpecialtySettingsTest extends TestCase
             ->post('/professionals', [
                 'name' => 'Carla Ruiz',
                 'email' => 'carla@example.com',
+                'with_account' => true,
                 'password' => 'password',
+                'dni' => '3088888',
+                'gender' => 'female',
+                'degree' => 'doctor',
                 'license_number' => 'MN-88888',
                 'specialty_ids' => [$created->id],
             ])

@@ -228,7 +228,7 @@ export default function SurgeriesPage({
                                                         { value: '', label: 'Todos' },
                                                         ...professionals.map((professional) => ({
                                                             value: String(professional.id),
-                                                            label: professional.user.name,
+                                                            label: professional.display_name,
                                                         })),
                                                     ]}
                                                 />

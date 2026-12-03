@@ -68,7 +68,7 @@ class AdminSurgeryService
     public function filterOptions(): array
     {
         return [
-            'professionals' => Professional::query()->with(['user', 'specialties'])->orderBy('id')->get(),
+            'professionals' => Professional::query()->with(['specialties'])->orderBy('id')->get(),
             'specialties' => Specialty::query()->orderBy('name')->get(),
             'healthInsurances' => HealthInsurance::query()->orderBy('name')->get(),
         ];
@@ -151,7 +151,7 @@ class AdminSurgeryService
     private function filtered(string $section, array $filters, ?int $professionalId = null): Builder
     {
         $query = $this->sectionQuery($section, $professionalId)
-            ->with(['patient', 'professional.user', 'professional.specialties', 'healthInsurance']);
+            ->with(['patient', 'professional.specialties', 'healthInsurance']);
 
         $term = trim((string) ($filters['q'] ?? ''));
 
@@ -206,7 +206,7 @@ class AdminSurgeryService
         }
 
         return $this->sectionQuery($this->section($section), $professionalId)
-            ->with(['patient', 'professional.user', 'professional.specialties', 'healthInsurance'])
+            ->with(['patient', 'professional.specialties', 'healthInsurance'])
             ->whereKey($id)
             ->first();
     }
@@ -217,7 +217,7 @@ class AdminSurgeryService
     public function scheduledOnDate(string $date, ?int $professionalId = null): Collection
     {
         $query = Surgery::query()
-            ->with(['patient', 'professional.user', 'professional.specialties', 'healthInsurance'])
+            ->with(['patient', 'professional.specialties', 'healthInsurance'])
             ->scheduledOnDate($date);
 
         $this->constrainProfessional($query, $professionalId);
@@ -233,7 +233,7 @@ class AdminSurgeryService
     public function scheduledToday(int $limit = 3): Collection
     {
         return Surgery::query()
-            ->with(['patient', 'professional.user', 'professional.specialties', 'healthInsurance'])
+            ->with(['patient', 'professional.specialties', 'healthInsurance'])
             ->scheduledOnDate(now()->toDateString())
             ->limit($limit)
             ->get();

@@ -17,7 +17,11 @@ export default function PatientProfileFields({ patient, showHealthInsurance = tr
             <ProfileField label="Fecha de nacimiento" value={patient.birth_date} />
             <ProfileField label="Teléfono" value={patient.phone ?? '—'} />
             <ProfileField label="Correo" value={patient.email || '—'} />
+            <ProfileField label="Domicilio" value={patient.address || '—'} />
             {showHealthInsurance ? <ProfileField label="Obra social" value={patient.health_insurance ?? 'Particular'} /> : null}
+            {showHealthInsurance && patient.health_insurance ? (
+                <ProfileField label="Número de afiliado" value={patient.affiliate_number || '—'} />
+            ) : null}
         </ProfileFields>
     );
 }

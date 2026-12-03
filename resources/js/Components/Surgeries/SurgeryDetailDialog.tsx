@@ -122,7 +122,7 @@ export default function SurgeryDetailDialog({
                     <DetailBlock
                         title="Profesional"
                         rows={[
-                            ['Nombre', professional?.user?.name ?? ''],
+                            ['Nombre', professional?.display_name ?? ''],
                             ['Especialidades', professional?.specialties?.map((specialty) => specialty.name).join(', ') || '—'],
                         ]}
                     />

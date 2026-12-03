@@ -87,11 +87,11 @@ export default function AdminProfessionals({ professionals, specialties, filters
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}
                         items={professionals.map((professional) => ({
                             key: professional.id,
-                            title: professional.user.name,
+                            title: professional.display_name,
                             lines: [specialtyNames(professional.specialties), professional.license_number],
                             actions: [
-                                { kind: 'info', name: professional.user.name, onClick: () => setInfoId(professional.id) },
-                                { kind: 'agenda', name: professional.user.name, onClick: () => setAgendaId(professional.id) },
+                                { kind: 'info', name: professional.display_name, onClick: () => setInfoId(professional.id) },
+                                { kind: 'agenda', name: professional.display_name, onClick: () => setAgendaId(professional.id) },
                             ],
                         }))}
                         primary={
@@ -133,7 +133,7 @@ export default function AdminProfessionals({ professionals, specialties, filters
             {agenda ? (
                 <ProfessionalAgendaModal
                     professionalId={agenda.id}
-                    name={agenda.user.name}
+                    name={agenda.display_name}
                     onDismiss={() => {
                         setAgendaId(null);
                         clearModalQuery();

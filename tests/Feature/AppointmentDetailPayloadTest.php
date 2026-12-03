@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Tests\Concerns\CreatesDomainUsers;
 use Tests\TestCase;
 
-/** d50: every feed of the shared «Detalle del turno» modal carries patient + professional (user, specialties) + specialty. */
+/** d50: every feed of the shared «Detalle del turno» modal carries patient + professional (name, display_name, specialties) + specialty. */
 class AppointmentDetailPayloadTest extends TestCase
 {
     use CreatesDomainUsers;
@@ -44,7 +44,7 @@ class AppointmentDetailPayloadTest extends TestCase
                 ->assertOk()
                 ->assertJsonStructure(['timeline' => ['appointments' => [[
                     'patient' => ['name', 'dni'],
-                    'professional' => ['user' => ['name'], 'specialties'],
+                    'professional' => ['name', 'display_name', 'specialties'],
                     'specialty' => ['name'],
                 ]]]]);
         }

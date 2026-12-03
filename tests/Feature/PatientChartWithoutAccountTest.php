@@ -37,6 +37,7 @@ class PatientChartWithoutAccountTest extends TestCase
                 'password' => 'password',
                 'dni' => '50111222',
                 'birth_date' => '1992-03-04',
+                'address' => 'Av. Siempre Viva 742',
                 'phone' => '1199990000',
                 'health_insurance_id' => '',
             ])
@@ -116,8 +117,10 @@ class PatientChartWithoutAccountTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '30111000',
             'birth_date' => '1988-07-21',
+            'address' => 'Av. Siempre Viva 742',
             'phone' => '1155556666',
             'health_insurance_id' => $swiss->id,
+            'affiliate_number' => '123456',
         ])->assertRedirect('/paciente');
 
         $this->assertAuthenticated();
@@ -158,6 +161,7 @@ class PatientChartWithoutAccountTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '40111001',
             'birth_date' => '1991-01-01',
+            'address' => 'Av. Siempre Viva 742',
         ])->assertSessionHasErrors('email');
 
         $this->assertGuest();
@@ -182,6 +186,7 @@ class PatientChartWithoutAccountTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '30999000',
             'birth_date' => '1988-07-21',
+            'address' => 'Av. Siempre Viva 742',
         ])->assertSessionHasErrors('dni');
 
         $this->assertGuest();
@@ -196,6 +201,7 @@ class PatientChartWithoutAccountTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '30111000',
             'birth_date' => '1999-01-01',
+            'address' => 'Av. Siempre Viva 742',
         ])->assertSessionHasErrors('birth_date');
 
         $this->assertSame($users, User::query()->count());

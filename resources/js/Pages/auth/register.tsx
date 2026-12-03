@@ -22,7 +22,9 @@ export default function Register({ healthInsurances }: Props) {
         dni: '',
         birth_date: '',
         phone: '',
+        address: '',
         health_insurance_id: '',
+        affiliate_number: '',
     });
 
     const submit: FormEventHandler = (event) => {
@@ -55,6 +57,9 @@ export default function Register({ healthInsurances }: Props) {
                 <Field label="Teléfono (opcional)" htmlFor="phone" error={errors.phone} flush>
                     <TextInput id="phone" value={data.phone} onChange={(event) => setData('phone', event.target.value)} />
                 </Field>
+                <Field label="Domicilio" htmlFor="address" error={errors.address} flush>
+                    <TextInput id="address" value={data.address} required onChange={(event) => setData('address', event.target.value)} />
+                </Field>
                 <Field label="Obra social (opcional)" htmlFor="health_insurance_id" error={errors.health_insurance_id} flush>
                     <NativeSelect
                         id="health_insurance_id"
@@ -69,6 +74,16 @@ export default function Register({ healthInsurances }: Props) {
                         ))}
                     </NativeSelect>
                 </Field>
+                {data.health_insurance_id !== '' ? (
+                    <Field label="Número de afiliado" htmlFor="affiliate_number" error={errors.affiliate_number} flush>
+                        <TextInput
+                            id="affiliate_number"
+                            value={data.affiliate_number}
+                            required
+                            onChange={(event) => setData('affiliate_number', event.target.value)}
+                        />
+                    </Field>
+                ) : null}
                 <Field label="Contraseña" htmlFor="password" error={errors.password} flush>
                     <TextInput id="password" type="password" value={data.password} required onChange={(event) => setData('password', event.target.value)} />
                 </Field>

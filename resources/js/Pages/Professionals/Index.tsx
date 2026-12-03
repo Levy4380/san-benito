@@ -40,10 +40,10 @@ export default function ProfessionalsIndex({ professionals, specialties, filters
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}
                         items={professionals.map((professional) => ({
                             key: professional.id,
-                            title: professional.user.name,
+                            title: professional.display_name,
                             lines: [specialtyNames(professional.specialties)],
                             actions: [
-                                { kind: 'info', name: professional.user.name, onClick: () => setInfo(professional) },
+                                { kind: 'info', name: professional.display_name, onClick: () => setInfo(professional) },
                                 { kind: 'slots', href: `/paciente/profesionales/${professional.id}/horarios` },
                             ],
                         }))}
@@ -69,7 +69,7 @@ export default function ProfessionalsIndex({ professionals, specialties, filters
                 </StageCard>
             </PageScreen>
             {info ? (
-                <ConfirmDialog title={info.user.name} message="Datos del profesional." onDismiss={() => setInfo(null)} kind="info">
+                <ConfirmDialog title={info.display_name} message="Datos del profesional." onDismiss={() => setInfo(null)} kind="info">
                     <ProfessionalProfileFields professional={info} />
                     <DialogActions>
                         <Btn asChild>

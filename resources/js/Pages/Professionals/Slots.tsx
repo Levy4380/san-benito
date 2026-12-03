@@ -49,8 +49,8 @@ export default function ProfessionalSlots({
     const selectedSpecialtyId = specialtyId ?? onlySpecialty?.id ?? null;
     const selectedSpecialty = professional.specialties.find((specialty) => specialty.id === selectedSpecialtyId) ?? null;
     const description = selectedSpecialty
-        ? `${professional.user.name} · ${selectedSpecialty.name}. Elegí un día marcado.`
-        : `${professional.user.name}. Elegí una especialidad y un día marcado.`;
+        ? `${professional.display_name} · ${selectedSpecialty.name}. Elegí un día marcado.`
+        : `${professional.display_name}. Elegí una especialidad y un día marcado.`;
 
     const go = (query: { date?: string; specialty_id?: number }) => {
         router.get(slotsPath, query, { preserveState: true });
@@ -164,7 +164,7 @@ export default function ProfessionalSlots({
                 <BookingConfirmDialog
                     professional={{
                         id: professional.id,
-                        name: professional.user.name,
+                        name: professional.display_name,
                         specialties: professional.specialties,
                         healthInsuranceIds: acceptedHealthInsuranceIds,
                     }}

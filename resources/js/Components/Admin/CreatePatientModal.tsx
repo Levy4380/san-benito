@@ -27,7 +27,9 @@ export default function CreatePatientModal({ onDismiss }: Props) {
         dni: '',
         birth_date: '',
         phone: '',
+        address: '',
         health_insurance_id: '',
+        affiliate_number: '',
     });
     const resource = useJsonResource<CreatePatientOptions>('/patients/create');
     const { data: options, loading, failed: loadFailed } = resource;
@@ -107,6 +109,14 @@ export default function CreatePatientModal({ onDismiss }: Props) {
                             onChange={(event) => form.setData('phone', event.target.value)}
                         />
                     </Field>
+                    <Field label="Domicilio" htmlFor="create_patient_address" error={errors.address}>
+                        <TextInput
+                            id="create_patient_address"
+                            value={form.data.address}
+                            onChange={(event) => form.setData('address', event.target.value)}
+                            required
+                        />
+                    </Field>
                     <Field
                         label="Obra social (opcional)"
                         htmlFor="create_patient_health_insurance_id"
@@ -126,6 +136,16 @@ export default function CreatePatientModal({ onDismiss }: Props) {
                             ))}
                         </NativeSelect>
                     </Field>
+                    {form.data.health_insurance_id !== '' ? (
+                        <Field label="Número de afiliado" htmlFor="create_patient_affiliate_number" error={errors.affiliate_number}>
+                            <TextInput
+                                id="create_patient_affiliate_number"
+                                value={form.data.affiliate_number}
+                                onChange={(event) => form.setData('affiliate_number', event.target.value)}
+                                required
+                            />
+                        </Field>
+                    ) : null}
                 </div>
                 <DialogActions>
                     <Btn type="submit" className="min-w-[6.5rem]" disabled={form.processing}>

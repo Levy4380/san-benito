@@ -30,6 +30,7 @@ class RegistrationTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '20111222',
             'birth_date' => '1990-01-15',
+            'address' => 'Av. Siempre Viva 742',
         ]);
 
         $this->assertAuthenticated();

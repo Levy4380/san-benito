@@ -184,7 +184,7 @@ export default function RequestSurgeryModal({ onDismiss, basePath = '/admin/ciru
                                 placeholder={loading ? 'Cargando…' : 'Elegí un profesional'}
                                 options={(options?.professionals ?? []).map((professional) => ({
                                     value: String(professional.id),
-                                    label: professional.user.name,
+                                    label: professional.display_name,
                                 }))}
                             />
                         </Field>

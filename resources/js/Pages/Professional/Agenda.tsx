@@ -274,7 +274,7 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
             {loadModal}
             {modal === 'assign' && assignStartsAt ? (
                 <BookingConfirmDialog
-                    professional={{ id: professional.id, name: professional.user.name, specialties: professional.specialties }}
+                    professional={{ id: professional.id, name: professional.display_name, specialties: professional.specialties }}
                     startsAt={assignStartsAt}
                     endsAt={slots.find((slot) => slot.starts_at === assignStartsAt)?.ends_at}
                     patient={null}

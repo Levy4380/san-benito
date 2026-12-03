@@ -30,14 +30,11 @@ class SpecialtyService
         $assignedSet = array_flip($assigned);
 
         $professionals = Professional::query()
-            ->with('user')
-            ->join('users', 'users.id', '=', 'professionals.user_id')
-            ->orderBy('users.name')
-            ->select('professionals.*')
+            ->orderBy('professionals.name')
             ->get()
             ->map(fn (Professional $professional): array => [
                 'id' => $professional->id,
-                'name' => $professional->user->name,
+                'name' => $professional->display_name,
                 'assigned' => isset($assignedSet[$professional->id]),
             ])
             ->all();

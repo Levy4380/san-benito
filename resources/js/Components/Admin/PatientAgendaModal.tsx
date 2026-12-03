@@ -85,7 +85,7 @@ export default function PatientAgendaModal({ patientId, name, onDismiss }: Props
                                 key: appointment.id,
                                 starts_at: appointment.starts_at,
                                 ends_at: appointment.ends_at,
-                                title: appointment.professional?.user.name ?? 'Profesional',
+                                title: appointment.professional?.display_name ?? 'Profesional',
                                 subtitle: appointment.specialty?.name,
                             }))}
                             onBlockSelect={(key) => setOpenAppointmentId(Number(key))}

@@ -1,3 +1,4 @@
+import { useFieldA11y, useFieldLabelId } from '@/Components/Form/field-context';
 import TextInput from '@/Components/Form/TextInput';
 import Empty from '@/Components/Surfaces/Empty';
 import { controlClass } from '@/lib/clinico-control';
@@ -22,7 +23,13 @@ type ComboboxBase = {
     disabled?: boolean;
     required?: boolean;
     className?: string;
+    /** Accessible name when there is no surrounding `Field` label. */
+    'aria-label'?: string;
+    /** Show the search box (default: only with more than `SEARCH_THRESHOLD` options, so short lists don't pop the phone keyboard). */
+    searchable?: boolean;
 };
+
+const SEARCH_THRESHOLD = 6;
 
 export type ComboboxProps =
     | (ComboboxBase & {
@@ -54,13 +61,17 @@ function placePanel(trigger: HTMLElement): PanelBox | null {
 
     const gap = 4;
     const viewportPad = 8;
-    const spaceBelow = window.innerHeight - rect.bottom - gap - viewportPad;
-    const spaceAbove = rect.top - gap - viewportPad;
+    /* Visual viewport: on phones the on-screen keyboard shrinks it, innerHeight does not. */
+    const viewport = window.visualViewport;
+    const viewTop = viewport?.offsetTop ?? 0;
+    const viewHeight = viewport?.height ?? window.innerHeight;
+    const spaceBelow = viewTop + viewHeight - rect.bottom - gap - viewportPad;
+    const spaceAbove = rect.top - viewTop - gap - viewportPad;
     const openBelow = spaceBelow >= 12 * 16 || spaceBelow >= spaceAbove;
     const maxHeight = Math.max(8 * 16, Math.min(16 * 16, openBelow ? spaceBelow : spaceAbove));
 
     return {
-        top: openBelow ? rect.bottom + gap : Math.max(viewportPad, rect.top - gap - maxHeight),
+        top: openBelow ? rect.bottom + gap : Math.max(viewTop + viewportPad, rect.top - gap - maxHeight),
         left: Math.min(rect.left, window.innerWidth - rect.width - viewportPad),
         width: rect.width,
         maxHeight,
@@ -91,6 +102,9 @@ export default function Combobox(props: ComboboxProps) {
         className,
     } = props;
     const multiple = props.multiple === true;
+    const searchable = props.searchable ?? options.length > SEARCH_THRESHOLD;
+    const fieldA11y = useFieldA11y({});
+    const fieldLabelId = useFieldLabelId();
     const autoId = useId();
     const triggerId = id ?? autoId;
     const listId = `${triggerId}-list`;
@@ -98,6 +112,7 @@ export default function Combobox(props: ComboboxProps) {
     const triggerRef = useRef<HTMLElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLInputElement>(null);
+    const listRef = useRef<HTMLDivElement>(null);
     const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
     const openedAtRef = useRef(0);
     const [open, setOpen] = useState(false);
@@ -237,15 +252,17 @@ export default function Combobox(props: ComboboxProps) {
             updateBox();
         };
 
-        const focusId = window.setTimeout(() => searchRef.current?.focus(), 0);
+        const focusId = window.setTimeout(() => (searchRef.current ?? listRef.current)?.focus(), 0);
         const listenId = window.setTimeout(() => {
             document.addEventListener('mousedown', onPointer);
         }, 0);
 
         window.addEventListener('resize', onReposition);
         window.addEventListener('scroll', onReposition, true);
+        window.visualViewport?.addEventListener('resize', onReposition);
 
         return () => {
+            window.visualViewport?.removeEventListener('resize', onReposition);
             window.clearTimeout(focusId);
             window.clearTimeout(listenId);
             document.removeEventListener('mousedown', onPointer);
@@ -327,13 +344,18 @@ export default function Combobox(props: ComboboxProps) {
         multiple && 'h-auto py-[0.35rem]',
         'flex items-center gap-2 pr-2 text-left disabled:cursor-not-allowed disabled:opacity-45',
     );
+    const activeDescendant = open && highlighted ? `${listId}-${highlight}` : undefined;
     const triggerAria = {
         id: triggerId,
         role: 'combobox' as const,
         'aria-haspopup': 'listbox' as const,
         'aria-expanded': open,
         'aria-controls': listId,
-        ...(open && highlighted ? { 'aria-activedescendant': `${listId}-${highlight}` } : {}),
+        'aria-label': props['aria-label'],
+        /* `<label for>` can't name a div: point at the Field label (single: the button already gets it). */
+        ...(multiple && fieldLabelId && !props['aria-label'] ? { 'aria-labelledby': fieldLabelId } : {}),
+        ...(multiple ? { 'aria-disabled': disabled || undefined } : {}),
+        ...fieldA11y,
     };
 
     if (options.length === 0 && empty) {
@@ -367,7 +389,7 @@ export default function Combobox(props: ComboboxProps) {
                                     <span className="min-w-0 truncate">{option.label}</span>
                                     <button
                                         type="button"
-                                        className="text-ink-2 hover:text-ink grid size-4 shrink-0 place-items-center rounded-sm"
+                                        className="text-ink-2 hover:text-ink -my-[0.4rem] -mr-[0.35rem] grid size-8 shrink-0 place-items-center rounded-sm md:-my-0 md:-mr-0 md:size-5"
                                         aria-label={`Quitar ${option.label}`}
                                         onClick={(event) => {
                                             event.preventDefault();
@@ -375,7 +397,7 @@ export default function Combobox(props: ComboboxProps) {
                                             choose(option.value);
                                         }}
                                     >
-                                        <X className="size-3" aria-hidden strokeWidth={2} />
+                                        <X className="size-3.5" aria-hidden strokeWidth={2} />
                                     </button>
                                 </span>
                             ))
@@ -416,26 +438,40 @@ export default function Combobox(props: ComboboxProps) {
                           className="border-rule bg-paper fixed z-[210] flex flex-col overflow-hidden rounded-lg border p-[0.35rem] shadow-md"
                           style={{ top: box.top, left: box.left, width: box.width, maxHeight: box.maxHeight }}
                       >
-                          <label className="sr-only" htmlFor={searchId}>
-                              {searchLabel}
-                          </label>
-                          <TextInput
-                              ref={searchRef}
-                              id={searchId}
-                              value={query}
-                              placeholder={searchLabel}
-                              autoComplete="off"
-                              className="h-[var(--control-h-sm)] min-h-[var(--control-h-sm)] shrink-0 focus-visible:outline-offset-1"
-                              onChange={(event) => {
-                                  setQuery(event.target.value);
-                                  setHighlight(0);
-                              }}
-                              onKeyDown={onSearchKeyDown}
-                          />
+                          {searchable ? (
+                              <>
+                                  <label className="sr-only" htmlFor={searchId}>
+                                      {searchLabel}
+                                  </label>
+                                  <TextInput
+                                      ref={searchRef}
+                                      id={searchId}
+                                      value={query}
+                                      placeholder={searchLabel}
+                                      autoComplete="off"
+                                      role="combobox"
+                                      aria-expanded
+                                      aria-controls={listId}
+                                      aria-autocomplete="list"
+                                      aria-activedescendant={activeDescendant}
+                                      className="mb-[0.35rem] h-[var(--control-h-sm)] min-h-[var(--control-h-sm)] shrink-0 focus-visible:outline-offset-1"
+                                      onChange={(event) => {
+                                          setQuery(event.target.value);
+                                          setHighlight(0);
+                                      }}
+                                      onKeyDown={onSearchKeyDown}
+                                  />
+                              </>
+                          ) : null}
                           <div
+                              ref={listRef}
                               id={listId}
                               role="listbox"
-                              className="mt-[0.35rem] min-h-0 overflow-y-auto"
+                              tabIndex={searchable ? undefined : -1}
+                              aria-labelledby={fieldLabelId}
+                              aria-activedescendant={searchable ? undefined : activeDescendant}
+                              className="min-h-0 overflow-y-auto rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                              onKeyDown={searchable ? undefined : onSearchKeyDown}
                               {...(multiple ? { 'aria-multiselectable': true } : {})}
                           >
                               {visible.length === 0 ? (
@@ -454,10 +490,12 @@ export default function Combobox(props: ComboboxProps) {
                                               type="button"
                                               id={`${listId}-${index}`}
                                               role="option"
+                                              tabIndex={-1}
                                               aria-selected={isSelected}
                                               className={cn(
-                                                  'text-ink flex w-full min-w-0 cursor-pointer items-center gap-[0.45rem] rounded-md px-[0.55rem] py-[0.45rem] text-left text-sm',
-                                                  (isSelected || isHighlighted) && 'bg-accent-soft',
+                                                  'text-ink flex min-h-[var(--control-h-sm)] w-full min-w-0 cursor-pointer items-center gap-[0.45rem] rounded-md px-[0.55rem] py-[0.45rem] text-left text-sm md:min-h-0',
+                                                  isSelected && 'bg-accent-soft',
+                                                  isHighlighted && 'outline-2 -outline-offset-2 outline-focus outline-solid',
                                               )}
                                               onMouseEnter={() => setHighlight(index)}
                                               onClick={() => choose(option.value)}

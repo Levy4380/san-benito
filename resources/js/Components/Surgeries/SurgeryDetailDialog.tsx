@@ -176,16 +176,16 @@ export default function SurgeryDetailDialog({
 
 function badgeStyle(status: SurgeryRecord['status']): StatusTone {
     if (status === 'pending') {
-        return { background: 'oklch(88% 0.12 55)', color: 'oklch(35% 0.1 45)' };
+        return { background: 'var(--color-status-pending)', color: 'var(--color-status-pending-ink)' };
     }
 
     if (status === 'requested') {
-        return { background: 'oklch(90% 0.06 200)', color: 'oklch(32% 0.08 210)' };
+        return { background: 'var(--color-status-requested)', color: 'var(--color-status-requested-ink)' };
     }
 
     if (status === 'to_schedule') {
-        return { background: 'oklch(88% 0.06 250)', color: 'oklch(32% 0.08 250)' };
+        return { background: 'var(--color-status-scheduled)', color: 'var(--color-status-scheduled-ink)' };
     }
 
-    return { background: 'oklch(90% 0.08 150)', color: 'oklch(36% 0.1 150)' };
+    return { background: 'var(--color-status-attended)', color: 'var(--color-status-attended-ink)' };
 }

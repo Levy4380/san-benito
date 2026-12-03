@@ -254,7 +254,7 @@ export default function ProfessionalAppointmentSearch({ appointments, filters, b
                                                 key={appointment.id}
                                                 as="button"
                                                 onClick={() => setOpenId(appointment.id)}
-                                                aria-label="Ver detalle del turno"
+                                                aria-haspopup="dialog"
                                             >
                                                 <BookingCardRow>
                                                     <BookingCardFields appointment={appointment} />

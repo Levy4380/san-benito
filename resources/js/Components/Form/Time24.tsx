@@ -1,3 +1,4 @@
+import { useFieldLabelId } from '@/Components/Form/field-context';
 import NativeSelect from '@/Components/Form/NativeSelect';
 import { FormEvent, useEffect, useId, useState } from 'react';
 
@@ -16,15 +17,16 @@ const timeSelectClass = 'w-auto min-w-[5rem] font-mono tabular-nums';
 export default function Time24({ value, onChange, id, blank = false }: Props) {
     const autoId = useId();
     const baseId = id ?? autoId;
+    const labelId = useFieldLabelId();
     const [hour, minute] = (value || '').split(':');
     const hourOptions = blank ? ['', ...hours] : hours;
     const minuteOptions = blank ? ['', ...minutes] : minutes;
 
     return (
-        <div className="inline-flex h-[var(--control-h)] max-w-full items-center gap-[0.35rem]">
+        <div role="group" aria-labelledby={labelId} className="inline-flex h-[var(--control-h)] max-w-full items-center gap-[0.35rem]">
             <NativeSelect
                 id={`${baseId}-h`}
-                aria-label="Hora (0–23)"
+                aria-label="Horas (0 a 23)"
                 className={timeSelectClass}
                 value={hour ?? ''}
                 onChange={(event: FormEvent<HTMLSelectElement>) => {

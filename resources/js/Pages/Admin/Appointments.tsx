@@ -312,7 +312,7 @@ export default function AdminAppointments({ appointments, filters, by, professio
                                                 key={appointment.id}
                                                 as="button"
                                                 onClick={() => setOpenId(appointment.id)}
-                                                aria-label="Ver detalle del turno"
+                                                aria-haspopup="dialog"
                                             >
                                                 <BookingCardRow>
                                                     <BookingCardFields appointment={appointment} />

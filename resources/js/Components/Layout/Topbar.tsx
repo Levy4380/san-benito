@@ -56,7 +56,7 @@ export default function Topbar({ navOpen, userOpen, onToggleNav, onToggleUser }:
             <span className="min-w-0 flex-1 overflow-hidden text-center font-display text-[0.95rem] font-bold tracking-[-0.02em] text-ellipsis whitespace-nowrap text-ink max-md:text-[0.9rem]">
                 <Link
                 href="/"
-                id="brand-home"
+                id="brand-home-topbar"
                 aria-label="Ir al inicio"
                 className="min-w-0 cursor-pointer flex-1 overflow-hidden text-center font-display text-[0.95rem] font-bold tracking-[-0.02em] text-ellipsis whitespace-nowrap text-ink max-md:text-[0.9rem]">
             

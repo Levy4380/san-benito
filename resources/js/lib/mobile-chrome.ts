@@ -36,4 +36,4 @@ export const chromeMainPadClass =
  * Toast stack: desktop stays near the top; <1200 clears the fixed topbar + safe-area.
  */
 export const toastHostClass =
-    'pointer-events-none fixed top-[0.75rem] right-[0.75rem] z-[120] flex w-[min(22rem,calc(100vw-1.5rem))] flex-col items-end gap-[0.45rem] max-[1199px]:top-[calc(var(--app-frame)+var(--mobile-header-h)+var(--space-2xs)+env(safe-area-inset-top,0px))] max-[1199px]:right-[0.45rem] max-[1199px]:w-[min(20rem,calc(100vw-0.9rem))]';
+    'pointer-events-none fixed top-[0.75rem] right-[0.75rem] z-[250] *:pointer-events-auto flex w-[min(22rem,calc(100vw-1.5rem))] flex-col items-end gap-[0.45rem] max-[1199px]:top-[calc(var(--app-frame)+var(--mobile-header-h)+var(--space-2xs)+env(safe-area-inset-top,0px))] max-[1199px]:right-[0.45rem] max-[1199px]:w-[min(20rem,calc(100vw-0.9rem))]';

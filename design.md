@@ -46,12 +46,16 @@ Hardcoded calendar tones (not tokens — keep these hex/oklch pairs):
 
 | Day | Background | Ink |
 | --- | --- | --- |
-| Default / empty | `oklch(90–92% 0.005–0.008 260)` | `--color-ink-2` / `oklch(55% 0.02 260)` |
+| Default / empty | `oklch(90–92% 0.005–0.008 260)` | `oklch(40% 0.02 260)` (≥4.5:1) |
 | Has bookings (`tone-has`) | `oklch(88% 0.06 250)` | `oklch(32% 0.08 250)` |
 | Full (`tone-full`) | `oklch(88% 0.12 55)` | `oklch(35% 0.1 45)` |
 | Selected | `--color-accent` | `--color-accent-ink` + inset white ring |
 
-Muted days (other month): opacity 0.35, not clickable.
+Muted days (other month): opacity 0.35, not clickable, hidden from assistive tech. Past days of the month: opacity 0.7 (still readable). Today: underlined number + `aria-current="date"`.
+
+Every day button is named with the full date, “hoy”, its legend state and clinic mark (e.g. “miércoles 3 de diciembre, hoy, Con turnos libres”); selection is `aria-pressed`. In paint mode (Programar) Enter / Space toggle a day, so painting is not pointer-only.
+
+Badge / status colours are tokens (`--color-status-{scheduled,past,attended,absent,pending,requested}` + `-ink`), not inline oklch.
 
 ### Type tokens
 
@@ -83,10 +87,15 @@ On phones (≤767px) calendar/panel/results may use `calc(var(--radius-card) + 2
 
 Shared height for inputs, selects, and adjacent primary buttons:
 
-- `--control-h`: **2.75rem** (2.35rem ≤767px)
-- `--control-h-sm`: **2.25rem** (1.95rem ≤767px)
+**Mobile-first (refactor 2026-12):** controls never shrink on phones — touch targets stay ≥44px.
+
+- `--control-h`: **2.75rem** at every width
+- `--control-h-sm`: **2.5rem** on phone, **2.25rem** from 768px
+- `--control-text`: **1rem** on phone (no iOS zoom on focus), 0.875rem from 768px — inputs, selects, comboboxes
 - `--btn-pad-x`: 0.85rem (0.7rem ≤767px); `--btn-pad-y` unused — height is locked, padding-x only
-- Filter “Buscar” and header actions match `--control-h` (header actions drop to `--control-h-sm` on phone)
+- Button text never drops below `--text-sm` on phone (`btn-sm` is `text-sm` on phone, `text-xs` from md); `btn-xs` is 2.25rem tall on phone
+- Input borders use `--color-rule-strong` (≥3:1 on paper, WCAG 1.4.11); `--color-rule` stays for hairlines and surfaces
+- Filter “Buscar” and header actions match `--control-h`
 
 ### Shadow
 
@@ -189,6 +198,12 @@ Patient = primary. Doctor and admin = outline. Full-width column. Same heights a
 Every dialog closes with an icon-only outline **Cerrar** (X) in the **top-right corner** of the header; there is no “Volver” in dialogs. The footer holds only actions, right-aligned, primary “Confirmar” last (min width 6.5rem); no footer when there are no actions.
 If destructive: OK becomes `.btn-danger` and **initial focus is Cerrar**. Cerrar / Escape / backdrop = false.
 
+Dialog behaviour (one base, `ConfirmDialog`):
+
+- Rendered in a portal on `<body>`; the app shell and lower stacked dialogs become `inert`; Tab is trapped; focus returns to the opener on close.
+- **Phone (<768px):** `confirm` / `info` rise as a **bottom sheet** (full width, rounded top, safe-area padding); `workspace` (agenda, sobreturno, booking) is **full screen**. Footer actions stack full width, primary on top.
+- **md+:** centered and inset from the viewport (26rem / 40rem / 72rem).
+
 ### Placement rules
 
 - **Header actions** (`.header-actions`): one primary (optional) + outline siblings; nowrap on desktop, wrap full-width under the title on ≤1199px.
@@ -232,11 +247,13 @@ Main padding under the topbar: `--space-sm` on all sides (<1200); on phone (≤7
 
 ### Page header
 
-Fixed footprint `--page-header-h` 5.75rem (auto on phone): title band + subtitle **or** step pills (same 2.35rem sub-band). Quiet titles. No bottom rule. Titles ≈1.35–1.4rem under 1200.
+Fixed footprint `--page-header-h` 5.75rem on desktop (auto below 1200 and whenever there is a back link): title band + subtitle **or** step pills (same 2.35rem sub-band). Quiet titles. No bottom rule. Titles ≈1.35–1.4rem under 1200.
 
-Step pills: three equal columns; 2px-radius bar. Idle paper-3; done accent-soft + accent label; on = accent bar + ink weight 600.
+Back link: small `‹ {backLabel}` row (`--text-sm`, ≥`--control-h-sm` tall) **above** the title. The `<h1>` is always visible and always the page title (the back link never replaces it).
 
-Header actions: match `--control-h` next to ViewSwitch on desktop; on phone (≤767) they stack full-width and drop to `--control-h-sm` (ViewSwitch track matches).
+Step pills: an ordered list (`aria-current="step"`, “Paso X de Y” for screen readers); equal columns; 2px-radius bar. Idle paper-3; done accent-soft + accent label; on = accent bar + ink weight 600.
+
+Header actions: match `--control-h` next to ViewSwitch on desktop; on phone (≤767) they stack full-width at `--control-h`. ViewSwitch is a radiogroup with arrow-key support.
 
 ---
 
@@ -266,8 +283,8 @@ Phone list/card density: shared `phoneInteractivePadClass` / `phoneSurfaceRadius
 
 The demo is **not** silent-success. Product UI follows this, not flash/Inertia-only.
 
-- **Toast**: top-right; on desktop near the top (`0.75rem`); under `<1200` clears the mobile topbar via `calc(var(--app-frame) + var(--mobile-header-h) + … + safe-area)`. Radius-card, `--text-sm` weight 500, 3400ms. `info` = ink + accent-ink; `ok` = accent; `warn` = danger + white. Slide from the right. No action buttons.
-- **Confirm modal**: page-level, not `window.confirm`. Paper dialog, radius-card, hairline, `--shadow-lg`. Backdrop `oklch(22% 0.02 255 / 0.42)`. Title display `--text-md`; message ink-2. See button logic above.
+- **Toast**: top-right; on desktop near the top (`0.75rem`); under `<1200` clears the mobile topbar via `calc(var(--app-frame) + var(--mobile-header-h) + … + safe-area)`. Radius-card, `--text-sm` weight 500, 3400ms (warn 6000ms). `info` = ink + accent-ink; `ok` = accent; `warn` = danger + white. Slide from the right. Only action: an icon “Cerrar aviso”. The live region is always mounted and portaled to `<body>` (above dialogs). Validation errors already shown inline next to their field are **not** repeated in the toast; the toast then just says “Revisá los campos marcados.”
+- **Confirm modal**: page-level, not `window.confirm`. Paper dialog, radius-card, hairline, `--shadow-lg`. Backdrop `--color-scrim` (`oklch(22% 0.02 255 / 0.42)`). Title display `--text-md`; message ink-2. See button logic above.
 - **Route loader**: 3px top bar, accent → `oklch(62% 0.16 230)` gradient; main dims to 0.55 and ignores pointer while loading.
 
 ---

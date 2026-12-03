@@ -9,10 +9,10 @@ import { useState } from 'react';
 
 /** Shared with the surgery badge for Pasada / Atendida / Ausente (d52). */
 export const APPOINTMENT_BADGE_STYLE: Record<AppointmentStatusName, StatusTone> = {
-    scheduled: { background: 'oklch(88% 0.06 250)', color: 'oklch(32% 0.08 250)' },
-    past: { background: 'oklch(92% 0.01 250)', color: 'oklch(40% 0.02 250)' },
-    attended: { background: 'oklch(90% 0.08 150)', color: 'oklch(36% 0.1 150)' },
-    absent: { background: 'oklch(90% 0.06 25)', color: 'oklch(42% 0.14 25)' },
+    scheduled: { background: 'var(--color-status-scheduled)', color: 'var(--color-status-scheduled-ink)' },
+    past: { background: 'var(--color-status-past)', color: 'var(--color-status-past-ink)' },
+    attended: { background: 'var(--color-status-attended)', color: 'var(--color-status-attended-ink)' },
+    absent: { background: 'var(--color-status-absent)', color: 'var(--color-status-absent-ink)' },
 };
 
 export function AppointmentStatusBadge({ status, className }: { status: AppointmentStatusName; className?: string }) {

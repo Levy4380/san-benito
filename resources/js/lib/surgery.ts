@@ -1,3 +1,4 @@
+import { shortDateLabel } from '@/lib/datetime';
 export const SURGERY_STATUS_LABEL = {
     pending: 'Pendiente de aprobación',
     requested: 'Solicitada',
@@ -17,11 +18,5 @@ export function surgeryRange(startsAt: string, endsAt: string): string {
 }
 
 export function surgeryShortDate(dateKey: string): string {
-    const [year, month, day] = dateKey.split('-').map(Number);
-
-    return new Date(year, (month ?? 1) - 1, day).toLocaleDateString('es-AR', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-    });
+    return shortDateLabel(dateKey);
 }

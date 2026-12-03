@@ -101,6 +101,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(Permission::middleware(Permission::OwnAvailabilityProgram))->group(function () {
         Route::post('/agenda/program', [AgendaProgramController::class, 'store'])->name('agenda.program.store');
+        Route::put('/agenda/windows/day', [AvailabilityWindowController::class, 'replaceDay'])->name('agenda.windows.day.update');
     });
 
     Route::middleware(Permission::middleware(Permission::OwnPatientsLink))->group(function () {
@@ -122,6 +123,9 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(Permission::middleware(Permission::AvailabilityProgram))->group(function () {
         Route::post('/professionals/{professional}/windows/program', [AdminProfessionalWindowController::class, 'program'])->name('professionals.windows.program');
+        Route::put('/professionals/{professional}/windows/day', [AdminProfessionalWindowController::class, 'replaceDay'])
+            ->whereNumber('professional')
+            ->name('professionals.windows.day.update');
     });
 
     Route::middleware(Permission::middleware(Permission::AvailabilityDelete))->group(function () {

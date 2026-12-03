@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProgramAvailabilityWindowsRequest;
+use App\Http\Requests\ReplaceDayWindowsRequest;
 use App\Http\Requests\StoreAvailabilityWindowRequest;
 use App\Models\AvailabilityWindow;
 use App\Models\Professional;
@@ -13,6 +14,7 @@ use App\Services\AvailabilityWindowService;
 use App\Support\ProfessionalCatalogReturn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -63,6 +65,21 @@ class ProfessionalWindowController extends Controller
                 'message' => 'Programaste los horarios.',
                 'variant' => 'ok',
             ]);
+    }
+
+    public function replaceDay(
+        ReplaceDayWindowsRequest $request,
+        Professional $professional,
+        AvailabilityWindowService $windows,
+    ): RedirectResponse {
+        $windows->assertOwnedBy($request->user(), $professional, Permission::AvailabilityProgram);
+        $data = $request->validated();
+        $windows->replaceDay($professional, $data['date'], $data['ranges']);
+
+        return back()->with('toast', [
+            'message' => 'Guardaste las franjas del '.Carbon::parse($data['date'])->format('d/m').'.',
+            'variant' => 'ok',
+        ]);
     }
 
     public function destroy(

@@ -1,3 +1,5 @@
+import DayWindowsList from '@/Components/Agenda/DayWindowsList';
+import EditDayWindowsDialog from '@/Components/Agenda/EditDayWindowsDialog';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
 import CalendarMonth from '@/Components/Calendar/CalendarMonth';
@@ -9,15 +11,15 @@ import { ConfirmDialog, useConfirm } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import FieldError from '@/Components/Form/FieldError';
 import Hint from '@/Components/Surfaces/Hint';
-import ListRow from '@/Components/Surfaces/ListRow';
-import Panel, { PanelScroll } from '@/Components/Surfaces/Panel';
+import Panel from '@/Components/Surfaces/Panel';
 import { clinicHours, clockMinutes, useClinic } from '@/lib/clinic';
-import { formatDateLabel, wallTime } from '@/lib/datetime';
+import { formatDateLabel, wallDate } from '@/lib/datetime';
 import { overbookSlots } from '@/lib/overbook';
+import { hasPermission, Permission } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
-import type { AppointmentRecord, AvailabilityWindowRecord, ProfessionalRecord, Slot } from '@/types';
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { CalendarPlus, Plus, Trash2 } from 'lucide-react';
+import type { AppointmentRecord, AvailabilityWindowRecord, ProfessionalRecord, SharedData, Slot } from '@/types';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { CalendarPlus, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 type PanelStep = 'day' | 'load';
@@ -34,7 +36,7 @@ type Props = {
     now: string;
 };
 
-type AgendaModal = 'load' | 'assign';
+type AgendaModal = 'load' | 'assign' | 'edit';
 
 export default function Agenda({ professional, selectedDate, panel, windows, slots, appointments, tones, month: serverMonth, now }: Props) {
     const [month, setMonth] = useState(serverMonth);
@@ -50,6 +52,9 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
     const [openAppointmentId, setOpenAppointmentId] = useState<number | null>(null);
     const openAppointment = appointments.find((appointment) => appointment.id === openAppointmentId) ?? null;
     const { ask, dialog } = useConfirm();
+    const permissions = usePage<SharedData>().props.auth.user?.permissions;
+    const canEditDay = hasPermission(permissions, Permission.OwnAvailabilityProgram) && selectedDate >= wallDate(now);
+    const canDelete = hasPermission(permissions, Permission.OwnAvailabilityDelete);
     const clinic = useClinic();
     const hours = clinicHours(selectedDate, clinic);
     const openMinutes = clockMinutes(hours?.opensAt ?? clinic.opensAt);
@@ -180,6 +185,14 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
                 freeSlots={slots}
                 onFreeSelect={openAssign}
             />
+            <DayWindowsList
+                className="mb-[var(--space-sm)]"
+                windows={windows}
+                appointments={appointments}
+                slotMinutes={professional.slot_duration_minutes}
+                onEdit={canEditDay ? () => setModal('edit') : undefined}
+                onDelete={canDelete ? removeWindow : undefined}
+            />
             {dayActions()}
         </>
     );
@@ -214,27 +227,6 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
                         freeSlots={sobreturnoSlots}
                         onFreeSelect={loadWindow}
                     />
-                    {windows.length > 0 ? (
-                        <PanelScroll className="pt-[var(--space-sm)]">
-                            {windows.map((window) => (
-                                <ListRow key={window.id}>
-                                    <span>
-                                        Franja {wallTime(window.starts_at)} — {wallTime(window.ends_at)}
-                                    </span>
-                                    <Btn
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        className="shrink-0 self-start"
-                                        onClick={() => removeWindow(window.id)}
-                                    >
-                                        <Trash2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                        Borrar franja
-                                    </Btn>
-                                </ListRow>
-                            ))}
-                        </PanelScroll>
-                    ) : null}
                 </div>
             </ConfirmDialog>
         ) : null;
@@ -272,6 +264,17 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
                 />
             </PageScreen>
             {loadModal}
+            {modal === 'edit' ? (
+                <EditDayWindowsDialog
+                    date={selectedDate}
+                    now={now}
+                    windows={windows}
+                    appointments={appointments}
+                    slotMinutes={professional.slot_duration_minutes}
+                    submitUrl="/agenda/windows/day"
+                    onDismiss={() => setModal(null)}
+                />
+            ) : null}
             {modal === 'assign' && assignStartsAt ? (
                 <BookingConfirmDialog
                     professional={{ id: professional.id, name: professional.user.name, specialties: professional.specialties }}

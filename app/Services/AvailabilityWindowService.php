@@ -122,6 +122,96 @@ class AvailabilityWindowService
         });
     }
 
+    /**
+     * Replace every window of one civil day with `$ranges` (all-or-nothing). Empty `$ranges` clears the day.
+     * Every reservation of that day has to fit entirely inside one of the new ranges.
+     *
+     * @param  list<array{start: string, end: string}>  $ranges  HH:mm
+     * @return list<AvailabilityWindow>
+     */
+    public function replaceDay(Professional $professional, string $date, array $ranges): array
+    {
+        $day = Carbon::parse($date)->startOfDay();
+
+        if ($day->toDateString() < now()->toDateString()) {
+            throw ValidationException::withMessages([
+                'date' => 'No se puede editar un día anterior a hoy: '.$day->format('d/m/Y').'.',
+            ]);
+        }
+
+        $planned = collect($ranges)
+            ->map(fn (array $range) => [
+                'starts_at' => Carbon::parse($day->toDateString().' '.$range['start']),
+                'ends_at' => Carbon::parse($day->toDateString().' '.$range['end']),
+            ])
+            ->sortBy(fn (array $window) => $window['starts_at']->getTimestamp())
+            ->values();
+
+        foreach ($planned as $window) {
+            $this->assertWindowSpan($professional, $window['starts_at'], $window['ends_at']);
+        }
+
+        foreach ($planned as $index => $window) {
+            $next = $planned->get($index + 1);
+
+            if ($next !== null && $window['ends_at']->gt($next['starts_at'])) {
+                throw ValidationException::withMessages([
+                    'ranges' => sprintf(
+                        'El %s las franjas %s–%s y %s–%s se solapan. Ajustá esos horarios para que no se pisen.',
+                        $day->format('d/m/Y'),
+                        $window['starts_at']->format('H:i'),
+                        $window['ends_at']->format('H:i'),
+                        $next['starts_at']->format('H:i'),
+                        $next['ends_at']->format('H:i'),
+                    ),
+                ]);
+            }
+        }
+
+        $dayEnd = $day->copy()->addDay();
+
+        return DB::transaction(function () use ($professional, $day, $dayEnd, $planned) {
+            /* Same lock as booking (d39): a concurrent reservation waits until the day is rewritten. */
+            $current = AvailabilityWindow::query()
+                ->forProfessional($professional)
+                ->overlapping($day, $dayEnd)
+                ->lockForUpdate()
+                ->get();
+
+            $orphans = Appointment::query()
+                ->forProfessional($professional)
+                ->where('starts_at', '>=', $day)
+                ->where('starts_at', '<', $dayEnd)
+                ->orderBy('starts_at')
+                ->get()
+                ->reject(fn (Appointment $appointment) => $planned->contains(
+                    fn (array $window) => $window['starts_at']->lte($appointment->starts_at) && $window['ends_at']->gte($appointment->ends_at),
+                ));
+
+            if ($orphans->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'ranges' => sprintf(
+                        'El %s estos turnos quedarían fuera de las franjas: %s. Dejalos dentro de una franja o cancelalos primero.',
+                        $day->format('d/m/Y'),
+                        $orphans
+                            ->map(fn (Appointment $appointment) => $appointment->starts_at->format('H:i').'–'.$appointment->ends_at->format('H:i'))
+                            ->implode(', '),
+                    ),
+                ]);
+            }
+
+            AvailabilityWindow::query()->whereKey($current->modelKeys())->delete();
+
+            return $planned
+                ->map(fn (array $window) => AvailabilityWindow::query()->create([
+                    'professional_id' => $professional->id,
+                    'starts_at' => $window['starts_at'],
+                    'ends_at' => $window['ends_at'],
+                ]))
+                ->all();
+        });
+    }
+
     public function delete(AvailabilityWindow $window): void
     {
         $hasAppointments = Appointment::query()

@@ -14,14 +14,14 @@ import Hint from '@/Components/Surfaces/Hint';
 import Panel from '@/Components/Surfaces/Panel';
 import Results from '@/Components/Surfaces/Results';
 import SlotRow from '@/Components/Surfaces/SlotRow';
+import { eraseRange, paintRange, toMinutes, toTime, type Range } from '@/lib/ranges';
 import { clockMinutes, closedWeekdays, isClinicOpen, sharedClinicBounds, useClinic } from '@/lib/clinic';
-import { formatDateLabel, isWeekendKey, minutesBetween, pad2, weekdayKeysOfMonth } from '@/lib/datetime';
+import { formatDateLabel, isWeekendKey, minutesBetween, weekdayKeysOfMonth } from '@/lib/datetime';
 import type { ProfessionalRecord } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
 import { CalendarCheck, Check, ChevronRight, Minus, Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-type Range = { start: string; end: string };
 type Tone = 'empty' | 'has' | 'full';
 
 type Props = {
@@ -41,59 +41,6 @@ const PROGRAM_LEGEND = [
     { tone: 'full' as const, label: 'Todo reservado' },
     { tone: 'selected' as const, label: 'Seleccionado' },
 ];
-
-function toMinutes(time: string): number {
-    const [hour, minute] = time.split(':').map(Number);
-
-    return (hour ?? 0) * 60 + (minute ?? 0);
-}
-
-function toTime(minutes: number): string {
-    return `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`;
-}
-
-function sortRanges(ranges: Range[]): Range[] {
-    return [...ranges].sort((a, b) => a.start.localeCompare(b.start));
-}
-
-/** Union: overlapping or touching ranges merge into one, so the server never sees overlaps. */
-function paintRange(ranges: Range[], start: number, end: number): Range[] {
-    let from = start;
-    let to = end;
-    const rest = ranges.filter((range) => {
-        const rangeStart = toMinutes(range.start);
-        const rangeEnd = toMinutes(range.end);
-        if (rangeStart > to || rangeEnd < from) {
-            return true;
-        }
-        from = Math.min(from, rangeStart);
-        to = Math.max(to, rangeEnd);
-
-        return false;
-    });
-
-    return sortRanges([...rest, { start: toTime(from), end: toTime(to) }]);
-}
-
-/** Subtract [start, end); leftovers shorter than one slot are dropped. */
-function eraseRange(ranges: Range[], start: number, end: number, minLength: number): Range[] {
-    return sortRanges(
-        ranges.flatMap((range) => {
-            const rangeStart = toMinutes(range.start);
-            const rangeEnd = toMinutes(range.end);
-            if (rangeStart >= end || rangeEnd <= start) {
-                return [range];
-            }
-
-            return [
-                [rangeStart, Math.min(start, rangeEnd)],
-                [Math.max(end, rangeStart), rangeEnd],
-            ]
-                .filter(([pieceStart, pieceEnd]) => pieceEnd - pieceStart >= minLength)
-                .map(([pieceStart, pieceEnd]) => ({ start: toTime(pieceStart), end: toTime(pieceEnd) }));
-        }),
-    );
-}
 
 export default function Program({
     professional,
@@ -293,7 +240,7 @@ export default function Program({
                             <div className="flex min-h-0 shrink-0 flex-col md:h-full md:items-center md:justify-center">{renderCalendar()}</div>
                             <Panel title="Elegí los días" className="gap-0 max-md:h-auto max-md:flex-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:[&>h2]:sr-only">
                                 <Hint id="program-when-hint" className="m-0 max-w-none text-left">
-                                    Tocá o arrastrá los días libres. Los que ya tienen franjas o turnos no se pueden elegir.
+                                    Tocá o arrastrá los días libres. Los que ya tienen franjas o turnos no se pueden elegir: editalos desde el día en la agenda.
                                 </Hint>
                                 <div className="mt-[var(--space-xs)] flex min-h-0 flex-1 flex-col items-start gap-[var(--space-sm)] md:overflow-y-auto">
                                     <WhenToolbar

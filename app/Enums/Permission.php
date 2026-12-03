@@ -7,6 +7,7 @@ use App\Models\User;
 enum Permission: string
 {
     case PortalHome = 'portal.home';
+    case StaffHome = 'staff.home';
     case ProfessionalsBrowse = 'professionals.browse';
     case AppointmentsBook = 'appointments.book';
 
@@ -79,6 +80,7 @@ enum Permission: string
     public static function forRole(string $role): array
     {
         $staff = [
+            self::StaffHome,
             self::ProfessionalsBrowse,
             self::AppointmentsCancel,
             self::AppointmentsAssign,

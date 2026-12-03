@@ -76,13 +76,14 @@ class SearchHardeningTest extends TestCase
             ->assertRedirect(route('admin.search.appointments'));
     }
 
-    public function test_admin_home_lands_on_surgery_calendar(): void
+    public function test_admin_home_renders_staff_home(): void
     {
         $admin = $this->makeAdmin();
 
         $this->actingAs($admin)
             ->get('/admin')
-            ->assertRedirect(route('admin.surgeries.calendar'));
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Admin/Home'));
 
         $this->actingAs($admin)
             ->get('/admin/cirugias/calendario')

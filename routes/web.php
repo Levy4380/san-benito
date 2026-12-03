@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminController as AdminAdminController;
 use App\Http\Controllers\Admin\AppointmentController as AdminAppointmentController;
 use App\Http\Controllers\Admin\ClinicScheduleController as AdminClinicScheduleController;
 use App\Http\Controllers\Admin\HealthInsuranceController as AdminHealthInsuranceController;
+use App\Http\Controllers\Admin\HomeController as AdminHomeController;
 use App\Http\Controllers\Admin\PatientController as AdminPatientController;
 use App\Http\Controllers\Admin\ProfessionalController as AdminProfessionalController;
 use App\Http\Controllers\Admin\ProfessionalHealthInsuranceController as AdminProfessionalHealthInsuranceController;
@@ -243,7 +244,9 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('admin')->name('admin.')->group(function () {
-        Route::get('/', fn () => redirect()->route('admin.surgeries.calendar'))->name('home');
+        Route::get('/', [AdminHomeController::class, 'index'])
+            ->middleware(Permission::middleware(Permission::StaffHome))
+            ->name('home');
 
         Route::middleware(Permission::middleware(Permission::AppointmentsCatalogView))->group(function () {
             Route::get('/buscar/turnos', [AdminAppointmentController::class, 'index'])->name('search.appointments');

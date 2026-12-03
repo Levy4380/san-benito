@@ -1,5 +1,6 @@
 export const Permission = {
     PortalHome: 'portal.home',
+    StaffHome: 'staff.home',
     ProfessionalsBrowse: 'professionals.browse',
     AppointmentsBook: 'appointments.book',
     OwnAppointmentsView: 'own.appointments.view',

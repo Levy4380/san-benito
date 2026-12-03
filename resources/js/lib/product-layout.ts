@@ -13,6 +13,7 @@ const PRODUCT_PAGES = new Set([
     'Appointments/History',
     'Settings/Profile',
     'Settings/Password',
+    'Admin/Home',
     'Admin/Appointments',
     'Admin/Surgeries',
     'Admin/SurgeryCalendar',
@@ -28,7 +29,7 @@ const PRODUCT_PAGES = new Set([
     'Admin/HealthInsuranceEdit',
 ]);
 
-const HOME_PAGES = new Set(['Patient/Home', 'Professional/Home']);
+const HOME_PAGES = new Set(['Patient/Home', 'Professional/Home', 'Admin/Home']);
 
 export function isProductPage(name: string): boolean {
     return PRODUCT_PAGES.has(name);

@@ -1,7 +1,6 @@
 import AgendaDialog from '@/Components/Admin/AgendaDialog';
-import DayTimeline from '@/Components/Calendar/DayTimeline';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
-import { formatDateLabel } from '@/lib/datetime';
+import DayTimeline from '@/Components/Calendar/DayTimeline';
 import { getJson } from '@/lib/json';
 import type { AppointmentRecord } from '@/types';
 import { useEffect, useState } from 'react';
@@ -56,7 +55,6 @@ export default function PatientAgendaModal({ patientId, name, onDismiss }: Props
         <>
             <AgendaDialog
                 title={`Agenda de ${name}`}
-                message={selectedDate ? formatDateLabel(selectedDate) : undefined}
                 onDismiss={onDismiss}
                 failed={failed}
                 month={month}
@@ -72,11 +70,10 @@ export default function PatientAgendaModal({ patientId, name, onDismiss }: Props
                     setMonth(next);
                     setDate(next);
                 }}
-                panelTitle={selectedDate ? `Turnos del ${formatDateLabel(selectedDate)}` : undefined}
-                panel={
+                timeline={
                     data && selectedDate ? (
                         <DayTimeline
-                            className="mt-[var(--space-xs)] min-h-[12rem] flex-1"
+                            className="min-h-[12rem] flex-1"
                             date={selectedDate}
                             now={data.timeline.now}
                             stepMinutes={20}
@@ -94,11 +91,7 @@ export default function PatientAgendaModal({ patientId, name, onDismiss }: Props
                 }
             />
             {openAppointment ? (
-                <AppointmentDetailDialog
-                    appointment={openAppointment}
-                    onDismiss={() => setOpenAppointmentId(null)}
-                    onChanged={reload}
-                />
+                <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} onChanged={reload} />
             ) : null}
         </>
     );

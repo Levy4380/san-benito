@@ -237,7 +237,7 @@ const under = (prefix: string) => (path: string) => path === prefix || path.star
 /**
  * Three destinations per role (the daily ones); everything else lives under «Más».
  * Patient: Inicio · Reservar · Mis turnos. Professional: Inicio · Agenda · Pacientes.
- * Staff: Cirugías · Profesionales · Pacientes.
+ * Staff: Inicio · Cirugías · Profesionales.
  */
 export function bottomTabsFor(roles: RoleName[], permissions: string[]): BottomTab[] {
     const role = primaryRole(roles);
@@ -255,9 +255,9 @@ export function bottomTabsFor(roles: RoleName[], permissions: string[]): BottomT
                     { href: '/profesional/mis-pacientes', label: 'Pacientes', icon: Users, permission: Permission.OwnPatientsView, match: under('/profesional/mis-pacientes') },
                 ]
               : [
+                    { href: '/admin', label: 'Inicio', icon: Home, permission: Permission.StaffHome, match: (path) => path === '/admin' },
                     { href: '/admin/cirugias/calendario', label: 'Cirugías', icon: ClipboardPlus, permission: Permission.SurgeriesCatalogView, match: under('/admin/cirugias') },
                     { href: '/admin/profesionales', label: 'Profesionales', icon: Stethoscope, permission: Permission.ProfessionalsCatalogView, match: under('/admin/profesionales') },
-                    { href: '/admin/pacientes', label: 'Pacientes', icon: Users, permission: Permission.PatientsCatalogView, match: under('/admin/pacientes') },
                 ];
 
     return tabs.filter((tab) => hasPermission(permissions, tab.permission));

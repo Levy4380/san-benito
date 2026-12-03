@@ -226,6 +226,20 @@ class AdminSurgeryService
     }
 
     /**
+     * Staff home: the first surgeries scheduled today (d53).
+     *
+     * @return Collection<int, Surgery>
+     */
+    public function scheduledToday(int $limit = 3): Collection
+    {
+        return Surgery::query()
+            ->with(['patient', 'professional.user', 'professional.specialties', 'healthInsurance'])
+            ->scheduledOnDate(now()->toDateString())
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
      * @return array<string, int>
      */
     public function monthScheduledCounts(Carbon|string $monthStart, Carbon|string $monthEnd, ?int $professionalId = null): array

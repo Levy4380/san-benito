@@ -572,7 +572,8 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($admin)
             ->get('/admin')
-            ->assertRedirect(route('admin.surgeries.calendar'));
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Admin/Home'));
 
         $this->actingAs($admin)
             ->get('/admin/buscar/turnos?by=professional&professional_id='.$professional->id)

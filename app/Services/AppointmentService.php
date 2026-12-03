@@ -280,6 +280,22 @@ class AppointmentService
     }
 
     /**
+     * Staff home: the next reservations of the rest of today, any professional (d53).
+     *
+     * @return Collection<int, Appointment>
+     */
+    public function upcomingTodayForStaff(int $limit = 3): Collection
+    {
+        return Appointment::query()
+            ->with(['professional.user', 'professional.specialties', 'patient.user', 'specialty'])
+            ->where('starts_at', '>', now())
+            ->where('starts_at', '<=', now()->endOfDay())
+            ->orderBy('starts_at')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
      * @return Collection<int, Appointment>
      */
     public function upcomingForPatient(Patient $patient): Collection

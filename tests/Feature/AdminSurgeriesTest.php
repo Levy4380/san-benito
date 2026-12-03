@@ -65,7 +65,7 @@ class AdminSurgeriesTest extends TestCase
         $patient = $this->makePatient();
         $professional = $this->makeProfessional();
 
-        $this->actingAs($admin)->get('/admin')->assertRedirect('/admin/cirugias/calendario');
+        $this->actingAs($admin)->get('/admin')->assertOk()->assertInertia(fn ($page) => $page->component('Admin/Home'));
 
         $this->actingAs($admin)
             ->get('/admin/buscar/turnos')

@@ -78,6 +78,13 @@ export function addMonths(dateKey: string, delta: number): string {
     return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-01`;
 }
 
+export function addDays(dateKey: string, delta: number): string {
+    const [year, month, day] = dateKey.split('-').map(Number);
+    const date = new Date(year, (month ?? 1) - 1, (day ?? 1) + delta);
+
+    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
 export function lastDateOfMonth(monthKey: string): string {
     const [year, month] = monthKey.split('-').map(Number);
     const last = new Date(year, month ?? 1, 0).getDate();

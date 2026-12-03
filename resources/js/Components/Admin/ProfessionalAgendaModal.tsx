@@ -1,18 +1,17 @@
 import AgendaDialog from '@/Components/Admin/AgendaDialog';
-import EditDayWindowsDialog from '@/Components/Agenda/EditDayWindowsDialog';
+import DayWindowsEditor from '@/Components/Agenda/DayWindowsEditor';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
 import { Btn } from '@/Components/Form/Btn';
 import { addMinutes } from '@/lib/booking';
 import { clinicHours, clockMinutes, useClinic } from '@/lib/clinic';
-import { wallDate } from '@/lib/datetime';
 import { getJson } from '@/lib/json';
 import { overbookSlots } from '@/lib/overbook';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { AppointmentRecord, AvailabilityWindowRecord, ProfessionalRecord, SharedData, Slot } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarPlus, Pencil } from 'lucide-react';
+import { CalendarClock, CalendarPlus, Pencil } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 type AgendaPayload = {
@@ -73,7 +72,6 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
     const canProgram = hasPermission(permissions, Permission.AvailabilityProgram);
     const assigning = hasPermission(permissions, Permission.AppointmentsAssign);
     const selectedDate = data?.selectedDate ?? null;
-    const canEditDay = Boolean(canProgram && data && selectedDate && selectedDate >= wallDate(data.timeline.now));
     const openAppointment = data?.timeline.appointments.find((appointment) => appointment.id === openAppointmentId) ?? null;
     const hours = selectedDate ? clinicHours(selectedDate, clinic) : null;
     const openMinutes = clockMinutes(hours?.opensAt ?? clinic.opensAt);
@@ -127,33 +125,42 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
                     setMonth(next);
                     setDate(next);
                 }}
-                calendarActions={
+                actions={
                     canProgram ? (
-                        <Btn asChild variant="outline">
-                            <Link href={`/admin/profesionales/${professionalId}/programar`}>
-                                <CalendarPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                Programar horarios
-                            </Link>
-                        </Btn>
-                    ) : null
-                }
-                dayActions={
-                    canEditDay ? (
-                        <Btn
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="size-[var(--control-h)] min-h-[var(--control-h)]"
-                            aria-label="Editar franjas del día"
-                            title="Editar franjas del día"
-                            onClick={() => setEditingDay(true)}
-                        >
-                            <Pencil className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                        </Btn>
+                        <>
+                            <Btn type="button" variant="outline" aria-pressed={editingDay} onClick={() => setEditingDay((on) => !on)}>
+                                {editingDay ? (
+                                    <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                ) : (
+                                    <Pencil className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                )}
+                                {editingDay ? 'Ver turnos' : 'Editar franjas'}
+                            </Btn>
+                            <Btn asChild variant="outline">
+                                <Link href={`/admin/profesionales/${professionalId}/programar`}>
+                                    <CalendarPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                    Programar horarios
+                                </Link>
+                            </Btn>
+                        </>
                     ) : null
                 }
                 timeline={
-                    data && selectedDate ? (
+                    data && selectedDate && editingDay ? (
+                        <DayWindowsEditor
+                            key={selectedDate}
+                            date={selectedDate}
+                            now={data.timeline.now}
+                            windows={data.timeline.windows}
+                            appointments={data.timeline.appointments}
+                            slotMinutes={data.professional.slot_duration_minutes}
+                            submitUrl={`/professionals/${professionalId}/windows/day`}
+                            onSaved={() => {
+                                setEditingDay(false);
+                                reload();
+                            }}
+                        />
+                    ) : data && selectedDate ? (
                         <DayTimeline
                             className="min-h-[12rem] flex-1"
                             date={selectedDate}
@@ -200,21 +207,6 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
             ) : null}
             {openAppointment ? (
                 <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} onChanged={reload} />
-            ) : null}
-            {data && editingDay && selectedDate ? (
-                <EditDayWindowsDialog
-                    date={selectedDate}
-                    now={data.timeline.now}
-                    windows={data.timeline.windows}
-                    appointments={data.timeline.appointments}
-                    slotMinutes={data.professional.slot_duration_minutes}
-                    submitUrl={`/professionals/${professionalId}/windows/day`}
-                    onDismiss={() => setEditingDay(false)}
-                    onSaved={() => {
-                        setEditingDay(false);
-                        reload();
-                    }}
-                />
             ) : null}
         </>
     );

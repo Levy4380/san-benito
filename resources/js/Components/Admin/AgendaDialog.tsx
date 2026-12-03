@@ -19,10 +19,8 @@ type Props = {
     legend: CalLegendItem[];
     onSelect: (date: string) => void;
     onMonthChange: (month: string) => void;
-    /** Multi-day actions (e.g. «Programar horarios»): live with the calendar, not with the day. */
-    calendarActions?: ReactNode;
-    /** Small actions for the selected day, next to its date (e.g. edit its franjas). */
-    dayActions?: ReactNode;
+    /** Up to two buttons side by side under the day (e.g. «Editar franjas» · «Programar horarios»). */
+    actions?: ReactNode;
     /** The day itself: a bare `DayTimeline`, where everything for that day is managed. */
     timeline: ReactNode;
 };
@@ -32,7 +30,7 @@ const iconBtn = 'size-[var(--control-h)] min-h-[var(--control-h)]';
 /**
  * Staff «Ver agenda» modal (professional or patient). The date appears once, in the day bar
  * (‹ fecha ›); the day below is only its timeline.
- * - md+: calendar (+ multi-day actions) | day bar + timeline.
+ * - md+: calendar | day bar + timeline + actions.
  * - phone: day bar + timeline; the date button folds the calendar open above the day and
  *   picking a date folds it again. No «‹ Calendario» step, no automatic jump.
  */
@@ -47,8 +45,7 @@ export default function AgendaDialog({
     legend,
     onSelect,
     onMonthChange,
-    calendarActions,
-    dayActions,
+    actions,
     timeline,
 }: Props) {
     const [calendarOpen, setCalendarOpen] = useState(false);
@@ -104,7 +101,6 @@ export default function AgendaDialog({
             >
                 <ChevronRight className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
             </Btn>
-            {dayActions}
         </div>
     );
 
@@ -133,13 +129,13 @@ export default function AgendaDialog({
                             onMonthChange={onMonthChange}
                             legend={legend}
                         />
-                        {calendarActions ? <div className="flex flex-wrap justify-end gap-[0.5rem] *:max-md:flex-1">{calendarActions}</div> : null}
                     </div>
                     <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] max-md:contents md:h-full">
                         {dayBar}
                         <div className="flex min-h-0 flex-1 flex-col max-md:order-3">
                             {timeline ?? <DayTimeline className="min-h-[12rem] flex-1" date={shellDate} stepMinutes={20} bands={[]} blocks={[]} />}
                         </div>
+                        {actions ? <div className="grid shrink-0 grid-cols-2 gap-[0.5rem] *:w-full max-md:order-4">{actions}</div> : null}
                     </div>
                 </div>
             )}

@@ -10,7 +10,7 @@ export default function SurgeryCard({ surgery, onOpen }: { surgery: SurgeryRecor
     const showProfessional = canSeeAppointmentProfessional(usePage<SharedData>().props.auth.user?.roles ?? []);
 
     return (
-        <BookingCard as="button" className="items-start text-left" onClick={() => onOpen(surgery.id)} aria-haspopup="dialog">
+        <BookingCard as="button" className="items-start text-left" onClick={() => onOpen(surgery.id)} aria-label="Ver detalle de la cirugía">
             {surgery.starts_at && surgery.ends_at ? (
                 <span className="text-sm text-ink-2">
                     {surgeryShortDate(surgery.starts_at.slice(0, 10))} · {surgeryRange(surgery.starts_at, surgery.ends_at)}

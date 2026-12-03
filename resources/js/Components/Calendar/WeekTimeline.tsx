@@ -214,7 +214,7 @@ export default function WeekTimeline({ today, now, appointments, onSelect }: Pro
                 >
                     <ChevronLeft className="size-[1.35rem] shrink-0" aria-hidden strokeWidth={2} />
                 </Btn>
-                <h2 className="min-w-0 flex-1 text-center text-[length:var(--text-md)] leading-[1.2] first-letter:uppercase">
+                <h2 className="min-w-0 flex-1 text-center text-[length:var(--text-md)] leading-[1.2] capitalize">
                     {rangeLabel(days[0] ?? todayKey, days[days.length - 1] ?? todayKey)}
                 </h2>
                 <Btn
@@ -230,7 +230,7 @@ export default function WeekTimeline({ today, now, appointments, onSelect }: Pro
             </div>
             <div className="timeline-wrap border-rule bg-paper flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-card)] border">
                 <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-                    <div className="grid" style={{ gridTemplateColumns: columnsTemplate }} role="group" aria-label="Reservas por día y hora">
+                    <div className="grid" style={{ gridTemplateColumns: columnsTemplate }} aria-label="Reservas por día y hora">
                         <div className="border-rule bg-paper sticky top-0 z-[1] border-b" />
                         {days.map((date) => (
                             <h3

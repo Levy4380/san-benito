@@ -1,19 +1,19 @@
 import AgendaDialog from '@/Components/Admin/AgendaDialog';
-import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
-import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
-import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
+import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
+import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
+import Combobox from '@/Components/Form/Combobox';
+import Field from '@/Components/Form/Field';
 import Hint from '@/Components/Surfaces/Hint';
-import { addMinutes } from '@/lib/booking';
 import { clinicHours, clockMinutes, useClinic } from '@/lib/clinic';
-import { formatDateLabel } from '@/lib/datetime';
+import { formatDateLabel, wallTime } from '@/lib/datetime';
 import { getJson } from '@/lib/json';
 import { overbookSlots } from '@/lib/overbook';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { AppointmentRecord, AvailabilityWindowRecord, ProfessionalRecord, SharedData, Slot } from '@/types';
-import { Link, usePage } from '@inertiajs/react';
-import { CalendarPlus, Plus } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { CalendarPlus, Plus, UserPlus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 type AgendaPayload = {
@@ -27,7 +27,7 @@ type AgendaPayload = {
         now: string;
     };
     bookingTones: Record<string, 'empty' | 'has'>;
-    acceptedHealthInsuranceIds: number[];
+    patients?: { id: number; name: string; dni: string }[];
 };
 
 type Props = {
@@ -45,8 +45,12 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
     const [month, setMonth] = useState('');
     const [data, setData] = useState<AgendaPayload | null>(null);
     const [failed, setFailed] = useState(false);
+    const [bookingOpen, setBookingOpen] = useState(false);
     const [overbookOpen, setOverbookOpen] = useState(false);
-    const [confirming, setConfirming] = useState<{ startsAt: string; overbook: boolean } | null>(null);
+    const [assignStartsAt, setAssignStartsAt] = useState<string | undefined>(undefined);
+    const [patientId, setPatientId] = useState('');
+    const [specialtyId, setSpecialtyId] = useState<number | null>(null);
+    const [pickHint, setPickHint] = useState<string | null>(null);
     const [openAppointmentId, setOpenAppointmentId] = useState<number | null>(null);
     const [version, setVersion] = useState(0);
     const reload = () => setVersion((current) => current + 1);
@@ -60,6 +64,7 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
             .then((payload) => {
                 setData(payload);
                 setMonth(`${payload.selectedDate.slice(0, 7)}-01`);
+                setSpecialtyId((current) => current ?? payload.specialtyId);
             })
             .catch(() => {
                 if (!controller.signal.aborted) {
@@ -73,7 +78,9 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
     const canProgram = hasPermission(auth.user?.permissions, Permission.AvailabilityProgram);
     const selectedDate = data?.selectedDate ?? null;
     const openAppointment = data?.timeline.appointments.find((appointment) => appointment.id === openAppointmentId) ?? null;
-    const assigning = hasPermission(auth.user?.permissions, Permission.AppointmentsAssign);
+    const assigning = Boolean(data?.patients);
+    const onlySpecialty = data && data.professional.specialties.length === 1 ? data.professional.specialties[0] : null;
+    const selectedSpecialtyId = specialtyId ?? onlySpecialty?.id ?? null;
     const hours = selectedDate ? clinicHours(selectedDate, clinic) : null;
     const openMinutes = clockMinutes(hours?.opensAt ?? clinic.opensAt);
     const closeMinutes = clockMinutes(hours?.closesAt ?? clinic.closesAt);
@@ -108,14 +115,46 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
         setDate(next);
     };
 
-    const openBooking = (startsAt: string) => setConfirming({ startsAt, overbook: false });
+    const openBooking = (startsAt: string) => {
+        setAssignStartsAt(startsAt);
+        setBookingOpen(true);
+        setPickHint(null);
+    };
 
-    const pickOverbook = (startsAt: string) => setConfirming({ startsAt, overbook: !data?.slots.some((slot) => slot.starts_at === startsAt) });
+    const closeBooking = () => {
+        setBookingOpen(false);
+        setAssignStartsAt(undefined);
+        setPatientId('');
+        setPickHint(null);
+    };
 
-    const booked = () => {
-        setConfirming(null);
+    const openOverbook = () => {
+        setOverbookOpen(true);
+        setPickHint(null);
+    };
+
+    const closeOverbook = () => {
         setOverbookOpen(false);
-        reload();
+        setPatientId('');
+        setPickHint(null);
+    };
+
+    const book = (startsAt: string, onDone: () => void) => {
+        if (!data || !selectedSpecialtyId || !patientId) {
+            setPickHint(!patientId ? 'Elegí un paciente.' : 'Elegí una especialidad.');
+            return;
+        }
+
+        setPickHint(null);
+        router.post(
+            `/professionals/${data.professional.id}/appointments`,
+            {
+                starts_at: startsAt,
+                specialty_id: selectedSpecialtyId,
+                patient_id: Number(patientId),
+            },
+            { onSuccess: onDone },
+        );
     };
 
     const panel =
@@ -153,7 +192,7 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
                             </Btn>
                         ) : null}
                         {assigning ? (
-                            <Btn type="button" onClick={() => setOverbookOpen(true)}>
+                            <Btn type="button" onClick={openOverbook}>
                                 <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                                 Cargar sobreturno
                             </Btn>
@@ -162,6 +201,46 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
                 ) : null}
             </div>
         ) : null;
+
+    const selectors = data ? (
+        <>
+            {onlySpecialty ? null : (
+                <Field label="Especialidad" htmlFor="agenda_specialty_id" className="shrink-0">
+                    <Combobox
+                        id="agenda_specialty_id"
+                        value={selectedSpecialtyId != null ? String(selectedSpecialtyId) : ''}
+                        placeholder="Elegí una especialidad"
+                        onChange={(value) => setSpecialtyId(value ? Number(value) : null)}
+                        options={[
+                            { value: '', label: 'Elegí una especialidad' },
+                            ...data.professional.specialties.map((specialty) => ({
+                                value: String(specialty.id),
+                                label: specialty.name,
+                            })),
+                        ]}
+                    />
+                </Field>
+            )}
+            {data.patients ? (
+                <Field label="Paciente" htmlFor="agenda_patient_id" className="shrink-0">
+                    <Combobox
+                        id="agenda_patient_id"
+                        value={patientId}
+                        placeholder="Elegí un paciente"
+                        searchLabel="Buscar por nombre o DNI"
+                        onChange={setPatientId}
+                        options={[
+                            { value: '', label: 'Elegí un paciente' },
+                            ...data.patients.map((patient) => ({
+                                value: String(patient.id),
+                                label: `${patient.name} · DNI ${patient.dni}`,
+                            })),
+                        ]}
+                    />
+                </Field>
+            ) : null}
+        </>
+    ) : null;
 
     return (
         <>
@@ -183,17 +262,30 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
                 panelTitle={selectedDate ? `Agenda del ${formatDateLabel(selectedDate)}` : undefined}
                 panel={panel}
             />
-            {data && overbookOpen && selectedDate ? (
+            {data && bookingOpen && assignStartsAt ? (
                 <ConfirmDialog
-                    title="Cargar sobreturno"
-                    message={formatDateLabel(selectedDate)}
-                    onDismiss={() => setOverbookOpen(false)}
-                    kind="workspace"
+                    title="Asignar turno"
+                    message={`${formatDateLabel(data.selectedDate)} · ${wallTime(assignStartsAt)} hs`}
+                    onDismiss={closeBooking}
+                    kind="info"
                 >
+                    <div className="flex max-h-[60dvh] min-h-0 flex-col gap-[var(--space-sm)]">
+                        {selectors}
+                        {pickHint ? <Hint className="m-0 text-danger">{pickHint}</Hint> : null}
+                    </div>
+                    <DialogActions>
+                        <Btn type="button" className="min-w-[6.5rem]" onClick={() => book(assignStartsAt, closeBooking)}>
+                            <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                            Asignar turno
+                        </Btn>
+                    </DialogActions>
+                </ConfirmDialog>
+            ) : null}
+            {data && overbookOpen && selectedDate ? (
+                <ConfirmDialog title="Cargar sobreturno" message={formatDateLabel(selectedDate)} onDismiss={closeOverbook} kind="workspace">
                     <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-sm)]">
-                        <Hint className="m-0">
-                            Elegí un horario: dentro de una franja se asigna el hueco libre; fuera de ella queda como sobreturno.
-                        </Hint>
+                        {selectors}
+                        {pickHint ? <Hint className="m-0 text-danger">{pickHint}</Hint> : null}
                         <DayTimeline
                             className="min-h-[12rem] flex-1"
                             date={selectedDate}
@@ -212,33 +304,17 @@ export default function ProfessionalAgendaModal({ professionalId, name, onDismis
                                 subtitle: appointment.specialty?.name,
                             }))}
                             freeSlots={sobreturnoSlots}
-                            onFreeSelect={pickOverbook}
+                            onFreeSelect={(startsAt) => book(startsAt, closeOverbook)}
                         />
                     </div>
                 </ConfirmDialog>
             ) : null}
-            {data && confirming ? (
-                <BookingConfirmDialog
-                    professional={{
-                        id: data.professional.id,
-                        name: data.professional.user.name,
-                        specialties: data.professional.specialties,
-                        healthInsuranceIds: data.acceptedHealthInsuranceIds,
-                    }}
-                    startsAt={confirming.startsAt}
-                    endsAt={
-                        data.slots.find((slot) => slot.starts_at === confirming.startsAt)?.ends_at ??
-                        addMinutes(confirming.startsAt, data.professional.slot_duration_minutes)
-                    }
-                    specialtyId={data.specialtyId}
-                    patient={null}
-                    overbook={confirming.overbook}
-                    onDismiss={() => setConfirming(null)}
-                    onBooked={booked}
-                />
-            ) : null}
             {openAppointment ? (
-                <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} onChanged={reload} />
+                <AppointmentDetailDialog
+                    appointment={openAppointment}
+                    onDismiss={() => setOpenAppointmentId(null)}
+                    onChanged={reload}
+                />
             ) : null}
         </>
     );

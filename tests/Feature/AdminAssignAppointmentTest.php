@@ -112,18 +112,13 @@ class AdminAssignAppointmentTest extends TestCase
         $this->assertDatabaseCount('appointments', 0);
     }
 
-    public function test_staff_find_patients_through_search_not_the_agenda_payload(): void
+    public function test_agenda_json_lists_patients_only_for_staff(): void
     {
         [$professional] = $this->professionalWithWindow();
         $patient = $this->makePatient();
 
         $this->actingAs($this->makeAdmin())
             ->getJson('/professionals/'.$professional->id.'/agenda')
-            ->assertOk()
-            ->assertJsonMissingPath('patients');
-
-        $this->actingAs($this->makeAdmin())
-            ->getJson('/patients/search?q='.$patient->dni)
             ->assertOk()
             ->assertJsonPath('patients.0.id', $patient->id)
             ->assertJsonPath('patients.0.dni', $patient->dni);

@@ -1,6 +1,6 @@
 import CalendarMonth, { type CalLegendItem } from '@/Components/Calendar/CalendarMonth';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
-import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
+import MobileDaySwap from '@/Components/Common/MobileDaySwap';
 import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
 import Empty from '@/Components/Surfaces/Empty';
 import Panel from '@/Components/Surfaces/Panel';
@@ -75,16 +75,24 @@ export default function AgendaDialog({
             {failed ? (
                 <Empty>No se pudo cargar la agenda.</Empty>
             ) : (
-                <CalendarDayLayout
-                    dayOpen={dayOpen}
-                    onBackToCalendar={() => setDayOpen(false)}
-                    calendar={calendar}
-                    panel={
-                        <Panel title={panelTitle} className="h-full min-h-0 gap-0">
+                <div className="grid min-h-0 flex-1 gap-[var(--space-sm)] overflow-hidden">
+                    <MobileDaySwap
+                        dayOpen={dayOpen}
+                        onBackToCalendar={() => setDayOpen(false)}
+                        calendar={<div className="flex min-h-0 flex-1 items-center justify-center">{calendar}</div>}
+                        panel={
+                            <Panel title={panelTitle} className="h-full min-h-0 gap-0">
+                                {dayPanel}
+                            </Panel>
+                        }
+                    />
+                    <div className="hidden min-h-0 gap-[var(--space-sm)] md:grid md:h-full md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-[var(--space-md)]">
+                        <div className="flex min-h-0 items-center justify-center">{calendar}</div>
+                        <Panel title={panelTitle} className="min-h-0 gap-0">
                             {dayPanel}
                         </Panel>
-                    }
-                />
+                    </div>
+                </div>
             )}
         </ConfirmDialog>
     );

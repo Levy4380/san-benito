@@ -1,7 +1,4 @@
 import { cva } from 'class-variance-authority';
-import type { MouseEvent } from 'react';
-
-import { formatDateLabel } from '@/lib/datetime';
 
 import { cn } from '@/lib/utils';
 import type { CalDay } from '@/lib/datetime';
@@ -20,7 +17,7 @@ const dayVariants = cva(
                 false: 'cursor-pointer',
             },
             past: {
-                true: 'opacity-70 saturate-50',
+                true: 'opacity-50',
                 false: '',
             },
             paint: {
@@ -48,10 +45,7 @@ type Props = {
     past?: boolean;
     disabled?: boolean;
     paint?: boolean;
-    /** Spoken day state, e.g. «Con turnos» (taken from the calendar legend). */
-    description?: string;
-    isToday?: boolean;
-    onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
+    onClick?: () => void;
 };
 
 export default function CalendarDay({
@@ -63,32 +57,22 @@ export default function CalendarDay({
     past = false,
     disabled = false,
     paint = false,
-    description,
-    isToday = false,
     onClick,
 }: Props) {
     const faded = muted && mark !== 'shifted';
-    const markLabel = mark === 'closed' ? 'Día cerrado' : mark === 'shifted' ? 'Horario distinto' : undefined;
-    const label = day.inMonth ? [formatDateLabel(day.key), isToday ? 'hoy' : null, description, markLabel].filter(Boolean).join(', ') : undefined;
 
     return (
         <button
             type="button"
             data-day={day.inMonth ? day.key : undefined}
             disabled={disabled || muted}
-            aria-label={label}
-            aria-pressed={paint || selected ? selected : undefined}
-            aria-current={isToday ? 'date' : undefined}
-            aria-hidden={day.inMonth ? undefined : true}
-            tabIndex={day.inMonth ? undefined : -1}
-            title={markLabel}
+            title={mark === 'closed' ? 'Día cerrado' : mark === 'shifted' ? 'Horario distinto' : undefined}
             className={cn(
                 dayVariants({ tone, muted: faded, past: past && !faded && mark !== 'closed', paint: paint && !disabled && !muted }),
                 mark === 'closed' && 'bg-day-closed text-day-closed-ink',
                 mark === 'closed' && !faded && !selected && 'opacity-45',
                 mark === 'shifted' && 'bg-day-shifted text-day-shifted-ink',
                 selected && 'bg-accent text-accent-ink shadow-[inset_0_0_0_2px_var(--color-day-ring)]',
-                isToday && !selected && 'underline decoration-2 underline-offset-[0.2em]',
             )}
             onClick={onClick}
         >

@@ -1,12 +1,12 @@
 import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal';
-import ResourceState from '@/Components/Feedback/ResourceState';
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
-import { useJsonResource } from '@/lib/use-json-resource';
+import Empty from '@/Components/Surfaces/Empty';
+import Hint from '@/Components/Surfaces/Hint';
 import { useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type Props = {
     title: string;
@@ -19,10 +19,29 @@ type Props = {
 
 export default function CreateNameModal({ title, message, submitLabel, loadUrl, storeUrl, onDismiss }: Props) {
     const form = useForm({ name: '' });
-    const resource = useJsonResource<unknown>(loadUrl);
-    const ready = resource.data !== null;
-    const loadFailed = resource.failed;
+    const [ready, setReady] = useState(false);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
+
+    useEffect(() => {
+        const controller = new AbortController();
+        setReady(false);
+        setLoadFailed(false);
+
+        fetch(loadUrl, {
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            signal: controller.signal,
+        })
+            .then((response) => (response.ok ? response.json() : Promise.reject(response)))
+            .then(() => setReady(true))
+            .catch(() => {
+                if (!controller.signal.aborted) {
+                    setLoadFailed(true);
+                }
+            });
+
+        return () => controller.abort();
+    }, [loadUrl]);
 
     return (
         <ConfirmDialog title={title} message={message} onDismiss={onDismiss}>
@@ -39,8 +58,10 @@ export default function CreateNameModal({ title, message, submitLabel, loadUrl, 
                 }}
             >
                 <div className="grid content-start">
-                    {!ready || loadFailed ? (
-                        <ResourceState resource={resource}>{() => null}</ResourceState>
+                    {loadFailed ? (
+                        <Empty>No se pudieron cargar los datos.</Empty>
+                    ) : !ready ? (
+                        <Hint>Cargando…</Hint>
                     ) : (
                         <Field label="Nombre" htmlFor="create_catalog_name" error={errors.name}>
                             <TextInput

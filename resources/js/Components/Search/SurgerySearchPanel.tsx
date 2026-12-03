@@ -8,15 +8,19 @@ import {
     surgeryCriteria,
     type SearchCriterion,
 } from '@/Components/Search/SearchCriteria';
+import { Btn } from '@/Components/Form/Btn';
 import Empty from '@/Components/Surfaces/Empty';
 import Filters, { type FilterValues } from '@/Components/Surfaces/Filters';
-import Pagination from '@/Components/Surfaces/Pagination';
 import Results from '@/Components/Surfaces/Results';
-import type { HealthInsurance, Paginated, ProfessionalRecord, Specialty, SurgeryRecord } from '@/types';
-import { router } from '@inertiajs/react';
+import type { HealthInsurance, ProfessionalRecord, Specialty, SurgeryRecord } from '@/types';
+import { Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
-type Paginator = Paginated<SurgeryRecord>;
+type Paginator = {
+    data: SurgeryRecord[];
+    prev_page_url: string | null;
+    next_page_url: string | null;
+};
 
 type FiltersState = {
     q: string;
@@ -326,7 +330,20 @@ export default function SurgerySearchPanel({
                                 ))}
                             </div>
                         )}
-                        <Pagination page={surgeries} label="cirugías" />
+                        {surgeries.prev_page_url || surgeries.next_page_url ? (
+                            <div className="mt-[var(--space-sm)] flex justify-end gap-[var(--space-sm)]">
+                                {surgeries.prev_page_url ? (
+                                    <Btn asChild variant="outline" size="sm">
+                                        <Link href={surgeries.prev_page_url}>Anterior</Link>
+                                    </Btn>
+                                ) : null}
+                                {surgeries.next_page_url ? (
+                                    <Btn asChild variant="outline" size="sm">
+                                        <Link href={surgeries.next_page_url}>Siguiente</Link>
+                                    </Btn>
+                                ) : null}
+                            </div>
+                        ) : null}
                     </Filters>
                 </Results>
             ) : null}

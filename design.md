@@ -46,16 +46,12 @@ Hardcoded calendar tones (not tokens — keep these hex/oklch pairs):
 
 | Day | Background | Ink |
 | --- | --- | --- |
-| Default / empty | `oklch(90–92% 0.005–0.008 260)` | `oklch(40% 0.02 260)` (≥4.5:1) |
+| Default / empty | `oklch(90–92% 0.005–0.008 260)` | `--color-ink-2` / `oklch(55% 0.02 260)` |
 | Has bookings (`tone-has`) | `oklch(88% 0.06 250)` | `oklch(32% 0.08 250)` |
 | Full (`tone-full`) | `oklch(88% 0.12 55)` | `oklch(35% 0.1 45)` |
 | Selected | `--color-accent` | `--color-accent-ink` + inset white ring |
 
-Muted days (other month): opacity 0.35, not clickable, hidden from assistive tech. Past days of the month: opacity 0.7 (still readable). Today: underlined number + `aria-current="date"`.
-
-Every day button is named with the full date, “hoy”, its legend state and clinic mark (e.g. “miércoles 3 de diciembre, hoy, Con turnos libres”); selection is `aria-pressed`. In paint mode (Programar) Enter / Space toggle a day, so painting is not pointer-only.
-
-Badge / status colours are tokens (`--color-status-{scheduled,past,attended,absent,pending,requested}` + `-ink`), not inline oklch.
+Muted days (other month): opacity 0.35, not clickable.
 
 ### Type tokens
 
@@ -77,7 +73,7 @@ Badge / status colours are tokens (`--color-status-{scheduled,past,attended,abse
 | --- | --- | --- |
 | `--radius-input` | **6px** | Buttons, inputs, selects, nav items, back-link hit, day cells, text-row hover |
 | `--radius-card` | **8px** | Surfaces, result recuadros, calendar/panel, toasts, confirm dialog, booking/doctor cards, demo panel |
-| `--app-radius` | **0.85rem** | Outer app shell + mobile topbar + bottom tab bar |
+| `--app-radius` | **0.85rem** | Outer app shell + mobile chrome header + drawer |
 | Pill / logo | `999px` / `50%` | Logo disc, user avatar, mock-picker trigger |
 | Step node / swatch | 2px | Step-pill bar, calendar legend swatch |
 
@@ -87,15 +83,10 @@ On phones (≤767px) calendar/panel/results may use `calc(var(--radius-card) + 2
 
 Shared height for inputs, selects, and adjacent primary buttons:
 
-**Mobile-first (refactor 2026-12):** controls never shrink on phones — touch targets stay ≥44px.
-
-- `--control-h`: **2.75rem** at every width
-- `--control-h-sm`: **2.5rem** on phone, **2.25rem** from 768px
-- `--control-text`: **1rem** on phone (no iOS zoom on focus), 0.875rem from 768px — inputs, selects, comboboxes
+- `--control-h`: **2.75rem** (2.35rem ≤767px)
+- `--control-h-sm`: **2.25rem** (1.95rem ≤767px)
 - `--btn-pad-x`: 0.85rem (0.7rem ≤767px); `--btn-pad-y` unused — height is locked, padding-x only
-- Button text never drops below `--text-sm` on phone (`btn-sm` is `text-sm` on phone, `text-xs` from md); `btn-xs` is 2.25rem tall on phone
-- Input borders use `--color-rule-strong` (≥3:1 on paper, WCAG 1.4.11); `--color-rule` stays for hairlines and surfaces
-- Filter “Buscar” and header actions match `--control-h`
+- Filter “Buscar” and header actions match `--control-h` (header actions drop to `--control-h-sm` on phone)
 
 ### Shadow
 
@@ -198,18 +189,12 @@ Patient = primary. Doctor and admin = outline. Full-width column. Same heights a
 Every dialog closes with an icon-only outline **Cerrar** (X) in the **top-right corner** of the header; there is no “Volver” in dialogs. The footer holds only actions, right-aligned, primary “Confirmar” last (min width 6.5rem); no footer when there are no actions.
 If destructive: OK becomes `.btn-danger` and **initial focus is Cerrar**. Cerrar / Escape / backdrop = false.
 
-Dialog behaviour (one base, `ConfirmDialog`):
-
-- Rendered in a portal on `<body>`; the app shell and lower stacked dialogs become `inert`; Tab is trapped; focus returns to the opener on close.
-- **Phone (<768px):** `confirm` / `info` rise as a **bottom sheet** (full width, rounded top, safe-area padding); `workspace` (agenda, sobreturno, booking) is **full screen**. Footer actions stack full width, primary on top.
-- **md+:** centered and inset from the viewport (26rem / 40rem / 72rem).
-
 ### Placement rules
 
 - **Header actions** (`.header-actions`): one primary (optional) + outline siblings; nowrap on desktop, wrap full-width under the title on ≤1199px.
 - **Filters**: fields + one primary “Buscar” aligned to the control baseline (`align-items: end`).
 - **Lists / slots**: action buttons `flex-shrink: 0` on the right; `btn-sm`.
-- **Wizard footer**: primary “Continuar >” (`book-next-btn`) bottom-right of the recuadro; disabled until the step has a selection. On **Programar** phone, sticky Continuar (`WizardStickyCta`). On phone cal flows (Agenda / Book cal / Mis turnos cal / Slots / Cirugías / agenda modals): `CalendarDayLayout` (cal XOR day), never a sheet.
+- **Wizard footer**: primary “Continuar >” (`book-next-btn`) bottom-right of the recuadro; disabled until the step has a selection. On **Programar** phone, sticky Continuar (`WizardStickyCta`). On phone cal flows (Agenda / Book cal / Mis turnos cal / Slots): `MobileDaySwap` (cal XOR day), not cal+sheet together.
 - **In-row vs page**: never put a full `--control-h` primary inside a slot row.
 
 ---
@@ -241,29 +226,17 @@ Nav + foot; foot hairline + name + outline small “Cerrar sesión”.
 
 ### Mobile chrome (<1200)
 
-**Refactor 2026-12 (mobile-first): bottom tab bar replaces the hamburger drawer.**
-
-Three stacked paper blocks separated by `--space-2xs` (the body padding is the frame): **topbar → main → bottom bar**. Only `main` scrolls.
-
-- **Topbar** `--mobile-header-h` (3rem / 2.75rem): brand only — small logo + “San Benito” on the left, links home. No hamburger, no avatar. Respects `safe-area-inset-top`.
-- **Bottom bar** `--bottom-nav-h` 3.75rem + `safe-area-inset-bottom`: **three daily destinations + “Más”**, icon over label (0.75rem). Active tab: accent label + accent-soft pill behind the icon, `aria-current="page"`.
-  - Paciente: Inicio · Reservar · Mis turnos · Más
-  - Profesional: Inicio · Agenda · Pacientes · Más
-  - Staff: Cirugías · Profesionales · Pacientes · Más
-- **Más** opens an `info` dialog (bottom sheet on phone) with the rest of the nav map grouped as in the sidebar (Cirugías children with counts, Buscador, Administración) and the account block (name, role, Mi perfil, Cerrar sesión). “Más” is highlighted when the current page is not one of the three tabs. Navigating closes it.
-- One nav map for both chromes: `resources/js/lib/nav.ts` (`navFor` for the sidebar and “Más”, `bottomTabsFor` for the tabs).
-
+Topbar height `--mobile-header-h` (3rem / 2.75rem): hamburger + centered “San Benito” + avatar (accent disc). Paper, no border, no shadow, no extra margin (the body padding is the frame). The bar stays in place when the menu opens.
+Hit targets on the topbar use `--control-h-sm`. Open = Sidebar slides down from the top and fills the shell (100%, paper, 320ms `--ease-out`). Hamburger morphs to X. Escape closes the drawer; navigate closes it too.
 Main padding under the topbar: `--space-sm` on all sides (<1200); on phone (≤767) horizontal stays `--space-sm`, vertical `--space-xs` — titles must not sit flush to the paper edge. Shared class fragment: `chromeMainPadClass` in `resources/js/lib/mobile-chrome.ts`.
 
 ### Page header
 
-Fixed footprint `--page-header-h` 5.75rem on desktop (auto below 1200 and whenever there is a back link): title band + subtitle **or** step pills (same 2.35rem sub-band). Quiet titles. No bottom rule. Titles ≈1.35–1.4rem under 1200.
+Fixed footprint `--page-header-h` 5.75rem (auto on phone): title band + subtitle **or** step pills (same 2.35rem sub-band). Quiet titles. No bottom rule. Titles ≈1.35–1.4rem under 1200.
 
-Back link: small `‹ {backLabel}` row (`--text-sm`, ≥`--control-h-sm` tall) **above** the title. The `<h1>` is always visible and always the page title (the back link never replaces it).
+Step pills: three equal columns; 2px-radius bar. Idle paper-3; done accent-soft + accent label; on = accent bar + ink weight 600.
 
-Step pills: an ordered list (`aria-current="step"`, “Paso X de Y” for screen readers); equal columns; 2px-radius bar. Idle paper-3; done accent-soft + accent label; on = accent bar + ink weight 600.
-
-Header actions: match `--control-h` next to ViewSwitch on desktop; on phone (≤767) they stack full-width at `--control-h`. ViewSwitch is a radiogroup with arrow-key support.
+Header actions: match `--control-h` next to ViewSwitch on desktop; on phone (≤767) they stack full-width and drop to `--control-h-sm` (ViewSwitch track matches).
 
 ---
 
@@ -281,21 +254,11 @@ Header actions: match `--control-h` next to ViewSwitch on desktop; on phone (≤
 Month title centered, capitalize; ‹ › outline icon buttons.
 7×6 grid; day cells radius 6px, mono, no inner border.
 Legend: 0.55rem swatches, 2px radius.
-Desktop / md+: cal | panel (2fr / 3fr), both visible, **no bottom sheet anywhere** (d15: day detail in the right panel). Phone (≤767): calendar **or** day panel — never both. Choosing a day opens the day view and hides the calendar; **‹ Calendario** (BackLink, ≥`--control-h-sm` tall) returns to the month. Shared primitive: `CalendarDayLayout` — rendered **once** (no duplicated phone/desktop trees, so ids and state stay unique). CalendarMonth on phone uses a near-square aspect capped at `50dvh`, aligned to the top of the stage. Programar «Cuándo» follows the same single tree: phone = calendar → toolbar → sticky Continuar; md+ = calendar | panel.
-
-DayTimeline painting (Programar «Horario»): mouse / pen drag a range; on touch the timeline keeps native vertical scroll — a **tap** paints or erases one cell, ranges use the «Desde / Hasta + Agregar franja» form. Hour / band labels ≥0.7rem. Timelines are `role="group"` with an `aria-label`.
+Desktop: cal | panel (2fr / 3fr). Phone (≤767): calendar **or** day panel — never both. Choosing a day opens the day view and hides the calendar; **Calendario** (BackLink) returns to the month. Shared primitive: `MobileDaySwap`. CalendarMonth on phone uses a near-square aspect capped at `38dvh` so short viewports (e.g. 340×525) keep toolbar + Continuar on screen. On `md+`, Book / Mis turnos / Slots still use bottom sheet on the split; Mi agenda uses split without sheet.
 
 Programar paint mode: `cursor: crosshair` on enabled days; selected-day swatch uses accent fill.
 
 Phone list/card density: shared `phoneInteractivePadClass` / `phoneSurfaceRadiusClass` (`calc(var(--radius-card) + 2px)` — not a third radius token).
-
-## Booking (one flow, every role — d45)
-
-Every reservation ends in **Confirmar turno** (`BookingConfirmDialog`, kind `info`: bottom sheet on phone, centered from md). Body: summary card (`dl`, `bg-paper-2`, label column `text-ink-2`, value `font-medium`; day capitalized), then only what is missing — Especialidad (Combobox) and/or Paciente (`PatientPicker`) — and **Cobertura** when the patient has an obra social and the wizard didn't fix it (d40): two radio cards in a 2-col grid (**Particular** | {obra}), checked card `border-accent bg-accent-soft`, focus-visible ring; the obra is preselected when the professional accepts it, otherwise disabled (`opacity-60`) with a Hint «{professional} no atiende {obra}: el turno queda como Particular.». Coverage fixed upstream shows as a summary row «Cobertura». Detalle del turno shows «Cobertura: {obra} | Particular». One primary action at the bottom, icon + verb by context: **Reservar turno** (patient), **Asignar turno**, **Cargar sobreturno** (outside a window; title «Confirmar sobreturno»). Pending = disabled + «Guardando…»; errors inline under the fields (`aria-live`), dialog stays open. Never book on a single tap.
-
-`PatientPicker`: search input (`type=search`, «Nombre o DNI») + status line (`aria-live`: «Buscando…», «N pacientes.», «Sin resultados.») + result list (bordered, rows ≥`--control-h`, name + mono DNI, max ~15rem scroll). Picked patient collapses to one row with outline **Cambiar**.
-
-`BookingDialog` (workspace): calendar on top, `DayTimeline` of the chosen day below; tap a dashed free slot → Confirmar stacked on top. Same component for the professional and staff; the server payload (`slot-options`) decides what is offered.
 
 ---
 
@@ -303,10 +266,8 @@ Every reservation ends in **Confirmar turno** (`BookingConfirmDialog`, kind `inf
 
 The demo is **not** silent-success. Product UI follows this, not flash/Inertia-only.
 
-- **Toast**: top-right; on desktop near the top (`0.75rem`); under `<1200` clears the mobile topbar via `calc(var(--app-frame) + var(--mobile-header-h) + … + safe-area)`. Radius-card, `--text-sm` weight 500, 3400ms (warn 6000ms). `info` = ink + accent-ink; `ok` = accent; `warn` = danger + white. Slide from the right. Only action: an icon “Cerrar aviso”. The live region is always mounted and portaled to `<body>` (above dialogs). Validation errors already shown inline next to their field are **not** repeated in the toast; the toast then just says “Revisá los campos marcados.”
-- **Confirm modal**: page-level, not `window.confirm`. Paper dialog, radius-card, hairline, `--shadow-lg`. Backdrop `--color-scrim` (`oklch(22% 0.02 255 / 0.42)`). Title display `--text-md`; message ink-2. See button logic above.
-- **Async actions (one rule)**: create / book / assign → confirmation with a summary (d45) or a form dialog; destructive → confirm `danger` (focus starts on Cerrar, d29); **every** async action shows pending: the triggering button is disabled, `aria-busy`, and its label switches to a gerund («Guardando…», «Vinculando…»). No double submits. Data a dialog needs is loaded with `useJsonResource`; a failed load shows «No se pudieron cargar los datos.» + **Reintentar** (`ResourceState`).
-- **Pagination**: one `Pagination` (nav «Paginación»): Anterior | «Página X de Y» + total | Siguiente, outline `sm` buttons with text (never icon-only). Hidden with a single page.
+- **Toast**: top-right; on desktop near the top (`0.75rem`); under `<1200` clears the mobile topbar via `calc(var(--app-frame) + var(--mobile-header-h) + … + safe-area)`. Radius-card, `--text-sm` weight 500, 3400ms. `info` = ink + accent-ink; `ok` = accent; `warn` = danger + white. Slide from the right. No action buttons.
+- **Confirm modal**: page-level, not `window.confirm`. Paper dialog, radius-card, hairline, `--shadow-lg`. Backdrop `oklch(22% 0.02 255 / 0.42)`. Title display `--text-md`; message ink-2. See button logic above.
 - **Route loader**: 3px top bar, accent → `oklch(62% 0.16 230)` gradient; main dims to 0.55 and ignores pointer while loading.
 
 ---

@@ -11,11 +11,12 @@ import Field from '@/Components/Form/Field';
 import Time24 from '@/Components/Form/Time24';
 import Empty from '@/Components/Surfaces/Empty';
 import Hint from '@/Components/Surfaces/Hint';
-import Panel from '@/Components/Surfaces/Panel';
+import Panel, { PanelScroll } from '@/Components/Surfaces/Panel';
 import Results from '@/Components/Surfaces/Results';
 import SlotRow from '@/Components/Surfaces/SlotRow';
 import { clockMinutes, closedWeekdays, isClinicOpen, sharedClinicBounds, useClinic } from '@/lib/clinic';
 import { formatDateLabel, isWeekendKey, minutesBetween, pad2, weekdayKeysOfMonth } from '@/lib/datetime';
+import { cn } from '@/lib/utils';
 import type { ProfessionalRecord } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
 import { CalendarCheck, Check, ChevronRight, Minus, Plus, RotateCcw } from 'lucide-react';
@@ -288,33 +289,62 @@ export default function Program({
             >
                 <StageCard id="program-body">
                     {step === 'when' ? (
-                        /* One tree: phone = calendar, toolbar, sticky Continuar; md+ = calendar | panel. */
-                        <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] md:grid md:h-full md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-[var(--space-md)]">
-                            <div className="flex min-h-0 shrink-0 flex-col md:h-full md:items-center md:justify-center">{renderCalendar()}</div>
-                            <Panel title="Elegí los días" className="gap-0 max-md:h-auto max-md:flex-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:[&>h2]:sr-only">
-                                <Hint id="program-when-hint" className="m-0 max-w-none text-left">
-                                    Tocá o arrastrá los días libres. Los que ya tienen franjas o turnos no se pueden elegir.
-                                </Hint>
-                                <div className="mt-[var(--space-xs)] flex min-h-0 flex-1 flex-col items-start gap-[var(--space-sm)] md:overflow-y-auto">
-                                    <WhenToolbar
-                                        blockWeekends={blockWeekends}
-                                        onToggleWeekends={toggleWeekends}
-                                        onReset={resetDays}
-                                        onSelectWorkdays={selectWorkdaysOfMonth}
-                                    />
-                                </div>
+                        <>
+                            {/* Phone: cal + toolbar + sticky Continuar (no agenda sheet) */}
+                            <div className="relative flex h-full min-h-0 flex-1 flex-col gap-[0.35rem] overflow-hidden md:hidden">
+                                <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">{renderCalendar()}</div>
+                                <WhenToolbar
+                                    compact
+                                    blockWeekends={blockWeekends}
+                                    onToggleWeekends={toggleWeekends}
+                                    onReset={resetDays}
+                                    onSelectWorkdays={selectWorkdaysOfMonth}
+                                />
                                 <WizardStickyCta
-                                    variant="panel"
-                                    className="max-md:sticky max-md:bottom-0 max-md:z-[6] max-md:py-[0.5rem]"
-                                    meta={selectedDays.length === 0 ? 'Elegí al menos un día.' : countLabel}
+                                    meta={
+                                        selectedDays.length === 0
+                                            ? 'Elegí un día.'
+                                            : selectedDays.length === 1
+                                              ? '1 día'
+                                              : `${selectedDays.length} días`
+                                    }
                                 >
                                     <WizardStickyAction disabled={selectedDays.length === 0} onClick={goHours}>
                                         Continuar
                                         <ChevronRight className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                                     </WizardStickyAction>
                                 </WizardStickyCta>
-                            </Panel>
-                        </div>
+                            </div>
+
+                            {/* md+: split cal | panel (no sheet) */}
+                            <StageCard layout="split" className="max-md:!hidden">
+                                {renderCalendar()}
+                                <Panel title="Elegí los días" className="gap-0">
+                                    <Hint id="program-when-hint" className="m-0 max-w-none text-left">
+                                        Arrastrá los días libres. Los que ya tienen franjas o turnos no se pueden pintar.
+                                    </Hint>
+                                    {selectedDays.length > 0 ? (
+                                        <Hint id="program-when-count" className="m-0 max-w-none text-left">
+                                            {countLabel}
+                                        </Hint>
+                                    ) : null}
+                                    <PanelScroll className="items-start justify-items-start gap-[var(--space-sm)]">
+                                        <WhenToolbar
+                                            blockWeekends={blockWeekends}
+                                            onToggleWeekends={toggleWeekends}
+                                            onReset={resetDays}
+                                            onSelectWorkdays={selectWorkdaysOfMonth}
+                                        />
+                                    </PanelScroll>
+                                    <WizardStickyCta variant="panel" meta={selectedDays.length > 0 ? countLabel : undefined}>
+                                        <WizardStickyAction disabled={selectedDays.length === 0} onClick={goHours}>
+                                            Continuar
+                                            <ChevronRight className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                        </WizardStickyAction>
+                                    </WizardStickyCta>
+                                </Panel>
+                            </StageCard>
+                        </>
                     ) : (
                         <Results className="relative gap-[var(--space-md)] pb-[calc(var(--control-h)+1.75rem)]">
                             <Hint className="m-0 shrink-0">{hoursMeta}</Hint>
@@ -398,7 +428,7 @@ export default function Program({
                                 meta={
                                     ranges.length === 0
                                         ? 'Agregá al menos una franja.'
-                                        : `${ranges.length} franja${ranges.length === 1 ? '' : 's'} × ${dates.length} día${dates.length === 1 ? '' : 's'} = ${ranges.length * dates.length} en total`
+                                        : `${ranges.length} franja${ranges.length === 1 ? '' : 's'} · N×M`
                                 }
                             >
                                 <WizardStickyAction onClick={submit} disabled={form.processing || ranges.length === 0}>
@@ -419,25 +449,43 @@ function WhenToolbar({
     onToggleWeekends,
     onReset,
     onSelectWorkdays,
+    compact = false,
 }: {
     blockWeekends: boolean;
     onToggleWeekends: (checked: boolean) => void;
     onReset: () => void;
     onSelectWorkdays: () => void;
+    compact?: boolean;
 }) {
     return (
-        <div className="flex w-full shrink-0 flex-col gap-[0.5rem] md:gap-[var(--space-xs)]">
-            <CheckLabel checked={blockWeekends} onChange={onToggleWeekends} className="justify-start text-left">
+        <div className={cn('flex w-full flex-col gap-[var(--space-xs)]', compact && 'shrink-0 gap-[0.35rem]')}>
+            <CheckLabel checked={blockWeekends} onChange={onToggleWeekends} className="justify-start text-left max-md:text-xs">
                 Bloquear fines de semana
             </CheckLabel>
-            <div className="flex flex-wrap items-center gap-[0.5rem]">
-                <Btn type="button" variant="outline" size="sm" onClick={onReset}>
+            <div className={cn('flex flex-wrap items-center gap-[0.5rem]', compact && 'flex-nowrap gap-[0.35rem]')}>
+                <Btn
+                    type="button"
+                    variant="outline"
+                    size={compact ? 'icon' : 'sm'}
+                    onClick={onReset}
+                    aria-label="Reset"
+                    className={compact ? 'shrink-0' : undefined}
+                >
                     <RotateCcw className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                    Limpiar
+                    {compact ? null : 'Reset'}
                 </Btn>
-                <Btn type="button" variant="outline" size="sm" className="min-w-0 flex-1 md:flex-none" onClick={onSelectWorkdays}>
+                <Btn
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className={cn(
+                        'h-auto min-h-[var(--control-h-sm)] max-w-full py-[0.35rem] text-left leading-[1.25] whitespace-normal',
+                        compact && 'min-w-0 flex-1 justify-center py-[0.45rem] text-center',
+                    )}
+                    onClick={onSelectWorkdays}
+                >
                     <CalendarCheck className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                    <span className="truncate">Días hábiles del mes</span>
+                    {compact ? 'Días hábiles del mes' : 'Seleccionar todos los días hábiles del mes'}
                 </Btn>
             </div>
         </div>

@@ -9,7 +9,6 @@ export type AuthUser = {
     phone: string | null;
     roles: RoleName[];
     permissions: string[];
-    professional_id: number | null;
 };
 
 export type SurgeryNavCounts = {
@@ -98,8 +97,6 @@ export type AppointmentRecord = {
     professional?: ProfessionalRecord;
     patient?: PatientRecord;
     specialty?: Specialty;
-    /** d40: obra social of the booking; null = Particular. */
-    health_insurance?: { id: number; name: string } | null;
 };
 
 export type SurgeryStatusName = 'pending' | 'requested' | 'to_schedule' | 'scheduled';
@@ -129,16 +126,4 @@ export type AvailabilityWindowRecord = {
     professional_id: number;
     starts_at: string;
     ends_at: string;
-};
-
-/** Laravel `LengthAwarePaginator` as Inertia serializes it (only the fields the UI reads). */
-export type Paginated<T> = {
-    data: T[];
-    current_page: number;
-    last_page: number;
-    total: number;
-    from: number | null;
-    to: number | null;
-    prev_page_url: string | null;
-    next_page_url: string | null;
 };

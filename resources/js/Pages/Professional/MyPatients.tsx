@@ -1,4 +1,4 @@
-import BookingDialog from '@/Components/Booking/BookingDialog';
+import AssignModal from '@/Components/Agenda/AssignModal';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
@@ -8,8 +8,8 @@ import TextInput from '@/Components/Form/TextInput';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import Catalog, { type CatalogAction } from '@/Components/Surfaces/Catalog';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
-import type { HealthInsurance, PatientRecord, SharedData, Specialty } from '@/types';
-import { Head, router, usePage } from '@inertiajs/react';
+import type { HealthInsurance, PatientRecord, Specialty } from '@/types';
+import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 type Props = {
@@ -26,8 +26,6 @@ function patientLines(patient: PatientRecord): string[] {
 
 export default function MyPatients({ patients, candidates, healthInsurances, specialties, filters }: Props) {
     const [assigning, setAssigning] = useState<PatientRecord | null>(null);
-    const [linking, setLinking] = useState<number | null>(null);
-    const professionalId = usePage<SharedData>().props.auth.user?.professional_id ?? null;
     const [infoId, setInfoId] = useState<number | null>(null);
     const hasFilters =
         filters.q.trim() !== '' ||
@@ -45,22 +43,7 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
             key: `link-${patient.id}`,
             title: patient.name,
             lines: patientLines(patient),
-            actions: [
-                {
-                    kind: 'link' as const,
-                    pending: linking === patient.id,
-                    onClick: () => {
-                        if (linking !== null) {
-                            return;
-                        }
-                        router.post(
-                            '/my-patients',
-                            { patient_id: patient.id },
-                            { preserveScroll: true, onStart: () => setLinking(patient.id), onFinish: () => setLinking(null) },
-                        );
-                    },
-                },
-            ] satisfies CatalogAction[],
+            actions: [{ kind: 'link' as const, onClick: () => router.post('/my-patients', { patient_id: patient.id }) }] satisfies CatalogAction[],
         })),
         ...patients.map((patient) => ({
             key: patient.id,
@@ -127,13 +110,7 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
                 </StageCard>
             </PageScreen>
             {infoId !== null ? <PatientInfoModal patientId={infoId} onDismiss={() => setInfoId(null)} /> : null}
-            {assigning && professionalId ? (
-                <BookingDialog
-                    professionalId={professionalId}
-                    patient={{ id: assigning.id, name: assigning.name, dni: assigning.dni }}
-                    onDismiss={() => setAssigning(null)}
-                />
-            ) : null}
+            {assigning ? <AssignModal patient={assigning} onDismiss={() => setAssigning(null)} /> : null}
         </>
     );
 }

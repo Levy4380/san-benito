@@ -140,21 +140,26 @@ export default function AgendaDayView({
                 id="agenda-calendar"
                 ref={calendarRef}
                 className={cn(
-                    'flex shrink-0 flex-col gap-[var(--space-sm)]',
-                    /* CalendarMonth fills its parent's height from md+ (container queries), so compact gives it one. */
-                    split ? 'max-md:order-2 md:min-h-0 md:justify-center' : 'order-2 mx-auto w-full max-w-[28rem] md:h-[min(24rem,55dvh)]',
+                    'flex flex-col',
+                    /* Open, it takes the day's place (same height, so the actions don't move) with room above and below. */
+                    split
+                        ? 'max-md:order-2 max-md:min-h-0 max-md:flex-1 max-md:justify-center max-md:py-[var(--space-md)] md:min-h-0 md:justify-center'
+                        : 'order-2 min-h-0 flex-1 items-center justify-center py-[var(--space-md)]',
                     !calendarOpen && (split ? 'max-md:hidden' : 'hidden'),
                 )}
             >
-                <CalendarMonth
-                    month={shellMonth}
-                    selected={selected}
-                    tones={tones}
-                    today={today}
-                    onSelect={pick}
-                    onMonthChange={onMonthChange}
-                    legend={legend}
-                />
+                {/* CalendarMonth fills its parent's height from md+ (container queries), so compact gives it one. */}
+                <div className={cn('flex w-full flex-col', split ? 'md:h-full md:justify-center' : 'max-w-[28rem] md:h-[min(24rem,100%)]')}>
+                    <CalendarMonth
+                        month={shellMonth}
+                        selected={selected}
+                        tones={tones}
+                        today={today}
+                        onSelect={pick}
+                        onMonthChange={onMonthChange}
+                        legend={legend}
+                    />
+                </div>
             </div>
             <div className={cn('flex min-h-0 flex-1 flex-col gap-[var(--space-xs)]', split ? 'max-md:contents md:h-full' : 'contents')}>
                 {dayBar}

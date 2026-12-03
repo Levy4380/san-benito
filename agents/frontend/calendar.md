@@ -21,7 +21,7 @@ Every day button is named with the full date, “hoy”, its legend state and an
 
 ## Agenda day view — `AgendaDayView`
 
-Mi agenda and the staff «Ver agenda» modals (via `AgendaDialog`) share `Components/Agenda/AgendaDayView`: day bar `‹ {fecha} ›` (date shown once), then only the `DayTimeline` (or the franjas editor), then up to two outline buttons side by side. Page (Mi agenda) md+: calendar | bar + timeline + buttons. Phone, and modals at every width (`compact`, see [dialogs.md](dialogs.md)): bar + timeline + buttons; the date button folds the calendar open between bar and timeline — no «‹ Calendario» step. While it is open the timeline (or editor) is hidden; picking a date or closing it brings the day back, and tapping either bottom action closes it first, like a click outside.
+Mi agenda and the staff «Ver agenda» modals (via `AgendaDialog`) share `Components/Agenda/AgendaDayView`: day bar `‹ {fecha} ›` (date shown once), then only the `DayTimeline` (or the franjas editor), then up to two outline buttons side by side. Page (Mi agenda) md+: calendar | bar + timeline + buttons. Phone, and modals at every width (`compact`, see [dialogs.md](dialogs.md)): bar + timeline + buttons; the date button folds the calendar open between bar and timeline — no «‹ Calendario» step. While it is open the timeline (or editor) is hidden; picking a date or closing it brings the day back, and tapping either bottom action closes it first, like a click outside. Only clicking a day changes the selected day: the month arrows just load that month's colors (`useMonthTones` in the modals) and never pick day 1.
 
 ## Calendar + day panel — `CalendarDayLayout`
 

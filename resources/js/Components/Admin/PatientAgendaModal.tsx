@@ -1,4 +1,5 @@
 import AgendaDialog from '@/Components/Admin/AgendaDialog';
+import { useMonthTones } from '@/Components/Admin/useMonthTones';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
 import { getJson } from '@/lib/json';
@@ -22,8 +23,8 @@ type Props = {
 
 export default function PatientAgendaModal({ patientId, name, onDismiss }: Props) {
     const [date, setDate] = useState<string | null>(null);
-    const [month, setMonth] = useState('');
     const [data, setData] = useState<AgendaPayload | null>(null);
+    const { month, tones, syncToDay, changeMonth } = useMonthTones(`/patients/${patientId}/agenda`, data?.bookingTones);
     const [failed, setFailed] = useState(false);
     const [openAppointmentId, setOpenAppointmentId] = useState<number | null>(null);
     const [version, setVersion] = useState(0);
@@ -37,7 +38,7 @@ export default function PatientAgendaModal({ patientId, name, onDismiss }: Props
         getJson<AgendaPayload>(`/patients/${patientId}/agenda${query}`, controller.signal)
             .then((payload) => {
                 setData(payload);
-                setMonth(`${payload.selectedDate.slice(0, 7)}-01`);
+                syncToDay(payload.selectedDate);
             })
             .catch(() => {
                 if (!controller.signal.aborted) {
@@ -46,7 +47,7 @@ export default function PatientAgendaModal({ patientId, name, onDismiss }: Props
             });
 
         return () => controller.abort();
-    }, [patientId, date, version]);
+    }, [patientId, date, version, syncToDay]);
 
     const selectedDate = data?.selectedDate ?? null;
     const openAppointment = data?.timeline.appointments.find((appointment) => appointment.id === openAppointmentId) ?? null;
@@ -59,17 +60,14 @@ export default function PatientAgendaModal({ patientId, name, onDismiss }: Props
                 failed={failed}
                 month={month}
                 selected={selectedDate}
-                tones={data?.bookingTones ?? {}}
+                tones={tones}
                 today={data?.timeline.now}
                 legend={[
                     { tone: 'empty', label: 'Sin turnos' },
                     { tone: 'has', label: 'Con turnos' },
                 ]}
                 onSelect={setDate}
-                onMonthChange={(next) => {
-                    setMonth(next);
-                    setDate(next);
-                }}
+                onMonthChange={changeMonth}
                 timeline={
                     data && selectedDate ? (
                         <DayTimeline

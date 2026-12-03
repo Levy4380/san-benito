@@ -6,7 +6,7 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 |---|---|---|
 | D1 | Single-tenant | [overview.md](overview.md) |
 | D2 | Patrón de datos: Services + Eloquent directo. | [../system/conventions.md](../system/conventions.md) |
-| D3 | Disponibilidad manual por franjas | [availability.md](availability.md) |
+| D3 | Disponibilidad manual por franjas (reemplazada por d63) | [availability.md](availability.md) |
 | D4 | Especialidades catalogadas | [professionals.md](professionals.md) |
 | D5 | Cancelación | [appointments.md](appointments.md) |
 | D6 | Al cancelar se borra la reserva | [appointments.md](appointments.md) |
@@ -68,3 +68,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d60 | Rediseño del wizard Programar (Días → Horario, pie fijo, mobile sin cortes) | [availability.md](availability.md) |
 | d61 | Cirugías y turnos del mismo profesional no se pisan | [availability.md](availability.md) |
 | d62 | Agenda semanal y agenda staff en página | [availability.md](availability.md) |
+| d63 | Horario semanal con excepciones (reemplaza D3) | [availability.md](availability.md) |

@@ -11,7 +11,10 @@ use Illuminate\Support\Collection;
 
 class AvailabilityService
 {
-    public function __construct(private readonly ClinicScheduleService $clinic) {}
+    public function __construct(
+        private readonly ClinicScheduleService $clinic,
+        private readonly WeeklyScheduleService $schedule,
+    ) {}
 
     /**
      * @return Collection<int, array{starts_at: string, ends_at: string}>
@@ -20,11 +23,8 @@ class AvailabilityService
     {
         $duration = (int) $professional->slot_duration_minutes;
 
-        $windows = AvailabilityWindow::query()
-            ->forProfessional($professional)
-            ->overlapping($rangeStart, $rangeEnd)
-            ->orderBy('starts_at')
-            ->get();
+        /* d63: weekly schedule ± exceptions + franjas puntuales. */
+        $windows = $this->schedule->effectiveWindows($professional, $rangeStart, $rangeEnd);
 
         $appointments = Appointment::query()
             ->forProfessional($professional)
@@ -113,12 +113,9 @@ class AvailabilityService
             return false;
         }
 
-        $window = AvailabilityWindow::query()
-            ->forProfessional($professional)
-            ->where('starts_at', '<=', $startsAt)
-            ->where('ends_at', '>=', $endsAt)
-            ->orderBy('starts_at')
-            ->first();
+        $window = $this->schedule
+            ->effectiveWindows($professional, $startsAt->copy()->startOfDay(), $endsAt->copy()->endOfDay())
+            ->first(fn (AvailabilityWindow $candidate) => $candidate->starts_at->lte($startsAt) && $candidate->ends_at->gte($endsAt));
 
         if ($window === null) {
             return false;

@@ -39,6 +39,7 @@ use App\Http\Controllers\ProfessionalSlotsController;
 use App\Http\Controllers\Settings\ProfessionalAgendaSettingsController;
 use App\Http\Controllers\SlotOptionsController;
 use App\Http\Controllers\SurgeryAttendanceController;
+use App\Http\Controllers\WeeklyScheduleController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -103,6 +104,13 @@ Route::middleware('auth')->group(function () {
     Route::middleware(Permission::middleware(Permission::OwnAvailabilityProgram))->group(function () {
         Route::post('/agenda/program', [AgendaProgramController::class, 'store'])->name('agenda.program.store');
         Route::put('/agenda/windows/day', [AvailabilityWindowController::class, 'replaceDay'])->name('agenda.windows.day.update');
+        /* d63: weekly schedule + exceptions. */
+        Route::post('/agenda/rules', [WeeklyScheduleController::class, 'storeRule'])->name('agenda.rules.store');
+        Route::put('/agenda/rules/{rule}', [WeeklyScheduleController::class, 'updateRule'])->whereNumber('rule')->name('agenda.rules.update');
+        Route::delete('/agenda/rules/{rule}', [WeeklyScheduleController::class, 'destroyRule'])->whereNumber('rule')->name('agenda.rules.destroy');
+        Route::post('/agenda/exceptions', [WeeklyScheduleController::class, 'storeException'])->name('agenda.exceptions.store');
+        Route::put('/agenda/exceptions/{exception}', [WeeklyScheduleController::class, 'updateException'])->whereNumber('exception')->name('agenda.exceptions.update');
+        Route::delete('/agenda/exceptions/{exception}', [WeeklyScheduleController::class, 'destroyException'])->whereNumber('exception')->name('agenda.exceptions.destroy');
     });
 
     Route::middleware(Permission::middleware(Permission::OwnPatientsLink))->group(function () {
@@ -127,6 +135,12 @@ Route::middleware('auth')->group(function () {
         Route::put('/professionals/{professional}/windows/day', [AdminProfessionalWindowController::class, 'replaceDay'])
             ->whereNumber('professional')
             ->name('professionals.windows.day.update');
+        Route::post('/professionals/{professional}/rules', [WeeklyScheduleController::class, 'storeRule'])->whereNumber('professional')->name('professionals.rules.store');
+        Route::put('/professionals/{professional}/rules/{rule}', [WeeklyScheduleController::class, 'updateRule'])->whereNumber(['professional', 'rule'])->name('professionals.rules.update');
+        Route::delete('/professionals/{professional}/rules/{rule}', [WeeklyScheduleController::class, 'destroyRule'])->whereNumber(['professional', 'rule'])->name('professionals.rules.destroy');
+        Route::post('/professionals/{professional}/exceptions', [WeeklyScheduleController::class, 'storeException'])->whereNumber('professional')->name('professionals.exceptions.store');
+        Route::put('/professionals/{professional}/exceptions/{exception}', [WeeklyScheduleController::class, 'updateException'])->whereNumber(['professional', 'exception'])->name('professionals.exceptions.update');
+        Route::delete('/professionals/{professional}/exceptions/{exception}', [WeeklyScheduleController::class, 'destroyException'])->whereNumber(['professional', 'exception'])->name('professionals.exceptions.destroy');
     });
 
     Route::middleware(Permission::middleware(Permission::AvailabilityDelete))->group(function () {

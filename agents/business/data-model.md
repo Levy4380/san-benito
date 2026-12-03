@@ -9,6 +9,8 @@ erDiagram
     professionals ||--o{ professional_specialty : "professional_id"
     specialties ||--o{ professional_specialty : "specialty_id"
     professionals ||--o{ availability_windows : "professional_id"
+    professionals ||--o{ availability_rules : "professional_id"
+    professionals ||--o{ availability_exceptions : "professional_id"
     professionals ||--o{ appointments : "professional_id"
     patients ||--o{ appointments : "patient_id"
     specialties ||--o{ appointments : "specialty_id"
@@ -61,7 +63,7 @@ Seeder v1: Clínica Médica, Pediatría, Cardiología, Dermatología, Traumatolo
 
 ### `availability_windows`
 
-Bloque de trabajo del professional. **No** es un turno.
+Bloque de trabajo suelto del professional (desde d63, en la práctica solo sobreturnos). **No** es un turno. Se suma a las franjas que salen de `availability_rules` (d63).
 
 | Columna | Tipo | Reglas |
 |---|---|---|
@@ -72,6 +74,37 @@ Bloque de trabajo del professional. **No** es un turno.
 | timestamps | | |
 
 Índice `(professional_id, starts_at)`. Solape entre franjas del mismo professional: lo valida el service (d11), no hace falta unique de pared a pared.
+
+### `availability_rules` (d63)
+
+Horario semanal del professional.
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `id` | bigint PK | |
+| `professional_id` | FK `professionals.id` | not null, cascade on delete |
+| `weekdays` | json | lista de días ISO 1–7, al menos uno |
+| `ranges` | json | lista de `{start, end}` HH:MM, sin solapes |
+| timestamps | | |
+
+Modelo `AvailabilityRule` (casts array).
+
+### `availability_exceptions` (d63)
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `id` | bigint PK | |
+| `professional_id` | FK `professionals.id` | not null, cascade on delete |
+| `starts_on` | date | not null |
+| `ends_on` | date | not null, ≥ `starts_on` |
+| `mode` | string(10) | `off` \| `custom` |
+| `all_day` | boolean | solo `off` |
+| `opens_at` | time | nullable; requerido en `custom` y en `off` parcial |
+| `closes_at` | time | nullable; > `opens_at` |
+| `reason` | string(40) | nullable; motivo de `off` (default «Otro») |
+| timestamps | | |
+
+Índice `(professional_id, starts_on, ends_on)`. Modelo `AvailabilityException` (`MODE_OFF`, `MODE_CUSTOM`, `REASONS`, scope `touching`).
 
 Programar N×M: una fila por cada (día × rango). Ejemplo: días 14 y 15, franja 09:00–12:00 → dos filas.
 

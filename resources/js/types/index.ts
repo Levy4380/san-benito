@@ -142,7 +142,9 @@ export type SurgeryRecord = {
 };
 
 export type AvailabilityWindowRecord = {
-    id: number;
+    /** Absent on a computed franja (weekly schedule, d63); present on a stored one (sobreturno). */
+    id?: number;
+    source?: 'rule' | 'puntual';
     professional_id: number;
     starts_at: string;
     ends_at: string;

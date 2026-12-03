@@ -1,7 +1,9 @@
+import { hasPermission, Permission, type PermissionName } from '@/lib/permissions';
+import { primaryRole } from '@/lib/roles';
+import type { RoleName, SurgerySection } from '@/types';
 import {
     Calendar,
     CalendarClock,
-    CalendarPlus,
     ClipboardList,
     ClipboardPlus,
     Home,
@@ -12,9 +14,6 @@ import {
     Users,
     type LucideIcon,
 } from 'lucide-react';
-import { hasPermission, Permission, type PermissionName } from '@/lib/permissions';
-import { primaryRole } from '@/lib/roles';
-import type { RoleName, SurgerySection } from '@/types';
 
 /**
  * One navigation map for every chrome: the desktop sidebar (≥1200px) renders all of it;
@@ -58,7 +57,6 @@ const portalNav: NavEntry[] = [
     { href: '/paciente/mis-turnos', label: 'Mis turnos', icon: CalendarClock, permission: Permission.OwnAppointmentsView },
     { href: '/paciente/reserva', label: 'Reservar turno', icon: NotebookPen, permission: Permission.AppointmentsBook },
     { href: '/profesional/agenda', label: 'Mi agenda', icon: Calendar, permission: Permission.OwnAgendaView },
-    { href: '/profesional/programar', label: 'Programar horarios', icon: CalendarPlus, permission: Permission.OwnAvailabilityProgram },
     { href: '/profesional/mis-pacientes', label: 'Mis pacientes', icon: Users, permission: Permission.OwnPatientsView },
     {
         id: 'mis-cirugias',
@@ -245,19 +243,61 @@ export function bottomTabsFor(roles: RoleName[], permissions: string[]): BottomT
         role === 'patient'
             ? [
                   { href: '/paciente', label: 'Inicio', icon: Home, permission: Permission.PortalHome, match: (path) => path === '/paciente' },
-                  { href: '/paciente/reserva', label: 'Reservar', icon: NotebookPen, permission: Permission.AppointmentsBook, match: under('/paciente/reserva') },
-                  { href: '/paciente/mis-turnos', label: 'Mis turnos', icon: CalendarClock, permission: Permission.OwnAppointmentsView, match: under('/paciente/mis-turnos') },
+                  {
+                      href: '/paciente/reserva',
+                      label: 'Reservar',
+                      icon: NotebookPen,
+                      permission: Permission.AppointmentsBook,
+                      match: under('/paciente/reserva'),
+                  },
+                  {
+                      href: '/paciente/mis-turnos',
+                      label: 'Mis turnos',
+                      icon: CalendarClock,
+                      permission: Permission.OwnAppointmentsView,
+                      match: under('/paciente/mis-turnos'),
+                  },
               ]
             : role === 'professional'
               ? [
-                    { href: '/profesional', label: 'Inicio', icon: Home, permission: Permission.PortalHome, match: (path) => path === '/profesional' },
-                    { href: '/profesional/agenda', label: 'Agenda', icon: Calendar, permission: Permission.OwnAgendaView, match: under('/profesional/agenda') },
-                    { href: '/profesional/mis-pacientes', label: 'Pacientes', icon: Users, permission: Permission.OwnPatientsView, match: under('/profesional/mis-pacientes') },
+                    {
+                        href: '/profesional',
+                        label: 'Inicio',
+                        icon: Home,
+                        permission: Permission.PortalHome,
+                        match: (path) => path === '/profesional',
+                    },
+                    {
+                        href: '/profesional/agenda',
+                        label: 'Agenda',
+                        icon: Calendar,
+                        permission: Permission.OwnAgendaView,
+                        match: under('/profesional/agenda'),
+                    },
+                    {
+                        href: '/profesional/mis-pacientes',
+                        label: 'Pacientes',
+                        icon: Users,
+                        permission: Permission.OwnPatientsView,
+                        match: under('/profesional/mis-pacientes'),
+                    },
                 ]
               : [
                     { href: '/admin', label: 'Inicio', icon: Home, permission: Permission.StaffHome, match: (path) => path === '/admin' },
-                    { href: '/admin/cirugias/calendario', label: 'Cirugías', icon: ClipboardPlus, permission: Permission.SurgeriesCatalogView, match: under('/admin/cirugias') },
-                    { href: '/admin/profesionales', label: 'Profesionales', icon: Stethoscope, permission: Permission.ProfessionalsCatalogView, match: under('/admin/profesionales') },
+                    {
+                        href: '/admin/cirugias/calendario',
+                        label: 'Cirugías',
+                        icon: ClipboardPlus,
+                        permission: Permission.SurgeriesCatalogView,
+                        match: under('/admin/cirugias'),
+                    },
+                    {
+                        href: '/admin/profesionales',
+                        label: 'Profesionales',
+                        icon: Stethoscope,
+                        permission: Permission.ProfessionalsCatalogView,
+                        match: under('/admin/profesionales'),
+                    },
                 ];
 
     return tabs.filter((tab) => hasPermission(permissions, tab.permission));

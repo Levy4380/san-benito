@@ -128,3 +128,15 @@ export type AvailabilityWindowRecord = {
     starts_at: string;
     ends_at: string;
 };
+
+/** Laravel `LengthAwarePaginator` as Inertia serializes it (only the fields the UI reads). */
+export type Paginated<T> = {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+};

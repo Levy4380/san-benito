@@ -37,16 +37,21 @@ export function useCanMarkAttendance(): boolean {
  * Local attendance state for a dialog: starts from the server value and follows the PATCH
  * (pages fed by JSON — agenda modals — don't reload their data after `back()`).
  */
-export function useAppointmentAttendance(appointment: AppointmentRecord, onChanged?: () => void) {
+/**
+ * PATCH `{url}` with `{ attendance }` (appointments d50, surgeries d52): pending flag, double-submit guard,
+ * and the last saved value kept locally so the dialog updates without a page reload.
+ */
+export function useAttendance(url: string, initial: AppointmentAttendance | null, onChanged?: () => void) {
     const [local, setLocal] = useState<{ attendance: AppointmentAttendance | null } | null>(null);
     const [saving, setSaving] = useState(false);
-
-    const attendance = local ? local.attendance : appointment.attendance;
-    const status = local ? appointmentStatus(appointment.starts_at, local.attendance) : appointment.status;
+    const attendance = local ? local.attendance : initial;
 
     const mark = (next: AppointmentAttendance | null) => {
+        if (saving) {
+            return;
+        }
         router.patch(
-            `/appointments/${appointment.id}/attendance`,
+            url,
             { attendance: next },
             {
                 preserveScroll: true,
@@ -60,6 +65,13 @@ export function useAppointmentAttendance(appointment: AppointmentRecord, onChang
             },
         );
     };
+
+    return { attendance, saving, mark };
+}
+
+export function useAppointmentAttendance(appointment: AppointmentRecord, onChanged?: () => void) {
+    const { attendance, saving, mark } = useAttendance(`/appointments/${appointment.id}/attendance`, appointment.attendance, onChanged);
+    const status = attendance === appointment.attendance ? appointment.status : appointmentStatus(appointment.starts_at, attendance);
 
     return { attendance, status, saving, mark };
 }

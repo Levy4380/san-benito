@@ -1,4 +1,4 @@
-import { APPOINTMENT_BADGE_STYLE, AttendanceControls, ClearAttendanceBtn } from '@/Components/Appointments/AppointmentStatus';
+import { APPOINTMENT_BADGE_STYLE, AttendanceControls, ClearAttendanceBtn, useAttendance } from '@/Components/Appointments/AppointmentStatus';
 import { DetailBlock, DetailBlocks, type DetailRow } from '@/Components/Common/DetailList';
 import StatusBadge, { type StatusTone } from '@/Components/Common/StatusBadge';
 import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal';
@@ -8,7 +8,7 @@ import { formatDateLabel } from '@/lib/datetime';
 import { hasPermission, Permission } from '@/lib/permissions';
 import { canSeeAppointmentProfessional } from '@/lib/roles';
 import { SURGERY_ATTENDANCE_LABEL, SURGERY_STATUS_LABEL, surgeryRange } from '@/lib/surgery';
-import type { AppointmentAttendance, SharedData, SurgeryRecord, SurgerySection } from '@/types';
+import type { SharedData, SurgeryRecord, SurgerySection } from '@/types';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -78,19 +78,11 @@ export default function SurgeryDetailDialog({
         hasPermission(permissions, Permission.SurgeriesAttendance) || hasPermission(permissions, Permission.OwnSurgeriesAttendance);
     const started = surgery.status === 'scheduled' && surgery.starts_at !== null && appointmentStarted(surgery.starts_at);
     const showAttendance = allowAttendance && started;
+    const { attendance: surgeryAttendance, saving: attendanceSaving, mark: markAttendance } = useAttendance(
+        `/surgeries/${surgery.id}/attendance`,
+        surgery.attendance,
+    );
     const [saving, setSaving] = useState(false);
-    const markAttendance = (next: AppointmentAttendance | null) => {
-        router.patch(
-            `/surgeries/${surgery.id}/attendance`,
-            { attendance: next },
-            {
-                preserveScroll: true,
-                preserveState: true,
-                onStart: () => setSaving(true),
-                onFinish: () => setSaving(false),
-            },
-        );
-    };
     const patient = surgery.patient;
     const professional = surgery.professional;
     const showProfessional = canSeeAppointmentProfessional(auth.user?.roles ?? []);
@@ -112,7 +104,7 @@ export default function SurgeryDetailDialog({
                             <span key="status" className="inline-flex flex-wrap items-center gap-[0.4rem]">
                                 <SurgeryStatusBadge surgery={surgery} />
                                 {showAttendance ? (
-                                    <ClearAttendanceBtn attendance={surgery.attendance} saving={saving} onMark={markAttendance} />
+                                    <ClearAttendanceBtn attendance={surgeryAttendance} saving={attendanceSaving} onMark={markAttendance} />
                                 ) : null}
                             </span>,
                         ],
@@ -143,15 +135,26 @@ export default function SurgeryDetailDialog({
                 {showAttendance ? (
                     <AttendanceControls
                         started={started}
-                        attendance={surgery.attendance}
-                        saving={saving}
+                        attendance={surgeryAttendance}
+                        saving={attendanceSaving}
                         onMark={markAttendance}
                         attendedLabel="Atendida"
                     />
                 ) : null}
                 {showMarkRequested ? (
-                    <Btn type="button" onClick={() => router.post(`${basePath}/${surgery.id}/solicitar`, {}, { preserveState: false })}>
-                        Marcar como solicitada
+                    <Btn
+                        type="button"
+                        disabled={saving}
+                        aria-busy={saving}
+                        onClick={() =>
+                            router.post(
+                                `${basePath}/${surgery.id}/solicitar`,
+                                {},
+                                { preserveState: false, onStart: () => setSaving(true), onFinish: () => setSaving(false) },
+                            )
+                        }
+                    >
+                        {saving ? 'Guardando…' : 'Marcar como solicitada'}
                     </Btn>
                 ) : null}
                 {showApprove && onApprove ? (

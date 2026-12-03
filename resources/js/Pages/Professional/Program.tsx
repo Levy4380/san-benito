@@ -398,7 +398,7 @@ export default function Program({
                                 meta={
                                     ranges.length === 0
                                         ? 'Agregá al menos una franja.'
-                                        : `${ranges.length} franja${ranges.length === 1 ? '' : 's'} · N×M`
+                                        : `${ranges.length} franja${ranges.length === 1 ? '' : 's'} × ${dates.length} día${dates.length === 1 ? '' : 's'} = ${ranges.length * dates.length} en total`
                                 }
                             >
                                 <WizardStickyAction onClick={submit} disabled={form.processing || ranges.length === 0}>

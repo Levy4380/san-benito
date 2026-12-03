@@ -305,6 +305,8 @@ The demo is **not** silent-success. Product UI follows this, not flash/Inertia-o
 
 - **Toast**: top-right; on desktop near the top (`0.75rem`); under `<1200` clears the mobile topbar via `calc(var(--app-frame) + var(--mobile-header-h) + … + safe-area)`. Radius-card, `--text-sm` weight 500, 3400ms (warn 6000ms). `info` = ink + accent-ink; `ok` = accent; `warn` = danger + white. Slide from the right. Only action: an icon “Cerrar aviso”. The live region is always mounted and portaled to `<body>` (above dialogs). Validation errors already shown inline next to their field are **not** repeated in the toast; the toast then just says “Revisá los campos marcados.”
 - **Confirm modal**: page-level, not `window.confirm`. Paper dialog, radius-card, hairline, `--shadow-lg`. Backdrop `--color-scrim` (`oklch(22% 0.02 255 / 0.42)`). Title display `--text-md`; message ink-2. See button logic above.
+- **Async actions (one rule)**: create / book / assign → confirmation with a summary (d45) or a form dialog; destructive → confirm `danger` (focus starts on Cerrar, d29); **every** async action shows pending: the triggering button is disabled, `aria-busy`, and its label switches to a gerund («Guardando…», «Vinculando…»). No double submits. Data a dialog needs is loaded with `useJsonResource`; a failed load shows «No se pudieron cargar los datos.» + **Reintentar** (`ResourceState`).
+- **Pagination**: one `Pagination` (nav «Paginación»): Anterior | «Página X de Y» + total | Siguiente, outline `sm` buttons with text (never icon-only). Hidden with a single page.
 - **Route loader**: 3px top bar, accent → `oklch(62% 0.16 230)` gradient; main dims to 0.55 and ignores pointer while loading.
 
 ---

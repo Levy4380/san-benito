@@ -26,6 +26,7 @@ function patientLines(patient: PatientRecord): string[] {
 
 export default function MyPatients({ patients, candidates, healthInsurances, specialties, filters }: Props) {
     const [assigning, setAssigning] = useState<PatientRecord | null>(null);
+    const [linking, setLinking] = useState<number | null>(null);
     const professionalId = usePage<SharedData>().props.auth.user?.professional_id ?? null;
     const [infoId, setInfoId] = useState<number | null>(null);
     const hasFilters =
@@ -44,7 +45,22 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
             key: `link-${patient.id}`,
             title: patient.name,
             lines: patientLines(patient),
-            actions: [{ kind: 'link' as const, onClick: () => router.post('/my-patients', { patient_id: patient.id }) }] satisfies CatalogAction[],
+            actions: [
+                {
+                    kind: 'link' as const,
+                    pending: linking === patient.id,
+                    onClick: () => {
+                        if (linking !== null) {
+                            return;
+                        }
+                        router.post(
+                            '/my-patients',
+                            { patient_id: patient.id },
+                            { preserveScroll: true, onStart: () => setLinking(patient.id), onFinish: () => setLinking(null) },
+                        );
+                    },
+                },
+            ] satisfies CatalogAction[],
         })),
         ...patients.map((patient) => ({
             key: patient.id,

@@ -1286,7 +1286,7 @@ class ProductRequirementsTest extends TestCase
         $this->actingAs($super)
             ->get('/admin/administradores/crear')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Admin/AdminCreate'));
+            ->assertInertia(fn ($page) => $page->component('Admin/Admins')->where('creating', true));
 
         $this->actingAs($super)
             ->getJson('/patients/create')

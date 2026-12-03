@@ -1,6 +1,5 @@
-import { getJson } from '@/lib/json';
+import { useJsonResource } from '@/lib/use-json-resource';
 import type { AppointmentRecord, AvailabilityWindowRecord, Slot } from '@/types';
-import { useEffect, useState } from 'react';
 
 export type PatientOption = { id: number; name: string; dni?: string };
 
@@ -24,40 +23,16 @@ export type SlotOptions = {
 
 /** Loads slot options for a professional; refetches when the day or month changes or `reload()` is called. */
 export function useSlotOptions(professionalId: number, date: string | null, month: string | null) {
-    const [data, setData] = useState<SlotOptions | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [failed, setFailed] = useState(false);
-    const [version, setVersion] = useState(0);
+    const params = new URLSearchParams();
+    if (date) {
+        params.set('date', date);
+    }
+    if (month) {
+        params.set('month', month);
+    }
+    const query = params.toString();
 
-    useEffect(() => {
-        const controller = new AbortController();
-        const params = new URLSearchParams();
-        if (date) {
-            params.set('date', date);
-        }
-        if (month) {
-            params.set('month', month);
-        }
-        const query = params.toString();
-        setLoading(true);
-        setFailed(false);
-
-        getJson<SlotOptions>(`/professionals/${professionalId}/slot-options${query ? `?${query}` : ''}`, controller.signal)
-            .then((payload) => {
-                setData(payload);
-                setLoading(false);
-            })
-            .catch(() => {
-                if (!controller.signal.aborted) {
-                    setFailed(true);
-                    setLoading(false);
-                }
-            });
-
-        return () => controller.abort();
-    }, [professionalId, date, month, version]);
-
-    return { data, loading, failed, reload: () => setVersion((current) => current + 1) };
+    return useJsonResource<SlotOptions>(`/professionals/${professionalId}/slot-options${query ? `?${query}` : ''}`);
 }
 
 /** `YYYY-MM-DD HH:mm:ss` + minutes, same wall-clock format. */

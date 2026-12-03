@@ -5,10 +5,9 @@ import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
-import { useConfirm } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
+import { addMinutes } from '@/lib/booking';
 import { clinicHours, clockMinutes, useClinic } from '@/lib/clinic';
-import { wallTime } from '@/lib/datetime';
 import { overbookSlots } from '@/lib/overbook';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { AppointmentRecord, AvailabilityWindowRecord, ProfessionalRecord, SharedData, Slot } from '@/types';
@@ -33,18 +32,16 @@ type FreeSlot = Slot & { label: string };
 
 /**
  * «Mi agenda»: the same day view as the staff «Ver agenda» modal (`AgendaDayView`). Everything for the
- * day happens on its timeline: a free slot inside a franja assigns, a gap outside the franjas loads a
- * sobreturno (short franja, d16) and then assigns it. «Editar franjas» swaps the timeline for the day editor.
+ * day happens on its timeline: a free slot inside a franja assigns, a gap outside the franjas assigns a
+ * sobreturno (d59). «Editar franjas» swaps the timeline for the day editor.
  */
 export default function Agenda({ professional, selectedDate, windows, slots, appointments, tones, month: serverMonth, now }: Props) {
     const [month, setMonth] = useState(serverMonth);
     const requestedMonth = useRef(serverMonth);
     const [editing, setEditing] = useState(false);
-    const [assignStartsAt, setAssignStartsAt] = useState<string | null>(null);
+    const [assigning, setAssigning] = useState<{ startsAt: string; overbook: boolean } | null>(null);
     const [openAppointmentId, setOpenAppointmentId] = useState<number | null>(null);
-    const [loading, setLoading] = useState(false);
     const openAppointment = appointments.find((appointment) => appointment.id === openAppointmentId) ?? null;
-    const { ask, dialog } = useConfirm();
     const permissions = usePage<SharedData>().props.auth.user?.permissions;
     const canProgram = hasPermission(permissions, Permission.OwnAvailabilityProgram);
     const canAssign = hasPermission(permissions, Permission.OwnAppointmentsAssign);
@@ -110,40 +107,8 @@ export default function Agenda({ professional, selectedDate, windows, slots, app
         );
     };
 
-    /* Outside the franjas: confirm, store the short franja (d16), then assign it right away. */
-    const loadOverbook = async (startsAt: string) => {
-        if (loading) {
-            return;
-        }
-        const ok = await ask({
-            title: 'Cargar sobreturno',
-            message: `¿Cargar un sobreturno a las ${wallTime(startsAt)}? Queda fuera de tus franjas y después elegís el paciente.`,
-            confirmLabel: 'Cargar sobreturno',
-        });
-        if (!ok) {
-            return;
-        }
-        router.post(
-            '/agenda/windows',
-            { starts_at: startsAt },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                onStart: () => setLoading(true),
-                onFinish: () => setLoading(false),
-                onSuccess: () => setAssignStartsAt(startsAt),
-            },
-        );
-    };
-
-    const pickSlot = (startsAt: string) => {
-        if (slots.some((slot) => slot.starts_at === startsAt)) {
-            setAssignStartsAt(startsAt);
-
-            return;
-        }
-        void loadOverbook(startsAt);
-    };
+    /* Inside a franja: a free slot. Outside: a sobreturno (short franja + reservation in one step, d59). */
+    const pickSlot = (startsAt: string) => setAssigning({ startsAt, overbook: !slots.some((slot) => slot.starts_at === startsAt) });
 
     return (
         <>
@@ -215,17 +180,20 @@ export default function Agenda({ professional, selectedDate, windows, slots, app
                     }
                 />
             </PageScreen>
-            {assignStartsAt ? (
+            {assigning ? (
                 <BookingConfirmDialog
                     professional={{ id: professional.id, name: professional.display_name, specialties: professional.specialties }}
-                    startsAt={assignStartsAt}
-                    endsAt={slots.find((slot) => slot.starts_at === assignStartsAt)?.ends_at}
+                    startsAt={assigning.startsAt}
+                    endsAt={
+                        slots.find((slot) => slot.starts_at === assigning.startsAt)?.ends_at ??
+                        addMinutes(assigning.startsAt, professional.slot_duration_minutes)
+                    }
                     patient={null}
-                    onDismiss={() => setAssignStartsAt(null)}
+                    overbook={assigning.overbook}
+                    onDismiss={() => setAssigning(null)}
                 />
             ) : null}
             {openAppointment ? <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} /> : null}
-            {dialog}
         </>
     );
 }

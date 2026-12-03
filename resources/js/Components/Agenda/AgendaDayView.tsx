@@ -18,6 +18,11 @@ export type AgendaDayViewProps = {
     actions?: ReactNode;
     /** The day itself: a bare `DayTimeline`, where everything for that day is managed. */
     timeline: ReactNode;
+    /**
+     * Phone layout at every width: the calendar folds behind the date button. Modals use it (a modal on
+     * desktop looks like its phone view); pages keep calendar | day from md+.
+     */
+    compact?: boolean;
     className?: string;
 };
 
@@ -26,8 +31,9 @@ const iconBtn = 'size-[var(--control-h)] min-h-[var(--control-h)]';
 /**
  * The one agenda view (Mi agenda and the staff «Ver agenda» modals). The date appears once, in the
  * day bar (‹ fecha ›); the day below is only its timeline, and up to two actions sit under it.
- * - md+: calendar | day bar + timeline + actions.
- * - phone: day bar + timeline + actions; the date button folds the calendar open between the bar
+ * - page, md+: calendar | day bar + timeline + actions.
+ * - `compact` (modals, every width) and phone:
+ *   day bar + timeline + actions; the date button folds the calendar open between the bar
  *   and the day, and picking a date folds it again. No «‹ Calendario» step, no automatic jump.
  */
 export default function AgendaDayView({
@@ -40,6 +46,7 @@ export default function AgendaDayView({
     onMonthChange,
     actions,
     timeline,
+    compact = false,
     className,
 }: AgendaDayViewProps) {
     const [calendarOpen, setCalendarOpen] = useState(false);
@@ -52,8 +59,11 @@ export default function AgendaDayView({
         onSelect(date);
     };
 
+    /* `split` = calendar | day from md+; compact keeps the phone layout everywhere. */
+    const split = !compact;
+
     const dayBar = (
-        <div className="flex shrink-0 items-center gap-[0.4rem] max-md:order-1">
+        <div className={cn('flex shrink-0 items-center gap-[0.4rem]', split ? 'max-md:order-1' : 'order-1')}>
             <Btn
                 type="button"
                 variant="outline"
@@ -69,7 +79,7 @@ export default function AgendaDayView({
             <Btn
                 type="button"
                 variant="outline"
-                className="min-w-0 flex-1 justify-between md:hidden"
+                className={cn('min-w-0 flex-1 justify-between', split && 'md:hidden')}
                 aria-expanded={calendarOpen}
                 aria-controls="agenda-calendar"
                 onClick={() => setCalendarOpen((open) => !open)}
@@ -82,7 +92,7 @@ export default function AgendaDayView({
                     strokeWidth={2}
                 />
             </Btn>
-            <h3 className="m-0 min-w-0 flex-1 truncate text-center text-[length:var(--text-md)] max-md:hidden">{dateLabel}</h3>
+            {split ? <h3 className="m-0 min-w-0 flex-1 truncate text-center text-[length:var(--text-md)] max-md:hidden">{dateLabel}</h3> : null}
             <Btn
                 type="button"
                 variant="outline"
@@ -102,15 +112,17 @@ export default function AgendaDayView({
         <div
             data-agenda=""
             className={cn(
-                'flex min-h-0 w-full flex-1 flex-col gap-[var(--space-xs)] overflow-hidden md:grid md:h-full md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[minmax(0,1fr)] md:gap-[var(--space-md)]',
+                'flex min-h-0 w-full flex-1 flex-col gap-[var(--space-xs)] overflow-hidden',
+                split && 'md:grid md:h-full md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[minmax(0,1fr)] md:gap-[var(--space-md)]',
                 className,
             )}
         >
             <div
                 id="agenda-calendar"
                 className={cn(
-                    'flex shrink-0 flex-col gap-[var(--space-sm)] max-md:order-2 md:min-h-0 md:justify-center',
-                    !calendarOpen && 'max-md:hidden',
+                    'flex shrink-0 flex-col gap-[var(--space-sm)]',
+                    split ? 'max-md:order-2 md:min-h-0 md:justify-center' : 'order-2 mx-auto w-full max-w-[28rem]',
+                    !calendarOpen && (split ? 'max-md:hidden' : 'hidden'),
                 )}
             >
                 <CalendarMonth
@@ -123,12 +135,14 @@ export default function AgendaDayView({
                     legend={legend}
                 />
             </div>
-            <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] max-md:contents md:h-full">
+            <div className={cn('flex min-h-0 flex-1 flex-col gap-[var(--space-xs)]', split ? 'max-md:contents md:h-full' : 'contents')}>
                 {dayBar}
-                <div className="flex min-h-0 flex-1 flex-col max-md:order-3">
+                <div className={cn('flex min-h-0 flex-1 flex-col', split ? 'max-md:order-3' : 'order-3')}>
                     {timeline ?? <DayTimeline className="min-h-[12rem] flex-1" date={shellDate} stepMinutes={20} bands={[]} blocks={[]} />}
                 </div>
-                {actions ? <div className="grid shrink-0 grid-cols-2 gap-[0.5rem] *:w-full max-md:order-4">{actions}</div> : null}
+                {actions ? (
+                    <div className={cn('grid shrink-0 grid-cols-2 gap-[0.5rem] *:w-full', split ? 'max-md:order-4' : 'order-4')}>{actions}</div>
+                ) : null}
             </div>
         </div>
     );

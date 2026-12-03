@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * One entry point for every booking (D10: decided by capability, never by route or payload shape):
  * - staff (`appointments.assign`): any patient, free slot or sobreturno;
- * - the professional of the agenda (`own.appointments.assign`): linked patients, free slots only;
+ * - the professional of the agenda (`own.appointments.assign`): linked patients, free slot or sobreturno (d59);
  * - patient (`appointments.book`): themselves, first offerable slot of the day (d39).
  */
 class AppointmentBookingService
@@ -55,11 +55,9 @@ class AppointmentBookingService
             $patientId = $this->requirePatient($patientId);
             $insuranceId = $this->coverage($coverage, Patient::query()->findOrFail($patientId), $professional, false);
 
-            return [
-                'appointment' => $this->appointments->assign($actor, $professional, $patientId, $startsAt, $specialtyId, $insuranceId),
-                'overbook' => false,
-                'mode' => self::MODE_OWN,
-            ];
+            $result = $this->appointments->assign($actor, $professional, $patientId, $startsAt, $specialtyId, $insuranceId);
+
+            return [...$result, 'mode' => self::MODE_OWN];
         }
 
         if (Permission::AppointmentsBook->allows($actor) && $patientId === null) {

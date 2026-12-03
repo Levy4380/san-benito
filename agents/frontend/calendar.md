@@ -21,7 +21,7 @@ Every day button is named with the full date, “hoy”, its legend state and an
 
 ## Agenda day view — `AgendaDayView`
 
-Mi agenda and the staff «Ver agenda» modals (via `AgendaDialog`) share `Components/Agenda/AgendaDayView`: day bar `‹ {fecha} ›` (date shown once), then only the `DayTimeline` (or the franjas editor), then up to two outline buttons side by side. md+: calendar | bar + timeline + buttons. Phone: bar + timeline + buttons; the date button folds the calendar open between bar and timeline — no «‹ Calendario» step.
+Mi agenda and the staff «Ver agenda» modals (via `AgendaDialog`) share `Components/Agenda/AgendaDayView`: day bar `‹ {fecha} ›` (date shown once), then only the `DayTimeline` (or the franjas editor), then up to two outline buttons side by side. Page (Mi agenda) md+: calendar | bar + timeline + buttons. Phone, and modals at every width (`compact`, see [dialogs.md](dialogs.md)): bar + timeline + buttons; the date button folds the calendar open between bar and timeline — no «‹ Calendario» step.
 
 ## Calendar + day panel — `CalendarDayLayout`
 

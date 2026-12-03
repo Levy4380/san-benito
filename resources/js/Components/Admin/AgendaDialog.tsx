@@ -8,11 +8,14 @@ type Props = AgendaDayViewProps & {
     failed: boolean;
 };
 
-/** Staff «Ver agenda» modal (professional or patient): `AgendaDayView` inside a workspace dialog. */
+/**
+ * Staff «Ver agenda» modal (professional or patient): `AgendaDayView` in its compact (phone) layout at
+ * every width — a modal on desktop looks like its phone view — inside a narrow workspace dialog.
+ */
 export default function AgendaDialog({ title, onDismiss, failed, ...view }: Props) {
     return (
-        <ConfirmDialog title={title} onDismiss={onDismiss} kind="workspace">
-            {failed ? <Empty>No se pudo cargar la agenda.</Empty> : <AgendaDayView {...view} />}
+        <ConfirmDialog title={title} onDismiss={onDismiss} kind="workspace" className="md:w-[min(34rem,calc(100vw-3rem))]">
+            {failed ? <Empty>No se pudo cargar la agenda.</Empty> : <AgendaDayView {...view} compact />}
         </ConfirmDialog>
     );
 }

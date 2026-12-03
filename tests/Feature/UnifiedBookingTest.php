@@ -82,6 +82,52 @@ class UnifiedBookingTest extends TestCase
         $this->assertDatabaseHas('appointments', ['patient_id' => $patient->id, 'professional_id' => $professional->id]);
     }
 
+    public function test_professional_can_overbook_a_linked_patient_outside_windows(): void
+    {
+        $professional = $this->makeProfessional();
+        $this->windowFor($professional);
+        $patient = $this->makePatient();
+        $professional->patients()->syncWithoutDetaching([$patient->id]);
+
+        $this->actingAs($professional->user)
+            ->from('/profesional/agenda')
+            ->post('/appointments', [
+                'starts_at' => '2026-10-09 11:00:00',
+                'specialty_id' => $professional->specialties()->first()->id,
+                'patient_id' => $patient->id,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profesional/agenda');
+
+        $this->assertDatabaseHas('appointments', [
+            'patient_id' => $patient->id,
+            'professional_id' => $professional->id,
+            'starts_at' => '2026-10-09 11:00:00',
+        ]);
+        $this->assertDatabaseHas('availability_windows', [
+            'professional_id' => $professional->id,
+            'starts_at' => '2026-10-09 11:00:00',
+            'ends_at' => '2026-10-09 11:20:00',
+        ]);
+    }
+
+    public function test_professional_cannot_overbook_an_unlinked_patient(): void
+    {
+        $professional = $this->makeProfessional();
+        $patient = $this->makePatient();
+
+        $this->actingAs($professional->user)
+            ->post('/appointments', [
+                'starts_at' => '2026-10-09 11:00:00',
+                'specialty_id' => $professional->specialties()->first()->id,
+                'patient_id' => $patient->id,
+            ])
+            ->assertSessionHasErrors('patient_id');
+
+        $this->assertDatabaseCount('appointments', 0);
+        $this->assertDatabaseCount('availability_windows', 0);
+    }
+
     public function test_staff_must_pick_a_patient(): void
     {
         $professional = $this->makeProfessional();
@@ -154,7 +200,7 @@ class UnifiedBookingTest extends TestCase
             ->getJson("/professionals/{$professional->id}/slot-options")
             ->assertOk()
             ->assertJsonPath('offerMode', 'all')
-            ->assertJsonPath('canOverbook', false);
+            ->assertJsonPath('canOverbook', true);
 
         $this->actingAs($professional->user)
             ->getJson("/professionals/{$other->id}/slot-options")

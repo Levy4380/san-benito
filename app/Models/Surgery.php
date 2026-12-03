@@ -140,6 +140,21 @@ class Surgery extends Model
     }
 
     /**
+     * Scheduled surgeries of one professional that overlap [start, end) (touching an edge is not an overlap, d61).
+     *
+     * @param  Builder<Surgery>  $query
+     * @return Builder<Surgery>
+     */
+    public function scopeScheduledForProfessionalOverlapping(Builder $query, int $professionalId, Carbon|string $start, Carbon|string $end): Builder
+    {
+        return $query
+            ->where('status', SurgeryStatus::Scheduled)
+            ->where('professional_id', $professionalId)
+            ->where('starts_at', '<', $end)
+            ->where('ends_at', '>', $start);
+    }
+
+    /**
      * Scheduled rows whose interval touches the civil day, including those that start the day before.
      *
      * @param  Builder<Surgery>  $query

@@ -33,6 +33,10 @@ A wizard step that paints days follows the same single tree: phone = calendar �
 
 `cursor: crosshair` on enabled days; selected-day swatch uses accent fill.
 
+## WeekAgenda
+
+`Components/Agenda/WeekAgenda`: one column per day (sticky day header with an optional pencil button; today's header in accent), an hour gutter, bands `--tl-window-bg`, free cells always visible (inside a band: dashed accent «HH:MM + Asignar turno» on `--tl-paint-bg`; outside: dashed ink-2 «HH:MM + Sobreturno»), blocks `--tl-busy-*` and surgery blocks `--tl-surgery-*` (violet), past veil `--tl-past-bg`, closed day `bg-day-closed`. Row height `--tl-week-step-h` per slot. Above the grid a centered bar «« ‹ [rango ▾] › »» Hoy, actions on the right; the range button swaps the grid for `CalendarMonth`. `DayTimeline` blocks accept `tone: 'surgery'` with the same violet tokens. `AgendaDayView` takes `weekJump` (« » around the day bar) and `strip` (a row between the bar and the timeline).
+
 ## DayTimeline
 
 Painting: mouse / pen drag a range; on touch the timeline keeps native vertical scroll — a **tap** paints or erases one cell, ranges use the «Desde / Hasta + Agregar» form. Hour / band labels ≥0.7rem. Past hours (and past days in `WeekTimeline` / surgery calendar): a flat washed-grey veil `--tl-past-bg` over the elapsed part — **no stripes / diagonal lines**; it must read as disabled while bands, blocks and labels stay legible. Finished reservations use `--tl-done-bg`. Timelines are `role="group"` with an `aria-label`.

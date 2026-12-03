@@ -11,7 +11,8 @@ const STEP_MAX = 120;
 
 export type DayTimelineBand = { key: string | number; starts_at: string; ends_at: string };
 
-export type DayTimelineBlock = DayTimelineBand & { title: string; subtitle?: string | null };
+/** `tone: 'surgery'`: the professional's own surgery (violet), not a reservation (d61). */
+export type DayTimelineBlock = DayTimelineBand & { title: string; subtitle?: string | null; tone?: 'surgery' };
 
 type Props = {
     /** Y-m-d (institutional wall date) */
@@ -61,7 +62,7 @@ function gridOrigin(date: string, startsAt: string, step: number): number {
         return start;
     }
 
-    return ((start - (DAY_MINUTES % step)) % step + step) % step;
+    return (((start - (DAY_MINUTES % step)) % step) + step) % step;
 }
 
 /** Slot boundaries inside [start, end), skipping the window edge and the hour marks. */
@@ -70,7 +71,7 @@ function slotLines(origin: number, start: number, end: number, step: number): nu
         return [];
     }
 
-    const offset = ((origin - start) % step + step) % step;
+    const offset = (((origin - start) % step) + step) % step;
     const first = start + (offset === 0 ? step : offset);
     const lines: number[] = [];
 
@@ -304,7 +305,9 @@ export default function DayTimeline({
                                 'tl-block tl-busy absolute right-[0.35rem] left-[var(--tl-inset)] block min-h-[1.1rem] overflow-hidden rounded-[var(--radius-input)] border px-[0.45rem] py-[0.2rem] text-left text-[length:var(--text-xs)] leading-[1.25]',
                                 now && block.ends_at <= now
                                     ? 'is-done border-rule text-ink-2 bg-[var(--tl-done-bg)]'
-                                    : 'border-[var(--tl-busy-border)] bg-[var(--tl-busy-bg)] text-[var(--tl-busy-ink)]',
+                                    : block.tone === 'surgery'
+                                      ? 'border-[var(--tl-surgery-border)] bg-[var(--tl-surgery-bg)] text-[var(--tl-surgery-ink)]'
+                                      : 'border-[var(--tl-busy-border)] bg-[var(--tl-busy-bg)] text-[var(--tl-busy-ink)]',
                                 onBlockSelect &&
                                     'focus-visible:outline-focus cursor-pointer outline-none hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid',
                             )}

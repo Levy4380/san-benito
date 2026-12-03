@@ -14,7 +14,7 @@ import { formatDateLabel, pad2 } from '@/lib/datetime';
 import { hasPermission, Permission, type PermissionName } from '@/lib/permissions';
 import { surgeryRange } from '@/lib/surgery';
 import { cn } from '@/lib/utils';
-import type { SharedData, SurgeryRecord, SurgerySection } from '@/types';
+import type { AppointmentRecord, SharedData, SurgeryRecord, SurgerySection } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Plus, Undo2 } from 'lucide-react';
 import { type CSSProperties, useRef, useState } from 'react';
@@ -35,6 +35,8 @@ export type SurgeryCalendarProps = {
     daySurgeries: SurgeryRecord[];
     /** Institutional busy for client clash checks; defaults to daySurgeries. */
     busySurgeries?: SurgeryRecord[];
+    /** d61: while scheduling, the requesting professional's reservations of the day (they also block). */
+    doctorAppointments?: AppointmentRecord[];
     basePath?: string;
     createPermission?: PermissionName;
     hideProfessional?: boolean;
@@ -56,6 +58,7 @@ export default function AdminSurgeryCalendar({
     tones,
     daySurgeries,
     busySurgeries,
+    doctorAppointments = [],
     basePath = '/admin/cirugias',
     createPermission = Permission.SurgeriesCreate,
     hideProfessional = false,
@@ -87,7 +90,7 @@ export default function AdminSurgeryCalendar({
 
     /** d51: moving a surgery that is already scheduled (same screen and rules). */
     const rescheduling = scheduling && surgery?.status === 'scheduled';
-    const check = scheduling ? scheduleCheck(date, start, end, now, clashBusy) : null;
+    const check = scheduling ? scheduleCheck(date, start, end, now, clashBusy, doctorAppointments, surgery?.professional?.display_name) : null;
     const openSurgery = daySurgeries.find((item) => item.id === openId) ?? null;
     const panelTitle = capitalize(formatDateLabel(date));
     const subtitle =
@@ -163,6 +166,7 @@ export default function AdminSurgeryCalendar({
                 date={date}
                 now={now}
                 surgeries={daySurgeries}
+                appointments={scheduling ? doctorAppointments : []}
                 preview={scheduling && start !== '' && end !== '' && check ? { start, end, ok: check.ok } : null}
                 onOpen={scheduling ? undefined : setOpenId}
             />
@@ -297,12 +301,14 @@ function SurgeryTimeline({
     date,
     now,
     surgeries,
+    appointments = [],
     preview,
     onOpen,
 }: {
     date: string;
     now: string;
     surgeries: SurgeryRecord[];
+    appointments?: AppointmentRecord[];
     preview: { start: string; end: string; ok: boolean } | null;
     onOpen?: (id: number) => void;
 }) {
@@ -312,9 +318,12 @@ function SurgeryTimeline({
     const dayEnd = clockMinutes(hours?.closesAt ?? clinic.closesAt);
     const previewStart = preview ? toMinutes(preview.start) : null;
     const previewEnd = preview ? toMinutes(preview.end) : null;
-    const busyMinutes = surgeries.flatMap((surgery) =>
-        surgery.starts_at && surgery.ends_at ? [toMinutes(surgery.starts_at.slice(11, 16)), toMinutes(surgery.ends_at.slice(11, 16))] : [],
-    );
+    const busyMinutes = [
+        ...surgeries.flatMap((surgery) =>
+            surgery.starts_at && surgery.ends_at ? [toMinutes(surgery.starts_at.slice(11, 16)), toMinutes(surgery.ends_at.slice(11, 16))] : [],
+        ),
+        ...appointments.flatMap((appointment) => [toMinutes(appointment.starts_at.slice(11, 16)), toMinutes(appointment.ends_at.slice(11, 16))]),
+    ];
     const firstHour = Math.floor(Math.min(dayStart, previewStart ?? dayStart, ...busyMinutes, dayStart) / 60);
     const lastHour = Math.ceil(Math.max(dayEnd, previewEnd ?? dayEnd, ...busyMinutes, dayEnd) / 60);
     const span = Math.max((lastHour - firstHour) * 60, 60);
@@ -372,6 +381,21 @@ function SurgeryTimeline({
                         </Tag>
                     );
                 })}
+                {appointments.map((appointment) => {
+                    const startMin = toMinutes(appointment.starts_at.slice(11, 16));
+                    const endMin = toMinutes(appointment.ends_at.slice(11, 16));
+
+                    return (
+                        <div
+                            key={`appointment-${appointment.id}`}
+                            className="border-accent text-accent bg-paper absolute right-[0.35rem] left-[var(--tl-inset)] overflow-hidden rounded-[var(--radius-input)] border border-dashed px-[0.45rem] py-[0.1rem] text-left text-[length:var(--text-xs)] leading-[1.2]"
+                            style={{ top: top(startMin), height: `calc(${height(endMin - startMin)} - 2px)` }}
+                        >
+                            <strong className="font-mono">{surgeryRange(appointment.starts_at, appointment.ends_at)}</strong> Turno ·{' '}
+                            {appointment.patient?.name}
+                        </div>
+                    );
+                })}
                 {preview && previewEnd !== null && previewStart !== null && previewEnd > previewStart ? (
                     <div
                         className={cn(
@@ -393,7 +417,15 @@ function SurgeryTimeline({
     );
 }
 
-function scheduleCheck(date: string, start: string, end: string, now: string, busy: SurgeryRecord[]): { ok: boolean; message: string } {
+function scheduleCheck(
+    date: string,
+    start: string,
+    end: string,
+    now: string,
+    busy: SurgeryRecord[],
+    appointments: AppointmentRecord[],
+    professionalName?: string,
+): { ok: boolean; message: string } {
     if (start === '' || end === '') {
         return { ok: false, message: 'Elegí la hora de inicio y de fin.' };
     }
@@ -421,6 +453,17 @@ function scheduleCheck(date: string, start: string, end: string, now: string, bu
 
     if (clash?.starts_at && clash.ends_at) {
         return { ok: false, message: `Se solapa con ${surgeryRange(clash.starts_at, clash.ends_at)} (${clash.patient?.name}).` };
+    }
+
+    const booked = appointments.filter((appointment) => appointment.starts_at < endStamp && startStamp < appointment.ends_at);
+
+    if (booked.length > 0) {
+        const list = booked.map((appointment) => `${appointment.starts_at.slice(11, 16)} ${appointment.patient?.name ?? 'paciente'}`).join(', ');
+
+        return {
+            ok: false,
+            message: `${professionalName ?? 'El profesional'} tiene ${booked.length === 1 ? 'un turno' : `${booked.length} turnos`} en ese horario (${list}). Reprogramá ${booked.length === 1 ? 'ese turno' : 'esos turnos'} o elegí otro momento.`,
+        };
     }
 
     return { ok: true, message: `Libre · ${endMin - startMin} min.` };

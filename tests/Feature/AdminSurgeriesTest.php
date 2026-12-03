@@ -201,7 +201,7 @@ class AdminSurgeriesTest extends TestCase
         $this->assertSame('2026-10-15 10:00:00', $surgery->ends_at?->format('Y-m-d H:i:s'));
     }
 
-    public function test_overlap_is_institutional_and_ignores_appointments(): void
+    public function test_overlap_is_institutional_and_blocks_the_professionals_own_appointments(): void
     {
         $admin = $this->makeAdmin();
         $firstProfessional = $this->makeProfessional();
@@ -226,6 +226,7 @@ class AdminSurgeriesTest extends TestCase
         $blocked = $this->toSchedule($admin->id, $secondProfessional->id, $patient->id);
         $touching = $this->toSchedule($admin->id, $secondProfessional->id, $patient->id);
         $besideAppointment = $this->toSchedule($admin->id, $secondProfessional->id, $patient->id);
+        $otherProfessional = $this->toSchedule($admin->id, $firstProfessional->id, $patient->id);
 
         $this->actingAs($admin)
             ->postJson('/admin/cirugias/'.$blocked->id.'/programar', [
@@ -244,14 +245,36 @@ class AdminSurgeriesTest extends TestCase
 
         $this->assertSame(SurgeryStatus::Scheduled, $touching->refresh()->status);
 
+        /* d61: the requesting professional has a reservation there. */
         $this->actingAs($admin)
-            ->post('/admin/cirugias/'.$besideAppointment->id.'/programar', [
+            ->postJson('/admin/cirugias/'.$besideAppointment->id.'/programar', [
                 'starts_at' => '2026-10-21 10:00:00',
                 'ends_at' => '2026-10-21 10:30:00',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('starts_at');
+
+        $this->assertNull($besideAppointment->refresh()->starts_at);
+
+        /* Touching the reservation's end is fine. */
+        $this->actingAs($admin)
+            ->post('/admin/cirugias/'.$besideAppointment->id.'/programar', [
+                'starts_at' => '2026-10-21 10:20:00',
+                'ends_at' => '2026-10-21 11:00:00',
             ])
             ->assertRedirect();
 
         $this->assertSame(SurgeryStatus::Scheduled, $besideAppointment->refresh()->status);
+
+        /* Another professional's reservation does not block (only the operating room is institutional). */
+        $this->actingAs($admin)
+            ->post('/admin/cirugias/'.$otherProfessional->id.'/programar', [
+                'starts_at' => '2026-10-21 09:00:00',
+                'ends_at' => '2026-10-21 10:10:00',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(SurgeryStatus::Scheduled, $otherProfessional->refresh()->status);
     }
 
     public function test_schedule_rejects_past_short_and_unordered_ranges(): void

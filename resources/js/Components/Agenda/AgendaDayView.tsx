@@ -3,7 +3,7 @@ import DayTimeline from '@/Components/Calendar/DayTimeline';
 import { Btn } from '@/Components/Form/Btn';
 import { addDays, formatDateLabel, todayKey } from '@/lib/datetime';
 import { cn } from '@/lib/utils';
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 export type AgendaDayViewProps = {
@@ -23,6 +23,10 @@ export type AgendaDayViewProps = {
      * desktop looks like its phone view); pages keep calendar | day from md+.
      */
     compact?: boolean;
+    /** « » around the day bar: jump 7 days (week agenda on the phone, d62). */
+    weekJump?: boolean;
+    /** Between the day bar and the timeline (e.g. the 7-day strip). */
+    strip?: ReactNode;
     className?: string;
 };
 
@@ -47,6 +51,8 @@ export default function AgendaDayView({
     actions,
     timeline,
     compact = false,
+    weekJump = false,
+    strip,
     className,
 }: AgendaDayViewProps) {
     const [calendarOpen, setCalendarOpen] = useState(false);
@@ -82,6 +88,20 @@ export default function AgendaDayView({
 
     const dayBar = (
         <div className={cn('flex shrink-0 items-center gap-[0.4rem]', split ? 'max-md:order-1' : 'order-1')}>
+            {weekJump ? (
+                <Btn
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className={iconBtn}
+                    aria-label="7 días antes"
+                    title="7 días antes"
+                    disabled={!selected}
+                    onClick={() => pick(addDays(shellDate, -7))}
+                >
+                    <ChevronsLeft className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                </Btn>
+            ) : null}
             <Btn
                 type="button"
                 variant="outline"
@@ -124,6 +144,20 @@ export default function AgendaDayView({
             >
                 <ChevronRight className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
             </Btn>
+            {weekJump ? (
+                <Btn
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className={iconBtn}
+                    aria-label="7 días después"
+                    title="7 días después"
+                    disabled={!selected}
+                    onClick={() => pick(addDays(shellDate, 7))}
+                >
+                    <ChevronsRight className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                </Btn>
+            ) : null}
         </div>
     );
 
@@ -163,6 +197,11 @@ export default function AgendaDayView({
             </div>
             <div className={cn('flex min-h-0 flex-1 flex-col gap-[var(--space-xs)]', split ? 'max-md:contents md:h-full' : 'contents')}>
                 {dayBar}
+                {strip ? (
+                    <div className={cn('shrink-0', split ? 'max-md:order-2' : 'order-2', calendarOpen && (split ? 'max-md:hidden' : 'hidden'))}>
+                        {strip}
+                    </div>
+                ) : null}
                 {/* While the calendar is open the day hides, until a date is picked or the calendar closes. */}
                 <div
                     className={cn(

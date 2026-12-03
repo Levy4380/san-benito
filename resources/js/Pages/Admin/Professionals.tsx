@@ -1,5 +1,4 @@
 import CreateProfessionalModal from '@/Components/Admin/CreateProfessionalModal';
-import ProfessionalAgendaModal from '@/Components/Admin/ProfessionalAgendaModal';
 import ProfessionalInfoModal from '@/Components/Admin/ProfessionalInfoModal';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
@@ -35,11 +34,11 @@ export default function AdminProfessionals({ professionals, specialties, filters
     const page = usePage();
     const [creating, setCreating] = useState(false);
     const [infoId, setInfoId] = useState<number | null>(() => queryId('info', page.url));
-    const [agendaId, setAgendaId] = useState<number | null>(() => queryId('agenda', page.url));
     const hasFilters = filters.q.trim() !== '' || (filters.specialty_id !== '' && filters.specialty_id !== 'all');
 
     const info = professionals.find((professional) => professional.id === infoId) ?? null;
-    const agenda = professionals.find((professional) => professional.id === agendaId) ?? null;
+    /* d62: the agenda of a professional is a full page now, not a modal. */
+    const openAgenda = (id: number) => router.visit(`/admin/profesionales/${id}/agenda`);
 
     const catalogQuery = () => {
         const data: FilterValues = {};
@@ -53,7 +52,7 @@ export default function AdminProfessionals({ professionals, specialties, filters
     };
 
     const clearModalQuery = () => {
-        if (queryId('agenda', page.url) === null && queryId('info', page.url) === null) {
+        if (queryId('info', page.url) === null) {
             return;
         }
         router.get('/admin/profesionales', catalogQuery(), { preserveState: true, replace: true });
@@ -92,7 +91,7 @@ export default function AdminProfessionals({ professionals, specialties, filters
                             metaMono: true,
                             actions: [
                                 { kind: 'info', name: professional.display_name, onClick: () => setInfoId(professional.id) },
-                                { kind: 'agenda', name: professional.display_name, onClick: () => setAgendaId(professional.id) },
+                                { kind: 'agenda', name: professional.display_name, onClick: () => openAgenda(professional.id) },
                             ],
                         }))}
                         primary={<SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />}
@@ -121,20 +120,7 @@ export default function AdminProfessionals({ professionals, specialties, filters
                         setInfoId(null);
                         clearModalQuery();
                     }}
-                    onOpenAgenda={() => {
-                        setInfoId(null);
-                        setAgendaId(info.id);
-                    }}
-                />
-            ) : null}
-            {agenda ? (
-                <ProfessionalAgendaModal
-                    professionalId={agenda.id}
-                    name={agenda.display_name}
-                    onDismiss={() => {
-                        setAgendaId(null);
-                        clearModalQuery();
-                    }}
+                    onOpenAgenda={() => openAgenda(info.id)}
                 />
             ) : null}
         </>

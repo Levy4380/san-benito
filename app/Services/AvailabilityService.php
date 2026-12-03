@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Appointment;
 use App\Models\AvailabilityWindow;
 use App\Models\Professional;
+use App\Models\Surgery;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -30,6 +31,11 @@ class AvailabilityService
             ->overlapping($rangeStart, $rangeEnd)
             ->get();
 
+        /* d61: the professional's own scheduled surgeries block their slots. */
+        $surgeries = Surgery::query()
+            ->scheduledForProfessionalOverlapping($professional->id, $rangeStart, $rangeEnd)
+            ->get(['id', 'starts_at', 'ends_at']);
+
         $now = now();
         $slots = collect();
 
@@ -47,6 +53,9 @@ class AvailabilityService
                 if ($cursor->gt($now) && $this->clinic->contains($cursor, $slotEnd)) {
                     $overlaps = $appointments->contains(function (Appointment $appointment) use ($cursor, $slotEnd) {
                         return $appointment->starts_at->lt($slotEnd) && $appointment->ends_at->gt($cursor);
+                    }) || $surgeries->contains(function (Surgery $surgery) use ($cursor, $slotEnd) {
+                        return $surgery->starts_at !== null && $surgery->ends_at !== null
+                            && $surgery->starts_at->lt($slotEnd) && $surgery->ends_at->gt($cursor);
                     });
 
                     if (! $overlaps) {
@@ -127,7 +136,15 @@ class AvailabilityService
             ->when($ignore !== null, fn ($query) => $query->whereKeyNot($ignore->id))
             ->exists();
 
-        return ! $overlaps;
+        return ! $overlaps && ! $this->hasSurgeryAt($professional, $startsAt, $endsAt);
+    }
+
+    /** d61: the professional is in the operating room (a scheduled surgery of theirs overlaps). */
+    public function hasSurgeryAt(Professional $professional, Carbon $startsAt, Carbon $endsAt): bool
+    {
+        return Surgery::query()
+            ->scheduledForProfessionalOverlapping($professional->id, $startsAt, $endsAt)
+            ->exists();
     }
 
     /**

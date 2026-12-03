@@ -4,7 +4,7 @@ import { Btn } from '@/Components/Form/Btn';
 import { addDays, formatDateLabel, todayKey } from '@/lib/datetime';
 import { cn } from '@/lib/utils';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 export type AgendaDayViewProps = {
     month: string;
@@ -50,6 +50,24 @@ export default function AgendaDayView({
     className,
 }: AgendaDayViewProps) {
     const [calendarOpen, setCalendarOpen] = useState(false);
+    const calendarRef = useRef<HTMLDivElement>(null);
+    const toggleRef = useRef<HTMLButtonElement>(null);
+
+    /* A click outside the open calendar (and its date button) closes it. */
+    useEffect(() => {
+        if (!calendarOpen) {
+            return;
+        }
+        const close = (event: PointerEvent) => {
+            const target = event.target as Node;
+            if (!calendarRef.current?.contains(target) && !toggleRef.current?.contains(target)) {
+                setCalendarOpen(false);
+            }
+        };
+        document.addEventListener('pointerdown', close);
+
+        return () => document.removeEventListener('pointerdown', close);
+    }, [calendarOpen]);
     const shellMonth = month || `${todayKey().slice(0, 7)}-01`;
     const shellDate = selected || todayKey();
     const dateLabel = formatDateLabel(shellDate).replace(/^./, (letter) => letter.toUpperCase());
@@ -81,6 +99,7 @@ export default function AgendaDayView({
                 variant="outline"
                 className={cn('min-w-0 flex-1 justify-between', split && 'md:hidden')}
                 aria-expanded={calendarOpen}
+                ref={toggleRef}
                 aria-controls="agenda-calendar"
                 onClick={() => setCalendarOpen((open) => !open)}
             >
@@ -119,6 +138,7 @@ export default function AgendaDayView({
         >
             <div
                 id="agenda-calendar"
+                ref={calendarRef}
                 className={cn(
                     'flex shrink-0 flex-col gap-[var(--space-sm)]',
                     /* CalendarMonth fills its parent's height from md+ (container queries), so compact gives it one. */
@@ -138,11 +158,24 @@ export default function AgendaDayView({
             </div>
             <div className={cn('flex min-h-0 flex-1 flex-col gap-[var(--space-xs)]', split ? 'max-md:contents md:h-full' : 'contents')}>
                 {dayBar}
-                <div className={cn('flex min-h-0 flex-1 flex-col', split ? 'max-md:order-3' : 'order-3')}>
+                {/* While the calendar is open the day hides, until a date is picked or the calendar closes. */}
+                <div
+                    className={cn(
+                        'flex min-h-0 flex-1 flex-col',
+                        split ? 'max-md:order-3' : 'order-3',
+                        calendarOpen && (split ? 'max-md:hidden' : 'hidden'),
+                    )}
+                >
                     {timeline ?? <DayTimeline className="min-h-[12rem] flex-1" date={shellDate} stepMinutes={20} bands={[]} blocks={[]} />}
                 </div>
                 {actions ? (
-                    <div className={cn('grid shrink-0 grid-cols-2 gap-[0.5rem] *:w-full', split ? 'max-md:order-4' : 'order-4')}>{actions}</div>
+                    /* Any action closes the calendar first, like a click outside it. */
+                    <div
+                        className={cn('grid shrink-0 grid-cols-2 gap-[0.5rem] *:w-full', split ? 'max-md:order-4' : 'order-4')}
+                        onClickCapture={() => setCalendarOpen(false)}
+                    >
+                        {actions}
+                    </div>
                 ) : null}
             </div>
         </div>

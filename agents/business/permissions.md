@@ -1,0 +1,100 @@
+# Roles y permisos
+
+Roles Spatie: `patient`, `professional`, `admin`, `super_admin`. El rol es un **paquete** de permisos. Catálogo y matriz rol→permisos: `App\Enums\Permission` (`permissions:sync` / `RoleSeeder` solo sincronizan eso). Alta v1: un rol por usuario (d37: no editor RBAC, no permisos sueltos en UI, no `model_has_permissions`). Para ocultar o abrir una zona: attach/detach en el enum (o mañana otro rol con un subset). No reescribir el rol con `hasRole` en rutas/nav/policies.
+
+`super_admin` no aparece en el login demo; entra por Fortify si tiene el rol.
+
+`portal.home`: el usuario usa el index de producto de su rol (`GET /paciente` o `GET /profesional`, `#page-home`). Semilla: `patient`, `professional`. No `admin`, no `super_admin`. Sin ese permiso no hay portal: post-login y `GET /` / `GET /home` van a `/admin`, la home staff (`staff.home`, d53).
+
+Matriz v1 (acciones × rol). Los nombres de permiso están en la tabla siguiente.
+
+| Acción | Paciente | Professional | Admin | Super admin |
+|---|---|---|---|---|
+| Registrarse solo (registro público) | Sí | No | No | No |
+| Ver home de portal (`#page-home`) | Sí (`portal.home`) | Sí (`portal.home`) | No (va a admin) | No (va a admin) |
+| Ver home staff (`#page-admin-home`, d53) | No | No | Sí (`staff.home`) | Sí (`staff.home`) |
+| Buscar profesionales (especialidad y/o nombre) | Sí | No (no está en su nav) | Sí (heredado) | Sí |
+| Ver perfil profesional | Sí | No | — | Sí (directorio, d37) |
+| Ver huecos calculados de un professional | Sí | Propios (agenda) | Sí | Sí |
+| Reservar (insertar cita en un hueco) | Sí | No | No | No |
+| **Asignar** paciente a un hueco calculado | No | Sí (propios + solo vinculados) | Sí (cualquier professional, cualquier paciente; vincula si falta, d42) | Sí (ídem admin) |
+| Cancelar reserva (borrar fila) | Propias | De su agenda | Cualquiera | Cualquiera |
+| Marcar Atendido / Ausente (D7) | No | De su agenda | Cualquiera | Cualquiera |
+| Marcar cirugía Atendida / Ausente (d52) | No | Propias | Cualquiera | Cualquiera |
+| Cargar franja corta (classic) | No | Propias | Cualquier professional | Cualquier professional |
+| Programar horarios N×M | No | Propias | Cualquier professional (modal agenda → programar, d32) | Cualquier professional |
+| Borrar franja | No | Propias (sin reservas futuras) | Cualquier professional (`DELETE` staff, d32) | Cualquier professional |
+| Configurar duración de turno | No | Sí (propia) | No | No |
+| Ver mis pacientes / vincular (manual) | No | Propios | Cualquier professional (endpoint heredado) | Cualquier professional |
+| Ver perfil de paciente vinculado | No | Sí (propios) | — | — |
+| Ver perfil de paciente (admin) | No | No | Sí (catálogo Pacientes, d37) | Sí (catálogo Pacientes, d37) |
+| Ver todas las reservas | No | No | Sí | Sí |
+| Alta de profesionales y admins | No | No | Sí (profesionales) | Sí |
+| Alta de pacientes (ficha / con cuenta) | No | No | Sí (`patients.create`, d37) | Sí |
+| Gestión de usuarios y roles | No | No | No | Sí (Administradores; alta, no editor RBAC; d37) |
+| Gestionar especialidades | No | No | No | Sí |
+| Gestionar obras sociales | No | No | No | Sí |
+| Configurar horario del sanatorio | No | No | No | Sí |
+
+Nombres: `{recurso}.{acción}` (staff, cualquier fila) vs `own.{recurso}.{acción}` (portal, sujeto implícito). Listas admin: `{recurso}.catalog.view`. CRUD de un catálogo solo super_admin: `{recurso}.manage`. No usar prefijo `staff.`.
+
+Catálogo permiso → rutas actuales → roles v1 (`App\Enums\Permission`):
+
+| Permiso | Rutas | Roles |
+|---|---|---|
+| `portal.home` | `GET /paciente` (patient) y `GET /profesional` (professional), render `#page-home`, + destino post-login | patient, professional |
+| `staff.home` | `GET /admin`, render `Admin/Home` (d53), + destino post-login | admin, super_admin |
+| `professionals.browse` | `GET /paciente/profesionales`, `GET /paciente/profesionales/{professional}/horarios` | patient, admin, super_admin |
+| `appointments.book` | `GET /paciente/reserva`, `POST /appointments` (d45) | patient |
+| `own.appointments.view` | `GET /paciente/mis-turnos`, `GET /paciente/mis-turnos/historial` | patient |
+| `own.appointments.cancel` | `DELETE /appointments/{appointment}, /appointments/{appointment} o /appointments/{appointment}` (alcance propio) | patient, professional |
+| `appointments.cancel` | mismo DELETE (cualquier reserva) | admin, super_admin |
+| `own.appointments.attendance` | `PATCH /appointments/{appointment}/attendance` (reservas de su agenda, D7) | professional |
+| `appointments.attendance` | mismo PATCH (cualquier reserva) | admin, super_admin |
+| `own.appointments.reschedule` | `GET /appointments/{appointment}/reschedule-options` + `PATCH /appointments/{appointment}/reschedule` (reservas de su agenda, solo huecos libres, d51) | professional |
+| `appointments.reschedule` | mismos endpoints (cualquier reserva, + sobreturno) | admin, super_admin |
+| `own.agenda.view` | `GET /profesional/agenda` (`date`, `panel`, `patient_id`), `GET /profesional/buscar/mis-turnos` | professional |
+| `own.appointments.assign` | `GET /professionals/{professional}/slot-options` (propia), `GET /patients/search` (vinculados), `POST /appointments` (d45) | professional |
+| `appointments.assign` | `POST /appointments`, `GET /patients/search`, `slot-options` con `canOverbook` (d45; modal **Asignar turno** / **Cargar sobreturno** / huecos de la timeline staff del catálogo, d42/d46) | admin, super_admin |
+| `own.patients.view` | `GET /profesional/mis-pacientes`, `GET /patients/{patient}` (solo vinculados) | professional |
+| `own.patients.link` | `POST /profesional/mis-pacientes` | professional |
+| `patients.link` | `POST /professionals/{professional}/patients` | admin, super_admin |
+| `own.agenda.settings.update` | bloque agenda en `GET /settings/profile`; `PATCH /agenda/settings`; `GET /profesional/configuracion/agenda` redirect → perfil | professional |
+| `own.availability.create` | `POST /agenda/windows` | professional |
+| `availability.create` | `POST /professionals/{professional}/windows` | admin, super_admin |
+| `own.availability.program` | `GET\|POST /profesional/programar` | professional |
+| `availability.program` | `GET /admin/profesionales/{professional}/programar`, `POST /professionals/{professional}/windows/program` | admin, super_admin |
+| `own.availability.delete` | `DELETE /agenda/windows/{window}` | professional |
+| `availability.delete` | `DELETE /professionals/{professional}/windows/{window}` | admin, super_admin |
+| `appointments.catalog.view` | `GET /admin/buscar/turnos`, `GET /professionals/{professional}/agenda` | admin, super_admin |
+| `professionals.catalog.view` | `GET /admin/profesionales` | admin, super_admin |
+| `professionals.create` | `GET /professionals/create`, `POST /professionals` | admin, super_admin |
+| `surgeries.catalog.view` | `GET /admin/cirugias`, `GET /admin/cirugias/calendario`, `GET /admin/cirugias/{surgery}/programar`, `GET /admin/buscar/cirugias` | admin, super_admin |
+| `surgeries.create` | `GET /admin/cirugias/crear`, `POST /admin/cirugias`, `GET /admin/cirugias/pacientes` | admin, super_admin |
+| `surgeries.request` | `POST /admin/cirugias/{surgery}/solicitar` | admin, super_admin |
+| `surgeries.approve` | `POST /admin/cirugias/{surgery}/aprobar` | admin, super_admin |
+| `surgeries.schedule` | `GET\|POST /admin/cirugias/{surgery}/programar` | admin, super_admin |
+| `surgeries.attendance` | `PATCH /surgeries/{surgery}/attendance` (cualquier cirugía, d52) | admin, super_admin |
+| `own.surgeries.view` | `GET /profesional/cirugias`, `GET /profesional/cirugias/calendario`, `GET /profesional/cirugias/{surgery}/programar`, `GET /profesional/buscar/mis-cirugias` | professional |
+| `own.surgeries.create` | `GET /profesional/cirugias/crear`, `POST /profesional/cirugias`, `GET /profesional/cirugias/pacientes` | professional |
+| `own.surgeries.schedule` | `GET\|POST /profesional/cirugias/{surgery}/programar` | professional |
+| `own.surgeries.attendance` | mismo PATCH (solo cirugías propias, d52) | professional |
+| `admins.manage` | `GET /admin/administradores`, `GET /admin/administradores/crear`, `POST /admins` | super_admin |
+| `patients.catalog.view` | `GET /admin/pacientes`, `GET /patients/{patient}`, `GET /patients/{patient}/agenda` | admin, super_admin |
+| `patients.create` | `GET /patients/create`, `POST /patients` | admin, super_admin |
+| `specialties.manage` | `GET /admin/configuracion`, `GET /admin/configuracion/especialidades` (incluye `/crear` y `/{specialty}/editar`), `POST /specialties`, `PATCH /specialties/{specialty}`, `DELETE /specialties/{specialty}`, `PATCH /professionals/{professional}/specialties` | super_admin |
+| `health_insurances.manage` | `GET /admin/configuracion/obras-sociales` (incluye `/crear` y `/{healthInsurance}/editar`), `POST /health-insurances`, `PATCH /health-insurances/{healthInsurance}`, `DELETE /health-insurances/{healthInsurance}`, `GET /admin/profesionales/{professional}/obras-sociales`, `PATCH /professionals/{professional}/health-insurances`, `PATCH /patients/{patient}/health-insurance` | super_admin |
+| `clinic.manage` | `GET\|PATCH /admin/configuracion/sanatorio`, `POST /admin/configuracion/sanatorio/excepciones`, `DELETE /admin/configuracion/sanatorio/excepciones/{id}` | super_admin |
+
+Dos familias de URL (no unificar con `{professional}` en el portal del paciente):
+
+- Portal **propio**: professional/paciente implícito (`ProfessionalService::forUser` / `PatientService::forUser`). Permiso `own.*`. Páginas bajo `/profesional`.
+- Staff **cualquier professional**: catálogo `/admin/profesionales` + modal agenda/info + wizard `…/programar`; acciones `POST`/`PATCH`/`DELETE` en `/professionals/{professional}/…`. Permiso **sin** prefijo `own.`.
+
+`create` ≠ `program`: `*.availability.create` = franja corta (d16); `*.availability.program` = N×M (d25). Duración de agenda: solo `own.*` (no hay any). Assign: `own.appointments.assign` (professional, solo vinculados) y `appointments.assign` (staff, cualquier paciente, d42).
+
+El permiso autoriza **entrar a la familia** de endpoint. La policy / `assertOwnedBy` autoriza **sobre qué** professional o cita. `own.*` exige que `$user->professional` (o `patient`) coincida. El any autoriza el `{professional}` de la ruta.
+
+Implementación: `App\Enums\Permission` + middleware `permission:` + policies. `AppointmentPolicy`: `reschedule` (`appointments.reschedule` cualquiera; `own.appointments.reschedule` solo el professional de la agenda, d51), `cancel` (`appointments.cancel` cualquiera; `own.appointments.cancel` paciente dueño o professional de esa agenda; D5 + `starts_at > now` en el service); `markAttendance` (`appointments.attendance` cualquiera; `own.appointments.attendance` professional de esa agenda; `starts_at <= now` en `AppointmentService::setAttendance`, D7). `AvailabilityWindowPolicy`: `create` / `delete`. Book: `appointments.book`. Assign: `own.appointments.assign` + dueño de la agenda + paciente en `professional_patient`; staff: `appointments.assign` sobre el `{professional}` de la ruta, cualquier paciente (`AppointmentService::assignAsStaff`). Nav de zona: cada ítem si `auth.user.permissions` incluye el permiso; shell portal vs admin puede usar `portal.home` + rol para chrome.
+
+---

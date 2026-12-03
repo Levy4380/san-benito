@@ -1,30 +1,13 @@
 # AGENTS.md — san-benito
 
-Sistema de gestión de turnos para un sanatorio.
+El contexto para agentes vive en **[agents/](agents/README.md)**. No leas todo: abrí [agents/README.md](agents/README.md) y cargá solo los archivos que la tarea necesita.
 
-## Stack
+## Siempre
 
-- Laravel 12 + Inertia + React + TypeScript + Vite + Tailwind
-- Spatie Permission (roles: patient, doctor, admin, super_admin)
-- Sail (Docker): `laravel.test`, `mysql`, `queue`, `mailpit`
-- yarn **Classic 1.22.x** (lockfile `# yarn lockfile v1`) — no npm; **prohibido** el campo `"packageManager"` en `package.json` (Yarn 1.22 aborta si existe). El error Corepack (`defines "packageManager"` + `Yarn is 1.22.22`) se arregla **borrando** el campo, no con `corepack enable` / Yarn 4.
+1. [agents/system/environment.md](agents/system/environment.md): sin Sail ni Composer en agentes; PHP solo `php -l`; yarn Classic, prohibido `"packageManager"`.
+2. [agents/system/workflow.md](agents/system/workflow.md): ramas `feature/<slug>` desde `staging`, PR contra `staging`, Conventional Commits. Ante ambigüedad, preguntar, no inventar.
 
-## Fuente de verdad
+## Según la tarea
 
-Leé y seguí **[new-design.md](new-design.md)** al pie de la letra. Visual: [design.md](design.md). Ante ambigüedad: preguntar, no inventar.
-
-## Comandos
-
-```sh
-./vendor/bin/sail up -d
-./vendor/bin/sail artisan migrate --seed
-./vendor/bin/sail yarn dev
-./vendor/bin/sail artisan test
-composer pint
-./vendor/bin/sail yarn build
-./vendor/bin/sail yarn lint
-```
-
-## Arquitectura
-
-Services + Eloquent directo (sin repositories). Controllers finos. FormRequests. Policies.
+- UI (componentes, estilos, layout): `agents/frontend/` — sin reglas de negocio.
+- Reglas de negocio: `agents/business/<tema>.md` — índice de decisiones `dNN` en `agents/business/decisions.md`.

@@ -1,6 +1,6 @@
 /**
  * Shared mobile chrome / phone density classes.
- * Breakpoints (design.md): chrome <1200; calendar XOR day ≤767; filters 640.
+ * Breakpoints (agents/frontend/layout.md): chrome <1200; calendar XOR day ≤767; filters 640.
  * Do not invent parallel tokens — use tokens.css + these class fragments.
  */
 

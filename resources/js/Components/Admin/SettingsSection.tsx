@@ -7,7 +7,7 @@ export const settingsSubmitClass = 'min-w-[8rem] max-md:w-full md:justify-self-s
 /** In-row action (Editar, Eliminar, Quitar): outline like every in-row button; icon-only on phones, as in d54 cards. */
 export const settingsRowActionClass = 'max-md:w-[var(--control-h-sm)] max-md:px-0';
 
-/** Destructive in-row action: outline in danger ink; the confirm dialog carries the filled danger (design.md). */
+/** Destructive in-row action: outline in danger ink; the confirm dialog carries the filled danger (agents/frontend/buttons.md). */
 export const settingsRowDangerClass = 'text-danger hover:border-danger hover:bg-danger hover:text-white';
 
 type Props = {

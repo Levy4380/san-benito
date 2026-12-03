@@ -1,10 +1,19 @@
 # Cirugías
 
+Gestor de staff y portal del profesional, aparte de las reservas de turnos. Este archivo reúne las decisiones d47/d52 (constitución) y el detalle operativo (ex `cirugias.md`). Historial de packs de feature: [../../docs/professional-surgeries/](../../docs/professional-surgeries/).
+
+## Decisiones
+
+- **d52 — Atendida / Ausente en cirugías** (espejo de D7). Columna `surgeries.attendance` (nullable; mismo enum `App\Enums\AppointmentAttendance`: `attended` \| `absent`). El `status` del workflow **sigue** `scheduled` (la fila sigue ocupando el quirófano en el solape de d47 y en el calendario); la marca solo cambia lo visible: badge **Atendida** (verde) / **Ausente** (rojo) en lugar de **Programada**; sin marca, una `scheduled` muestra **Pasada** (gris) desde `starts_at + 24 h` (mismo margen que D7, `AppointmentStatus::PAST_GRACE_HOURS`) (`SurgeryStatusBadge`, `Surgery::statusLabel()`). La marca gana sobre Pasada; quitarla vuelve al estado calculado. Solo se marca una cirugía `scheduled` cuyo `starts_at <= now` (`Surgery::acceptsAttendance()`); se puede pasar de una marca a otra o quitarla (`null`). Marcan staff (`surgeries.attendance`, cualquiera) y el professional que la solicita (`own.surgeries.attendance`, `professional_id` propio; `SurgeryPolicy::markAttendance`). `PATCH /surgeries/{surgery}/attendance` (`attendance`: `attended` \| `absent` \| `null`), `back()` + toast «La cirugía quedó como {estado}.». UI en `SurgeryDetailDialog`: botones **Atendida** / **Ausente** en el pie y **Quitar marca** (`xs`) junto al badge **Estado**, mismos componentes y tonos que el turno (`AttendanceControls`, `ClearAttendanceBtn`). Programar/Reprogramar deja `attendance` en `null`. Permisos nuevos: `permissions:sync` al desplegar.
+- **d47 — Cirugías aparte de reservas (staff + portal own)**: tabla `surgeries`. Flujo de estados: Particular (`health_insurance_id` null, no es fila del catálogo) queda `to_schedule` y no pasa por `pending` ni `requested`. Obra social (`health_insurance_id`) nace `pending` y solo avanza `pending` → `requested` → `to_schedule` → `scheduled`. No hay rechazo, cancelación, baja ni edición de nota; sí reprogramación de una cirugía `scheduled` que no empezó (d51). Programar exige `starts_at`/`ends_at` (mínimo 30 minutos, inicio futuro, fin posterior, mismo día); el solape es de toda la institución (`a.starts_at < b.ends_at` y `b.starts_at < a.ends_at`; tocar el extremo no es solape) y no mira `availability_windows`, `appointments` ni al profesional. El alta (staff o portal) **no** escribe `patient_health_insurance` ni `professional_patient`. Sin `surgeries.manage`. **Staff** (`surgeries.catalog.view|create|request|approve|schedule` en `$staff`): admin y super_admin. Páginas `/admin/cirugias` (lista `section` = pending/requested/approved, calendario, programar; **sin** hijo Buscador en el grupo Cirugías). Alta modal: admin elige `professional_id` (quien «solicita»); `requested_by_user_id` = quien crea la fila; `GET /admin/cirugias/crear` JSON (`professionals`, `healthInsurances`). CTAs Marcar como solicitada / Aprobar / Programar intactos. **Portal professional** (`own.surgeries.view|create|schedule` solo; sin `own.surgeries.request|approve`; sin `surgeries.catalog.view`): páginas `/profesional/cirugias` (parity nav/UI de workflow con staff; grupo label **«Mis Cirugías»**; default `section=pending`; **3 hijos** pending/requested/approved + calendario — **sin** hijo Buscador bajo ese grupo). Alta propia = `SurgeryService::request` (CTA «Solicitar cirugía»): `professional_id` = Professional del actor (ignorar body); `requested_by_user_id` = actor; 403 sin ficha; pacientes solo `professional_patient` (sin vínculo → 422). Pending/requested RO; approved con Programar propio. Calendario `/profesional/cirugias/calendario` (listado visual scoped); mutaciones bajo `/profesional/cirugias/…` (espejo admin). Redirect post-alta: Particular → `approved`, obra → `pending`. El Buscador (turnos y cirugías, pasado y futuro) vive en el grupo nav **Buscador**: `GET /profesional/buscar/mis-turnos` (`own.agenda.view`) y `GET /profesional/buscar/mis-cirugias` (`own.surgeries.view`; ex `?section=history`). Staff: workflow `/admin/cirugias` igual **sin** hijo Buscador; búsqueda en `GET /admin/buscar/cirugias` y `GET /admin/buscar/turnos`. El post-login del admin es `/admin`, la home staff (d14/d53).
+
+## Detalle operativo (ex cirugias.md)
+
 Gestor de staff (`/admin/cirugias`) y portal del professional (`/profesional/cirugias`), aparte de Reservas. La demo `demo/cirugias/cirugias-diseno-v1.html` manda la UI staff, con dos deltas: el estado **Solicitada** y **Particular** que no pasa por pendiente. El portal espeja chrome/nav/headers de staff (parity); no reutiliza la demo HTML.
 
 La entidad es `Professional` (tabla `professionals`, rol `professional`, FK `professional_id`). No existe Doctor ni el rol `doctor`.
 
-## Cobertura (se decide en el alta)
+### Cobertura (se decide en el alta)
 
 El CTA **Solicitar cirugía** abre un modal sobre la lista. No navega. `GET /admin/cirugias/crear` responde JSON (`professionals`, `healthInsurances`), sin página Inertia. Éxito redirige a la sección que corresponda y cierra el modal. Volver / Escape / click afuera cierran. Error de validación deja el modal abierto.
 
@@ -15,7 +24,7 @@ Formulario: paciente, obra social, profesional, nota. Sin horario.
 - Particular → `to_schedule`. Redirect a `section=approved`.
 - Obra social → `pending`. Redirect a `section=pending`.
 
-## Estados (solo hacia adelante)
+### Estados (solo hacia adelante)
 
 | UI | Código | Label |
 |---|---|---|
@@ -30,7 +39,7 @@ Formulario: paciente, obra social, profesional, nota. Sin horario.
 - Prohibido aprobar desde `pending`. Prohibido programar desde `pending` o `requested`.
 - No hay rechazo, cancelación, baja, edición de nota ni reprogramación.
 
-## Actores
+### Actores
 
 Dos brazos en `Permission::forRole`. No hay `surgeries.manage`. No hay `own.surgeries.request` ni `own.surgeries.approve`. Patient no tiene permisos de cirugías. No hay páginas bajo `/paciente`.
 
@@ -54,7 +63,7 @@ Sin `surgeries.catalog.view` ni `surgeries.create|request|approve|schedule` en e
 
 En alta portal («Solicitar cirugía» = `SurgeryService::request`, no `markRequested`): `professional_id` = Professional del actor (ignorar body); `requested_by_user_id` = actor; 403 sin ficha professional. Pacientes solo del pivote `professional_patient`; sin vínculo → 422; el alta **no** escribe pivote ni `patient_health_insurance`. Pending y requested son solo lectura; approved permite Programar; historial RO.
 
-## Calendario
+### Calendario
 
 Un solo recurso. Solape si `a.starts_at < b.ends_at` y `b.starts_at < a.ends_at`, en toda la institución, sin mirar el profesional. Tocar el extremo no es solape. No consulta `availability_windows`, `appointments` ni `slot_duration_minutes`. No hay `surgery_windows`.
 
@@ -64,7 +73,7 @@ Programar abre el calendario (no un modal), día = mañana, primer hueco o 09:00
 
 La vista calendario sin programar también muestra días pasados. Tonos: 0 sin cirugías, 1–2 con cirugías, ≥3 «3 o más».
 
-## Lista (staff)
+### Lista (staff)
 
 Padre «Cirugías» en `staffNav`, después de Reservas. Grupo: `href` → `/admin/cirugias/calendario`. Hijos, todos con `surgeries.catalog.view` y contador:
 
@@ -81,7 +90,7 @@ Filtros con el modal (no el panel inline de la demo). Primario = nombre o DNI. M
 
 Contadores = totales de la sección. `surgeryNavCounts` global si el user tiene `surgeries.catalog.view`.
 
-## Portal professional (`/profesional/cirugias`)
+### Portal professional (`/profesional/cirugias`)
 
 Parity de nav/UI con staff: mismo patrón de grupo + 4 hijos + counts + headers/chrome/botones. **Única diferencia de copy del grupo:** label **«Mis Cirugías»** (no «Cirugías»). Paths bajo `/profesional/cirugias…`. `groupForPath` / active state reconocen el prefijo portal. Agenda de turnos sigue en `/profesional/agenda` (fuera de este recurso).
 
@@ -93,7 +102,7 @@ Header lista: outline **Calendario** → `/profesional/cirugias/calendario?from=
 
 Secciones UI: pending RO, requested RO (sin Marcar como solicitada / Aprobar), approved con **Programar** (`own.surgeries.schedule` + ownership), history RO. CTAs staff de solicitar/aprobar intactos en `/admin/cirugias`.
 
-## Rutas
+### Rutas
 
 Staff:
 
@@ -119,6 +128,6 @@ Portal (GET Inertia en español; mutaciones bajo el mismo prefijo `/profesional/
 
 Sin rutas portal de solicitar/aprobar. Transición inválida → 422. Sin permiso → 403. Staff endpoints siguen 403 para patient/professional. El post-login del admin sigue en `/admin/reservas`.
 
-## Columnas `surgeries`
+### Columnas `surgeries`
 
 `patient_id` (restrict), `professional_id` (restrict, not null), `health_insurance_id` (nullable, restrict), `requested_by_user_id` (restrict, not null), `status`, `note` (text, not null), `starts_at` / `ends_at` (nullable; not null solo si `scheduled`; `ends_at` posterior a `starts_at`), timestamps, índice `(status, starts_at)`. Sin `unique(professional_id, starts_at)`. Sin columna de procedimiento.

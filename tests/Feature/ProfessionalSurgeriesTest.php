@@ -670,8 +670,8 @@ class ProfessionalSurgeriesTest extends TestCase
                 ->where('surgery.id', $approved->id)
                 ->where('surgery.status', SurgeryStatus::ToSchedule->value));
 
-        $cirugias = file_get_contents(base_path('cirugias.md'));
-        $design = file_get_contents(base_path('new-design.md'));
+        $cirugias = file_get_contents(base_path('agents/business/surgeries.md'));
+        $design = implode("\n", array_map('file_get_contents', glob(base_path('agents/business/*.md')) ?: []));
         $sidebar = file_get_contents(base_path('resources/js/lib/nav.ts'));
         $portalPage = file_get_contents(base_path('resources/js/Components/Surgeries/SurgeriesPage.tsx'));
 

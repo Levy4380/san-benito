@@ -7,16 +7,7 @@ export default function ProfessionalAppointmentSearch(props: AppointmentSearchPr
     return (
         <>
             <Head title="Buscar turnos" />
-            <PageScreen
-                header={
-                    <PageHeader
-                        title="Buscar turnos"
-                        description="Tus turnos pasados y futuros, más recientes primero."
-                        backHref="/profesional/agenda"
-                        backLabel="Mi agenda"
-                    />
-                }
-            >
+            <PageScreen header={<PageHeader title="Mis turnos" crumbs={[{ label: 'Buscador' }]} />}>
                 <AppointmentSearchPanel path="/profesional/buscar/mis-turnos" {...props} professionals={undefined} />
             </PageScreen>
         </>

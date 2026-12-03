@@ -77,7 +77,7 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
     return (
         <>
             <Head title="Mis pacientes" />
-            <PageScreen header={<PageHeader title="Mis pacientes" description="Pacientes vinculados a tu agenda." />}>
+            <PageScreen header={<PageHeader title="Mis pacientes" />}>
                 <StageCard>
                     <Catalog
                         applied={{
@@ -87,9 +87,7 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
                         onApply={apply}
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no tenés pacientes vinculados.'}
                         items={items}
-                        primary={
-                            <SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />
-                        }
+                        primary={<SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />}
                         advanced={
                             <>
                                 <Field label="Obra social" htmlFor="filter_health_insurance_id" flush className="min-w-0">

@@ -48,9 +48,7 @@ export default function ProfessionalSlots({
     const onlySpecialty = professional.specialties.length === 1 ? professional.specialties[0] : null;
     const selectedSpecialtyId = specialtyId ?? onlySpecialty?.id ?? null;
     const selectedSpecialty = professional.specialties.find((specialty) => specialty.id === selectedSpecialtyId) ?? null;
-    const description = selectedSpecialty
-        ? `${professional.display_name} · ${selectedSpecialty.name}. Elegí un día marcado.`
-        : `${professional.display_name}. Elegí una especialidad y un día marcado.`;
+    const description = selectedSpecialty ? `${selectedSpecialty.name}. Elegí un día marcado.` : 'Elegí una especialidad y un día marcado.';
 
     const go = (query: { date?: string; specialty_id?: number }) => {
         router.get(slotsPath, query, { preserveState: true });
@@ -125,7 +123,11 @@ export default function ProfessionalSlots({
             <PageScreen
                 layout="split"
                 header={
-                    <PageHeader title="Turnos disponibles" description={description} backHref="/paciente/profesionales" backLabel="Profesionales" />
+                    <PageHeader
+                        title={professional.display_name}
+                        crumbs={[{ label: 'Profesionales', href: '/paciente/profesionales' }]}
+                        description={description}
+                    />
                 }
             >
                 <CalendarDayLayout

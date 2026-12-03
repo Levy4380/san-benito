@@ -66,7 +66,6 @@ export default function AdminAdmins({ users, filters, creating: openOnLoad = fal
                 header={
                     <PageHeader
                         title="Administradores"
-                        description="Alta de admins. Solo super admin."
                         actions={
                             <Btn type="button" aria-haspopup="dialog" onClick={() => setCreating(true)}>
                                 <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
@@ -86,9 +85,7 @@ export default function AdminAdmins({ users, filters, creating: openOnLoad = fal
                             chip: { label: staffRoleLabel(user.roles) },
                             meta: user.email,
                         }))}
-                        primary={
-                            <SearchInput id="q" name="q" label="Buscar administrador" defaultValue={filters.q} placeholder="Nombre o correo" />
-                        }
+                        primary={<SearchInput id="q" name="q" label="Buscar administrador" defaultValue={filters.q} placeholder="Nombre o correo" />}
                     />
                 </StageCard>
             </PageScreen>

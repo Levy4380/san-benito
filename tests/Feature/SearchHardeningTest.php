@@ -270,7 +270,9 @@ class SearchHardeningTest extends TestCase
 
     public function test_docs_and_package_json_aligned_with_search(): void
     {
-        $design = File::get(base_path('new-design.md'));
+        $design = collect(File::glob(base_path('agents/business/*.md')))
+            ->map(fn (string $path): string => File::get($path))
+            ->implode("\n");
         $this->assertStringContainsString('/admin/buscar/turnos', $design);
         $this->assertStringContainsString('/admin/buscar/cirugias', $design);
         $this->assertStringContainsString('/profesional/buscar/mis-turnos', $design);

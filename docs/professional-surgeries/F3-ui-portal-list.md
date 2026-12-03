@@ -12,7 +12,7 @@ El F3 original pedía parity «**4 hijos** (pending / requested / approved / **H
 - Historial portal: grupo dedicado **Historial** con paths:
   - `GET /profesional/historial/mis-turnos`
   - `GET /profesional/historial/mis-cirugias`
-- Ver `docs/professional-surgeries/COMMON.md` Decisión 13 (forma NUEVA) y `new-design.md` d47.
+- Ver `docs/professional-surgeries/COMMON.md` Decisión 13 (forma NUEVA) y `agents/business/surgeries.md` (d47).
 
 ### Criterios de aceptación (nav) — actualizados
 

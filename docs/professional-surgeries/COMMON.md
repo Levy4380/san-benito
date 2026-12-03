@@ -13,6 +13,6 @@ Scratch pack sibling. **No** commitear salvo orden. Este archivo se **enmendó**
    - Portal: **Mis turnos** → `GET /profesional/buscar/mis-turnos` (`own.agenda.view`); **Mis cirugías** → `GET /profesional/buscar/mis-cirugias` (`own.surgeries.view`).
    - Staff: **Turnos** → `GET /admin/buscar/turnos` (`appointments.catalog.view`); **Cirugías** → `GET /admin/buscar/cirugias` (`surgeries.catalog.view`).
 3. Redirects compat: `GET /admin/cirugias?section=history` → `/admin/buscar/cirugias`; `GET /profesional/cirugias?section=history` → `/profesional/buscar/mis-cirugias`. Las URLs viejas `/admin/historial/*` y `/profesional/historial/*` (ej. `/profesional/historial/mis-cirugias`) redirigen a `/…/buscar/*` conservando la query.
-4. SoT producto: `new-design.md` (d14, d36, d47, tablas permisos/rutas). Pack Historial: `docs/historial/`.
+4. SoT producto: `agents/business/` (d14, d36, d47 — ver `agents/business/decisions.md`; tablas permisos/rutas). Pack Historial: `docs/historial/`.
 
 **NO** reintroducir «4 hijos con Historial» bajo Mis Cirugías / Cirugías.

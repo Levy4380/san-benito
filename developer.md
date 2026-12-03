@@ -1,6 +1,6 @@
 # developer.md — cómo levantar San Benito
 
-Guía de entorno local. La fuente de verdad de **producto** es [new-design.md](new-design.md). Visual: [design.md](design.md). Este archivo cubre bootstrap, puertos, hostname y errores reales al clonar el repo.
+Guía de entorno local. La fuente de verdad de **producto** es [agents/business/](agents/README.md). Visual: [agents/frontend/](agents/README.md). Este archivo cubre bootstrap, puertos, hostname y errores reales al clonar el repo.
 
 ## Qué es
 
@@ -216,4 +216,4 @@ Cambiá `APP_PORT` o `VITE_PORT` en `.env` y recreá contenedores (`./vendor/bin
 
 ## Calidad
 
-Ver [CLAUDE.md](CLAUDE.md) / [AGENTS.md](AGENTS.md): tests, Pint, `yarn build`, `yarn lint`. Ramas `feature/<slug>` desde `main`; Conventional Commits; todo por PR.
+Ver [agents/system/workflow.md](agents/system/workflow.md): tests, Pint, `yarn build`, `yarn lint`. Ramas `feature/<slug>` desde `staging`; Conventional Commits; todo por PR.

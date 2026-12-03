@@ -1,24 +1,13 @@
 # CLAUDE.md — san-benito
 
-## Reglas
+El contexto para agentes vive en **[agents/](agents/README.md)**. No leas todo: abrí [agents/README.md](agents/README.md) y cargá solo los archivos que la tarea necesita.
 
-1. **Fuente de verdad:** [new-design.md](new-design.md). Visual: [design.md](design.md). No inventar decisiones.
-2. **Sail obligatorio** para PHP/Composer/yarn/tests.
-3. **yarn Classic 1.22.x**, no npm. **Prohibido** `"packageManager"` en `package.json` (borrarlo si aparece; no poner `yarn@1.22.22` ni Yarn 4). El error Corepack se arregla borrando el campo, **no** con `corepack enable` / `prepare yarn@stable`.
-4. Ramas `feature/<slug>` desde `main`; Conventional Commits; todo por PR.
+## Siempre
 
-## Quality gates
+1. [agents/system/environment.md](agents/system/environment.md): sin Sail ni Composer en agentes; PHP solo `php -l`; yarn Classic, prohibido `"packageManager"`.
+2. [agents/system/workflow.md](agents/system/workflow.md): ramas `feature/<slug>` desde `staging`, PR contra `staging`, Conventional Commits. Ante ambigüedad, preguntar, no inventar.
 
-```bash
-./vendor/bin/sail artisan test
-composer pint
-./vendor/bin/sail yarn build
-./vendor/bin/sail yarn lint
-```
+## Según la tarea
 
-## Dominio (resumen)
-
-- `users` = auth; `doctors` / `patients` = entidades de dominio
-- Disponibilidad = franjas (`availability_windows`); huecos calculados; `appointments` solo reservas
-- Reserva = INSERT; cancelar borra la reserva; la franja sigue
-- `doctor_patient` pivote (D21): nace al book/assign + alta manual; no se borra en v1
+- UI (componentes, estilos, layout): `agents/frontend/` — sin reglas de negocio.
+- Reglas de negocio: `agents/business/<tema>.md` — índice de decisiones `dNN` en `agents/business/decisions.md`.

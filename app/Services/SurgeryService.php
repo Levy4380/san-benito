@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\AppointmentAttendance;
 use App\Enums\SurgeryStatus;
+use App\Models\Appointment;
 use App\Models\ClinicSchedule;
 use App\Models\HealthInsurance;
 use App\Models\Patient;
@@ -158,6 +159,26 @@ class SurgeryService
                         $clash->starts_at->format('H:i'),
                         $clash->ends_at->format('H:i'),
                         $clash->patient?->name ?? 'otra cirugía',
+                    ),
+                ]);
+            }
+
+            /* d61: never on top of the professional's own reservations: reschedule them or pick another time. */
+            $booked = Appointment::query()
+                ->with('patient')
+                ->where('professional_id', $locked->professional_id)
+                ->overlapping($start, $end)
+                ->orderBy('starts_at')
+                ->lockForUpdate()
+                ->get();
+
+            if ($booked->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'starts_at' => sprintf(
+                        'El profesional tiene %s en ese horario (%s). Reprogramá %s o elegí otro momento.',
+                        $booked->count() === 1 ? 'un turno' : $booked->count().' turnos',
+                        $booked->map(fn (Appointment $appointment) => $appointment->starts_at->format('H:i').' '.($appointment->patient?->name ?? 'paciente'))->implode(', '),
+                        $booked->count() === 1 ? 'ese turno' : 'esos turnos',
                     ),
                 ]);
             }

@@ -181,6 +181,12 @@ class AppointmentService
             ]);
         }
 
+        if ($this->availability->hasSurgeryAt($professional, $start, $end)) {
+            throw ValidationException::withMessages([
+                'starts_at' => 'El profesional tiene una cirugía programada en ese horario.',
+            ]);
+        }
+
         try {
             return DB::transaction(function () use ($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId) {
                 $this->windows->createShortWindow($professional, $startsAt);
@@ -254,7 +260,7 @@ class AppointmentService
                         ->whereKeyNot($locked->id)
                         ->exists();
 
-                    if (! $allowOverbook || ! $start->gt(now()) || $clash) {
+                    if (! $allowOverbook || ! $start->gt(now()) || $clash || $this->availability->hasSurgeryAt($professional, $start, $end)) {
                         throw $unavailable();
                     }
 

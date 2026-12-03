@@ -66,3 +66,5 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d58 | Breadcrumbs en lugar de título + subtítulo | [pages.md](pages.md) |
 | d59 | Mi agenda = misma vista que «Ver agenda» staff | [availability.md](availability.md) |
 | d60 | Rediseño del wizard Programar (Días → Horario, pie fijo, mobile sin cortes) | [availability.md](availability.md) |
+| d61 | Cirugías y turnos del mismo profesional no se pisan | [availability.md](availability.md) |
+| d62 | Agenda semanal y agenda staff en página | [availability.md](availability.md) |

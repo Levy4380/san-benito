@@ -6,17 +6,20 @@ use App\Models\Appointment;
 use App\Models\AvailabilityWindow;
 use App\Models\Patient;
 use App\Models\Professional;
+use App\Models\Surgery;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class AgendaService
 {
+    public const WEEK_DAYS = 7;
+
     public function __construct(private readonly AvailabilityService $availability) {}
 
     /**
      * @return array<string, mixed>
      */
-    public function pageData(Professional $professional, ?string $date, mixed $panel = null, ?string $month = null): array
+    public function pageData(Professional $professional, ?string $date, mixed $panel = null, ?string $month = null, ?string $start = null): array
     {
         $selected = $date ? Carbon::parse($date) : now();
         $view = is_string($month) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $month) === 1
@@ -73,6 +76,7 @@ class AgendaService
             : 'day';
 
         return [
+            'week' => $this->weekData($professional, $selected, $start),
             'professional' => $professional->load(['specialties']),
             'month' => $view->copy()->startOfMonth()->toDateString(),
             'selectedDate' => $dayKey,
@@ -83,6 +87,57 @@ class AgendaService
             'monthAppointments' => $appointments,
             'tones' => $tones,
             'now' => now()->format('Y-m-d H:i:s'),
+        ];
+    }
+
+    /**
+     * Week view of «Mi agenda» / staff agenda page (d62): {@see self::WEEK_DAYS} days from `start` (the selected day if
+     * `start` is missing, invalid or does not contain it). Windows and reservations of the range, every free
+     * calculated slot from now on (assign view, d46) and the professional's scheduled surgeries (d61).
+     *
+     * @return array<string, mixed>
+     */
+    public function weekData(Professional $professional, Carbon $selected, ?string $start = null): array
+    {
+        $day = $selected->copy()->startOfDay();
+        $rangeStart = is_string($start) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) === 1
+            ? Carbon::parse($start)->startOfDay()
+            : $day->copy();
+
+        if ($day->lt($rangeStart) || $day->gt($rangeStart->copy()->addDays(self::WEEK_DAYS - 1))) {
+            $rangeStart = $day->copy();
+        }
+
+        $rangeEnd = $rangeStart->copy()->addDays(self::WEEK_DAYS - 1)->endOfDay();
+
+        $slots = $rangeEnd->lt(now())
+            ? collect()
+            : $this->availability->calculateSlots(
+                $professional,
+                $rangeStart->lt(now()) ? now() : $rangeStart->copy(),
+                $rangeEnd,
+            );
+
+        return [
+            'start' => $rangeStart->toDateString(),
+            'days' => self::WEEK_DAYS,
+            'windows' => AvailabilityWindow::query()
+                ->forProfessional($professional)
+                ->overlapping($rangeStart, $rangeEnd)
+                ->orderBy('starts_at')
+                ->get(),
+            'slots' => $slots,
+            'appointments' => Appointment::query()
+                ->forProfessional($professional)
+                ->with(['professional.specialties', 'patient.user', 'specialty'])
+                ->overlapping($rangeStart, $rangeEnd)
+                ->orderBy('starts_at')
+                ->get(),
+            'surgeries' => Surgery::query()
+                ->with(['patient'])
+                ->scheduledForProfessionalOverlapping($professional->id, $rangeStart, $rangeEnd)
+                ->orderBy('starts_at')
+                ->get(['id', 'patient_id', 'professional_id', 'starts_at', 'ends_at', 'status', 'note']),
         ];
     }
 

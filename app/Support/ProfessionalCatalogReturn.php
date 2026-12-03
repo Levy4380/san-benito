@@ -29,15 +29,21 @@ final class ProfessionalCatalogReturn
     }
 
     /**
+     * `agenda` is the staff agenda page of the professional (d62), optionally on `$date`; `info` reopens the
+     * catalog with that card's modal.
+     *
      * @param  'agenda'|'info'|null  $modal
      */
-    public static function href(Professional $professional, ?string $modal = null): string
+    public static function href(Professional $professional, ?string $modal = null, ?string $date = null): string
     {
-        $query = match ($modal) {
-            'agenda' => ['agenda' => $professional->id],
-            'info' => ['info' => $professional->id],
-            default => [],
-        };
+        if ($modal === 'agenda') {
+            return route('admin.professionals.agenda', array_filter([
+                'professional' => $professional->id,
+                'date' => $date,
+            ]), absolute: false);
+        }
+
+        $query = $modal === 'info' ? ['info' => $professional->id] : [];
 
         return route('admin.professionals.index', $query, absolute: false);
     }

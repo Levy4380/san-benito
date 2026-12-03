@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ClinicScheduleController as AdminClinicScheduleCo
 use App\Http\Controllers\Admin\HealthInsuranceController as AdminHealthInsuranceController;
 use App\Http\Controllers\Admin\HomeController as AdminHomeController;
 use App\Http\Controllers\Admin\PatientController as AdminPatientController;
+use App\Http\Controllers\Admin\ProfessionalAgendaController as AdminProfessionalAgendaController;
 use App\Http\Controllers\Admin\ProfessionalController as AdminProfessionalController;
 use App\Http\Controllers\Admin\ProfessionalHealthInsuranceController as AdminProfessionalHealthInsuranceController;
 use App\Http\Controllers\Admin\ProfessionalPatientController as AdminProfessionalPatientController;
@@ -256,6 +257,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/buscar/turnos', [AdminAppointmentController::class, 'index'])->name('search.appointments');
             Route::get('/historial/turnos', fn (Request $request) => redirect()->route('admin.search.appointments', $request->query()))->name('legacy.history.appointments');
             Route::get('/reservas', fn () => redirect()->route('admin.search.appointments'))->name('appointments.index');
+            Route::get('/profesionales/{professional}/agenda', [AdminProfessionalAgendaController::class, 'show'])
+                ->whereNumber('professional')
+                ->name('professionals.agenda');
         });
 
         Route::middleware(Permission::middleware(Permission::AvailabilityProgram))->group(function () {

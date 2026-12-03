@@ -71,7 +71,8 @@ Cancelar un turno, en los tres portales: `DELETE /appointments/{appointment}` (p
 | GET | `/admin/cirugias?section=history` | redirect → `/admin/buscar/cirugias` | compat |
 | DELETE | `/appointments/{appointment}` | `AppointmentCancellationController@destroy` | redirect |
 | GET | `/admin/profesionales` | `Admin\ProfessionalController@index` | `Admin/Professionals` (modales info/agenda; `?info=` / `?agenda=` reabren) |
-| GET | `/admin/profesionales/{professional}/programar` | `Admin\ProfessionalWindowController@createProgram` | `Professional/Program` (`availability.program`, d32; Atrás → `?agenda=`) |
+| GET | `/admin/profesionales/{professional}/agenda` | `Admin\ProfessionalAgendaController@show` | `Professional/Agenda` en modo staff (`appointments.catalog.view`, d62; query `date`, `start`, `month`) |
+| GET | `/admin/profesionales/{professional}/programar` | `Admin\ProfessionalWindowController@createProgram` | `Professional/Program` (`availability.program`, d32; Atrás → página de agenda, d62) |
 | GET | `/professionals/create` | `Admin\ProfessionalController@create` | JSON (`specialties`, `healthInsurances`; sin Inertia; `professionals.create`) |
 | GET | `/professionals/{professional}/agenda` | `ProfessionalSlotsController@agenda` | JSON (misma carga que horarios staff, d42; `appointments.catalog.view`) |
 | POST | `/professionals` | `Admin\ProfessionalController@store` | redirect a la lista |

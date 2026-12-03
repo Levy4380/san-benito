@@ -36,7 +36,7 @@ class AdminAssignAppointmentTest extends TestCase
                 'patient_id' => $patient->id,
                 'specialty_id' => $specialtyId,
             ])
-            ->assertRedirect('/admin/profesionales?agenda='.$professional->id)
+            ->assertRedirectContains('/admin/profesionales/'.$professional->id.'/agenda')
             ->assertSessionHas('toast');
 
         $this->assertDatabaseHas('appointments', [
@@ -145,7 +145,7 @@ class AdminAssignAppointmentTest extends TestCase
                 'patient_id' => $patient->id,
                 'specialty_id' => $specialtyId,
             ])
-            ->assertRedirect('/admin/profesionales?agenda='.$professional->id)
+            ->assertRedirectContains('/admin/profesionales/'.$professional->id.'/agenda')
             ->assertSessionHas('toast.message', 'Cargaste el sobreturno de '.$patient->name.' a las 14:00.');
 
         $this->assertDatabaseHas('availability_windows', [

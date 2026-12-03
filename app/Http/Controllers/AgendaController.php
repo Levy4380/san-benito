@@ -16,6 +16,6 @@ class AgendaController extends Controller
         $date = $request->filled('date') ? $request->string('date')->toString() : null;
         $month = $request->filled('month') ? $request->string('month')->toString() : null;
 
-        return Inertia::render('Professional/Agenda', $agenda->pageData($professional, $date, $request->input('panel'), $month));
+        return Inertia::render('Professional/Agenda', $agenda->pageData($professional, $date, $request->input('panel'), $month, $request->filled('start') ? $request->string('start')->toString() : null));
     }
 }

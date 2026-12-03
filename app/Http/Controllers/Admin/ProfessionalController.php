@@ -15,8 +15,13 @@ use Inertia\Response;
 
 class ProfessionalController extends Controller
 {
-    public function index(Request $request, ProfessionalSearchService $search): Response
+    public function index(Request $request, ProfessionalSearchService $search): Response|RedirectResponse
     {
+        /* d62: «Ver agenda» is a full page now; old links with `?agenda={id}` land there. */
+        if (ctype_digit((string) $request->query('agenda', ''))) {
+            return redirect()->route('admin.professionals.agenda', ['professional' => (int) $request->query('agenda')]);
+        }
+
         $specialty = $search->parseSpecialtyFilter($request->input('specialty_id'));
         $name = $request->input('q');
 

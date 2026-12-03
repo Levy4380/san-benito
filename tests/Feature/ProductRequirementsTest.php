@@ -861,7 +861,7 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($admin)
             ->post('/professionals/'.$professional->id.'/windows/program', $payload)
-            ->assertRedirect('/admin/profesionales?agenda='.$professional->id);
+            ->assertRedirectContains('/admin/profesionales/'.$professional->id.'/agenda');
 
         $this->actingAs($super)
             ->get('/admin/profesionales/'.$professional->id.'/programar')
@@ -874,7 +874,7 @@ class ProductRequirementsTest extends TestCase
                 'ranges' => [['start' => '11:00', 'end' => '12:00']],
                 'block_weekends' => false,
             ])
-            ->assertRedirect('/admin/profesionales?agenda='.$professional->id);
+            ->assertRedirectContains('/admin/profesionales/'.$professional->id.'/agenda');
 
         $this->actingAs($professional->user)
             ->get('/admin/profesionales/'.$professional->id.'/programar')
@@ -1187,7 +1187,7 @@ class ProductRequirementsTest extends TestCase
                 ->component('Professional/Program')
                 ->where('submitUrl', '/professionals/'.$professional->id.'/windows/program')
                 ->where('monthPath', '/admin/profesionales/'.$professional->id.'/programar')
-                ->where('backHref', '/admin/profesionales?agenda='.$professional->id));
+                ->where('backHref', '/admin/profesionales/'.$professional->id.'/agenda'));
 
         $this->actingAs($admin)
             ->post('/professionals/'.$professional->id.'/windows', [
@@ -1207,7 +1207,7 @@ class ProductRequirementsTest extends TestCase
                 'ranges' => [['start' => '11:00', 'end' => '12:00']],
                 'block_weekends' => false,
             ])
-            ->assertRedirect('/admin/profesionales?agenda='.$professional->id);
+            ->assertRedirectContains('/admin/profesionales/'.$professional->id.'/agenda');
 
         $this->assertDatabaseCount('availability_windows', 2);
         $this->assertDatabaseCount('appointments', 0);

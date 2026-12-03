@@ -25,12 +25,11 @@ export const phoneListGapClass = 'max-md:gap-[0.75rem]';
 export const phoneAgendaSheetClearanceClass = 'max-md:pb-[calc(13%+0.85rem)]';
 
 /**
- * Main column under the mobile topbar (<1200).
- * Body padding is the frame, so main has no side or bottom margin — only the top gap that separates it from the topbar.
+ * Main column between the mobile topbar and the bottom tab bar (<1200); the column gap separates them.
  * Inner padding keeps titles off the paper edge.
  */
 export const chromeMainPadClass =
-    'max-[1199px]:mt-[var(--space-2xs)] max-[1199px]:p-[var(--space-sm)] max-md:px-[var(--space-sm)] max-md:py-[var(--space-xs)]';
+    'max-[1199px]:p-[var(--space-sm)] max-md:px-[var(--space-sm)] max-md:py-[var(--space-xs)]';
 
 /**
  * Toast stack: desktop stays near the top; <1200 clears the fixed topbar + safe-area.

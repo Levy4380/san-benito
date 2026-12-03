@@ -77,7 +77,7 @@ Badge / status colours are tokens (`--color-status-{scheduled,past,attended,abse
 | --- | --- | --- |
 | `--radius-input` | **6px** | Buttons, inputs, selects, nav items, back-link hit, day cells, text-row hover |
 | `--radius-card` | **8px** | Surfaces, result recuadros, calendar/panel, toasts, confirm dialog, booking/doctor cards, demo panel |
-| `--app-radius` | **0.85rem** | Outer app shell + mobile chrome header + drawer |
+| `--app-radius` | **0.85rem** | Outer app shell + mobile topbar + bottom tab bar |
 | Pill / logo | `999px` / `50%` | Logo disc, user avatar, mock-picker trigger |
 | Step node / swatch | 2px | Step-pill bar, calendar legend swatch |
 
@@ -241,8 +241,18 @@ Nav + foot; foot hairline + name + outline small “Cerrar sesión”.
 
 ### Mobile chrome (<1200)
 
-Topbar height `--mobile-header-h` (3rem / 2.75rem): hamburger + centered “San Benito” + avatar (accent disc). Paper, no border, no shadow, no extra margin (the body padding is the frame). The bar stays in place when the menu opens.
-Hit targets on the topbar use `--control-h-sm`. Open = Sidebar slides down from the top and fills the shell (100%, paper, 320ms `--ease-out`). Hamburger morphs to X. Escape closes the drawer; navigate closes it too.
+**Refactor 2026-12 (mobile-first): bottom tab bar replaces the hamburger drawer.**
+
+Three stacked paper blocks separated by `--space-2xs` (the body padding is the frame): **topbar → main → bottom bar**. Only `main` scrolls.
+
+- **Topbar** `--mobile-header-h` (3rem / 2.75rem): brand only — small logo + “San Benito” on the left, links home. No hamburger, no avatar. Respects `safe-area-inset-top`.
+- **Bottom bar** `--bottom-nav-h` 3.75rem + `safe-area-inset-bottom`: **three daily destinations + “Más”**, icon over label (0.75rem). Active tab: accent label + accent-soft pill behind the icon, `aria-current="page"`.
+  - Paciente: Inicio · Reservar · Mis turnos · Más
+  - Profesional: Inicio · Agenda · Pacientes · Más
+  - Staff: Cirugías · Profesionales · Pacientes · Más
+- **Más** opens an `info` dialog (bottom sheet on phone) with the rest of the nav map grouped as in the sidebar (Cirugías children with counts, Buscador, Administración) and the account block (name, role, Mi perfil, Cerrar sesión). “Más” is highlighted when the current page is not one of the three tabs. Navigating closes it.
+- One nav map for both chromes: `resources/js/lib/nav.ts` (`navFor` for the sidebar and “Más”, `bottomTabsFor` for the tabs).
+
 Main padding under the topbar: `--space-sm` on all sides (<1200); on phone (≤767) horizontal stays `--space-sm`, vertical `--space-xs` — titles must not sit flush to the paper edge. Shared class fragment: `chromeMainPadClass` in `resources/js/lib/mobile-chrome.ts`.
 
 ### Page header

@@ -1,5 +1,6 @@
-import { router, usePage } from '@inertiajs/react';
-import { ReactNode, useEffect, useState } from 'react';
+import { usePage } from '@inertiajs/react';
+import { ReactNode, useEffect } from 'react';
+import BottomNav from '@/Components/Layout/BottomNav';
 import Sidebar from '@/Components/Layout/Sidebar';
 import Topbar from '@/Components/Layout/Topbar';
 import ToastHost from '@/Components/Feedback/ToastHost';
@@ -16,37 +17,12 @@ export default function AuthenticatedLayout({ children }: Props) {
     const page = usePage<SharedData>();
     const isHome = isHomePage(page.component);
     const { auth } = page.props;
-    const [navOpen, setNavOpen] = useState(false);
-    const [userOpen, setUserOpen] = useState(false);
 
     useEffect(() => {
-        const unNav = router.on('navigate', () => {
-            setNavOpen(false);
-            setUserOpen(false);
-        });
-
         return () => {
-            unNav();
             document.documentElement.classList.remove('route-loading');
         };
     }, []);
-
-    useEffect(() => {
-        if (!navOpen && !userOpen) {
-            return;
-        }
-
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                setNavOpen(false);
-                setUserOpen(false);
-            }
-        };
-
-        document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
-    }, [navOpen, userOpen]);
 
     if (!auth.user) {
         return (
@@ -70,22 +46,11 @@ export default function AuthenticatedLayout({ children }: Props) {
                     'relative h-full min-h-0 w-full flex-1 bg-transparent',
                     'min-[1200px]:grid min-[1200px]:h-full min-[1200px]:min-h-0 min-[1200px]:grid-cols-[var(--sidebar-w)_minmax(0,1fr)] min-[1200px]:grid-rows-[minmax(0,1fr)] min-[1200px]:overflow-hidden min-[1200px]:transition-[grid-template-columns] min-[1200px]:duration-[320ms] min-[1200px]:ease-out',
                     isHome && 'min-[1200px]:grid-cols-[0px_minmax(0,1fr)]',
-                    'max-[1199px]:flex max-[1199px]:h-full max-[1199px]:min-h-0 max-[1199px]:flex-col max-[1199px]:overflow-hidden',
+                    'max-[1199px]:flex max-[1199px]:h-full max-[1199px]:min-h-0 max-[1199px]:flex-col max-[1199px]:gap-[var(--space-2xs)] max-[1199px]:overflow-hidden',
                 )}
             >
-                <Topbar
-                    navOpen={navOpen}
-                    userOpen={userOpen}
-                    onToggleNav={() => {
-                        setNavOpen((open) => !open);
-                        setUserOpen(false);
-                    }}
-                    onToggleUser={() => {
-                        setUserOpen((open) => !open);
-                        setNavOpen(false);
-                    }}
-                />
-                <Sidebar isHome={isHome} navOpen={navOpen} userOpen={userOpen} />
+                <Topbar />
+                <Sidebar isHome={isHome} />
                 <main
                     data-app-main=""
                     className={cn(
@@ -98,6 +63,7 @@ export default function AuthenticatedLayout({ children }: Props) {
                 >
                     {children}
                 </main>
+                <BottomNav />
             </div>
             <ToastHost />
             <div

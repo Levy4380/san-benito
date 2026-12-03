@@ -599,7 +599,7 @@ Patrón de chrome de **portales Pruebas**:
 
 Calendario: D L M X J V S. Paciente: Sin turnos / Con turnos (días con hueco libre o con reserva, según la pantalla). Professional: Sin turnos / Con turnos libres / Sin turnos libres.
 
-Mobile (&lt; 1200px): rail + drawers. CTA: verbo primero.
+Mobile (&lt; 1200px): topbar de marca + **barra inferior** (3 destinos diarios por rol + «Más» con el resto del mapa y la cuenta; ver design.md «Mobile chrome»). Desktop (≥ 1200px): sidebar. CTA: verbo primero.
 
 ---
 

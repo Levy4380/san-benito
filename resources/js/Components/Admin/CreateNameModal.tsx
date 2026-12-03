@@ -54,9 +54,14 @@ export default function CreateNameModal({ title, message, submitLabel, loadUrl, 
                     )}
                 </div>
                 <DialogActions>
-                    <Btn type="submit" className="min-w-[6.5rem]" disabled={form.processing || !ready || loadFailed}>
+                    <Btn
+                        type="submit"
+                        className="min-w-[6.5rem]"
+                        disabled={form.processing || !ready || loadFailed}
+                        aria-busy={form.processing}
+                    >
                         <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                        {submitLabel}
+                        {form.processing ? 'Creando…' : submitLabel}
                     </Btn>
                 </DialogActions>
             </form>

@@ -1,4 +1,5 @@
 import CreateNameModal from '@/Components/Admin/CreateNameModal';
+import SettingsSection, { settingsRowActionClass, settingsRowDangerClass, settingsSubmitClass } from '@/Components/Admin/SettingsSection';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
@@ -10,8 +11,9 @@ import TextInput from '@/Components/Form/TextInput';
 import Empty from '@/Components/Surfaces/Empty';
 import ListRow from '@/Components/Surfaces/ListRow';
 import Results, { ResultList } from '@/Components/Surfaces/Results';
+import { cn } from '@/lib/utils';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Plus, Save, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 /** One super-admin name catalog (especialidades, obras sociales): copy and URLs only. */
@@ -22,6 +24,8 @@ export type NameCatalogKind = {
     plural: string;
     pagePath: string;
     apiPath: string;
+    /** Page subtitle: what the catalog is used for. */
+    description: string;
     /** Who loses the link when an item is deleted. */
     unlinks: string;
 };
@@ -32,6 +36,7 @@ export const SPECIALTIES: NameCatalogKind = {
     plural: 'especialidades',
     pagePath: '/admin/configuracion/especialidades',
     apiPath: '/specialties',
+    description: 'Se asignan a cada profesional y se eligen al reservar.',
     unlinks: 'Los profesionales asignados se desvinculan; no se borran.',
 };
 
@@ -41,6 +46,7 @@ export const HEALTH_INSURANCES: NameCatalogKind = {
     plural: 'obras sociales',
     pagePath: '/admin/configuracion/obras-sociales',
     apiPath: '/health-insurances',
+    description: 'Cobertura del paciente y las que acepta cada profesional.',
     unlinks: 'Los profesionales y pacientes asignados se desvinculan; no se borran.',
 };
 
@@ -52,7 +58,7 @@ export function NameCatalogList({ kind, items }: { kind: NameCatalogKind; items:
     const { ask, dialog } = useConfirm();
     const [creating, setCreating] = useState(false);
     const createLabel = `Crear ${kind.singular}`;
-    const description = `Catálogo de ${kind.plural}. Solo super admin.`;
+    const description = kind.description;
 
     const remove = async (item: NameCatalogItem) => {
         const ok = await ask({
@@ -89,28 +95,37 @@ export function NameCatalogList({ kind, items }: { kind: NameCatalogKind; items:
                 <StageCard>
                     <Results>
                         {items.length === 0 ? (
-                            <Empty>Todavía no hay {kind.plural}.</Empty>
+                            <Empty>
+                                Todavía no hay {kind.plural}. Usá «{createLabel}» para cargar la primera.
+                            </Empty>
                         ) : (
                             <ResultList>
                                 {items.map((item) => (
-                                    <ListRow key={item.id} className="max-md:flex-wrap">
-                                        <strong className="min-w-0 flex-1 truncate">{item.name}</strong>
-                                        <span className="text-ink-2 text-sm">{countLabel(item.professionals_count)}</span>
-                                        <Btn size="sm" variant="outline" asChild>
-                                            <Link href={`${kind.pagePath}/${item.id}/editar`} aria-label={`Editar ${item.name}`}>
-                                                Editar
-                                            </Link>
-                                        </Btn>
-                                        <Btn
-                                            type="button"
-                                            variant="danger"
-                                            size="sm"
-                                            aria-label={`Eliminar ${item.name}`}
-                                            onClick={() => void remove(item)}
-                                        >
-                                            <Trash2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                            Eliminar
-                                        </Btn>
+                                    <ListRow key={item.id} className="items-center">
+                                        <span className="grid min-w-0 flex-1 gap-[0.15rem]">
+                                            <strong className="truncate">{item.name}</strong>
+                                            <span className="text-sm text-ink-2">{countLabel(item.professionals_count)}</span>
+                                        </span>
+                                        <span className="flex shrink-0 items-center gap-[0.45rem]">
+                                            <Btn size="sm" variant="outline" className={settingsRowActionClass} asChild>
+                                                <Link href={`${kind.pagePath}/${item.id}/editar`} aria-label={`Editar ${item.name}`} title="Editar">
+                                                    <Pencil className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                                    <span className="max-md:sr-only">Editar</span>
+                                                </Link>
+                                            </Btn>
+                                            <Btn
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                className={cn(settingsRowActionClass, settingsRowDangerClass)}
+                                                aria-label={`Eliminar ${item.name}`}
+                                                title="Eliminar"
+                                                onClick={() => void remove(item)}
+                                            >
+                                                <Trash2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                                <span className="max-md:sr-only">Eliminar</span>
+                                            </Btn>
+                                        </span>
                                     </ListRow>
                                 ))}
                             </ResultList>
@@ -155,50 +170,60 @@ export function NameCatalogEdit({
             <PageScreen
                 header={
                     <PageHeader
-                        title={`Editar ${kind.singular}`}
-                        description="Nombre y profesionales asociados."
+                        title={item.name}
+                        description={`Editar ${kind.singular}: nombre y profesionales asociados.`}
                         backHref={kind.pagePath}
                         backLabel={kind.title}
                     />
                 }
             >
                 <StageCard>
-                    <Results className="gap-[var(--space-md)]">
+                    <Results>
                         <form
-                            className="grid min-h-0 flex-1 content-start overflow-auto"
+                            className="grid min-h-0 flex-1 content-start gap-[var(--space-lg)] overflow-y-auto max-md:gap-[var(--space-md)]"
                             onSubmit={(event) => {
                                 event.preventDefault();
                                 form.patch(`${kind.apiPath}/${item.id}`);
                             }}
                         >
-                            <Field label="Nombre" htmlFor="catalog_name" error={form.errors.name}>
-                                <TextInput
-                                    id="catalog_name"
-                                    value={form.data.name}
-                                    onChange={(event) => form.setData('name', event.target.value)}
-                                    required
-                                />
-                            </Field>
-                            <Field label="Profesionales" htmlFor="professional_ids" error={form.errors.professional_ids}>
-                                <Combobox
-                                    id="professional_ids"
-                                    multiple
-                                    value={form.data.professional_ids.map(String)}
-                                    placeholder="Elegí profesionales"
-                                    searchLabel="Buscar profesional"
-                                    empty="Todavía no hay profesionales."
-                                    emptyFiltered="No hay profesionales con ese nombre."
-                                    onChange={(values) => form.setData('professional_ids', values.map(Number))}
-                                    options={professionals.map((professional) => ({
-                                        value: String(professional.id),
-                                        label: professional.name,
-                                    }))}
-                                />
-                            </Field>
-                            <Btn type="submit" disabled={form.processing} aria-busy={form.processing}>
-                                <Save className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                {form.processing ? 'Guardando…' : 'Guardar'}
-                            </Btn>
+                            <SettingsSection title="Datos" className="md:max-w-[40rem]">
+                                <Field label="Nombre" htmlFor="catalog_name" error={form.errors.name} flush>
+                                    <TextInput
+                                        id="catalog_name"
+                                        value={form.data.name}
+                                        onChange={(event) => form.setData('name', event.target.value)}
+                                        required
+                                    />
+                                </Field>
+                            </SettingsSection>
+                            <SettingsSection
+                                title="Profesionales"
+                                description={`Quitar a alguien de esta ${kind.singular} no borra al profesional.`}
+                                className="md:max-w-[40rem]"
+                            >
+                                <Field label="Profesionales asociados" htmlFor="professional_ids" error={form.errors.professional_ids} flush>
+                                    <Combobox
+                                        id="professional_ids"
+                                        multiple
+                                        value={form.data.professional_ids.map(String)}
+                                        placeholder="Elegí profesionales"
+                                        searchLabel="Buscar profesional"
+                                        empty="Todavía no hay profesionales."
+                                        emptyFiltered="No hay profesionales con ese nombre."
+                                        onChange={(values) => form.setData('professional_ids', values.map(Number))}
+                                        options={professionals.map((professional) => ({
+                                            value: String(professional.id),
+                                            label: professional.name,
+                                        }))}
+                                    />
+                                </Field>
+                            </SettingsSection>
+                            <div className="grid border-t border-rule pt-[var(--space-md)] md:max-w-[40rem]">
+                                <Btn type="submit" className={settingsSubmitClass} disabled={form.processing} aria-busy={form.processing}>
+                                    <Save className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                    {form.processing ? 'Guardando…' : 'Guardar'}
+                                </Btn>
+                            </div>
                         </form>
                     </Results>
                 </StageCard>

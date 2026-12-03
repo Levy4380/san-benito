@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\Permission;
+use App\Models\ClinicScheduleException;
+use App\Models\HealthInsurance;
+use App\Models\Specialty;
+use App\Models\User;
+
+/** Configuración hub (d34, d57): one live summary per category the user may manage. */
+class SettingsService
+{
+    public function __construct(private readonly ClinicScheduleService $clinic) {}
+
+    /**
+     * Keys are present only when the user holds the category's permission.
+     *
+     * @return array{specialties?: int, healthInsurances?: int, clinic?: array{openDays: list<int>, opensAt: string, closesAt: string, upcomingExceptions: int}}
+     */
+    public function overview(User $user): array
+    {
+        $overview = [];
+
+        if (Permission::SpecialtiesManage->allows($user)) {
+            $overview['specialties'] = Specialty::query()->count();
+        }
+
+        if (Permission::HealthInsurancesManage->allows($user)) {
+            $overview['healthInsurances'] = HealthInsurance::query()->count();
+        }
+
+        if (Permission::ClinicManage->allows($user)) {
+            $shared = $this->clinic->share();
+            $overview['clinic'] = [
+                'openDays' => $shared['openDays'],
+                'opensAt' => $shared['opensAt'],
+                'closesAt' => $shared['closesAt'],
+                'upcomingExceptions' => ClinicScheduleException::query()->upcoming()->count(),
+            ];
+        }
+
+        return $overview;
+    }
+}

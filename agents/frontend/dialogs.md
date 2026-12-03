@@ -10,6 +10,7 @@ Dialog behaviour (one base, `ConfirmDialog`):
 - Rendered in a portal on `<body>`; the app shell and lower stacked dialogs become `inert`; Tab is trapped; focus returns to the opener on close.
 - **Phone (<768px):** `confirm` / `info` rise as a **bottom sheet** (full width, rounded top, safe-area padding); `workspace` (dialogs that hold a calendar/timeline or a multi-step task) is **full screen**. Footer actions stack full width, primary on top.
 - **md+:** centered and inset from the viewport (26rem / 40rem / 72rem).
+- **Rule — a desktop modal mirrors its phone view** (dueño, 2026-12-03): what is a modal on desktop uses the **same layout and interaction as on phone**, just centered and narrower — no separate desktop arrangement (no side-by-side calendar | panel, no extra sections). Build the content once, phone-first, and reuse it at every width (e.g. `AgendaDayView compact` in `AgendaDialog`, ~34rem wide). Pages may still use wider md+ layouts.
 
 ## Feedback (locked — not silent)
 

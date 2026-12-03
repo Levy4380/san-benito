@@ -1,33 +1,25 @@
-import DayWindowsList from '@/Components/Agenda/DayWindowsList';
-import EditDayWindowsDialog from '@/Components/Agenda/EditDayWindowsDialog';
+import AgendaDayView from '@/Components/Agenda/AgendaDayView';
+import DayWindowsEditor from '@/Components/Agenda/DayWindowsEditor';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
-import CalendarMonth from '@/Components/Calendar/CalendarMonth';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
-import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
-import { ConfirmDialog, useConfirm } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
-import FieldError from '@/Components/Form/FieldError';
-import Hint from '@/Components/Surfaces/Hint';
-import Panel from '@/Components/Surfaces/Panel';
+import { addMinutes } from '@/lib/booking';
 import { clinicHours, clockMinutes, useClinic } from '@/lib/clinic';
-import { formatDateLabel, wallDate } from '@/lib/datetime';
 import { overbookSlots } from '@/lib/overbook';
 import { hasPermission, Permission } from '@/lib/permissions';
-import { cn } from '@/lib/utils';
 import type { AppointmentRecord, AvailabilityWindowRecord, ProfessionalRecord, SharedData, Slot } from '@/types';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { CalendarPlus, Plus } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { CalendarClock, CalendarPlus, Pencil } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-
-type PanelStep = 'day' | 'load';
 
 type Props = {
     professional: ProfessionalRecord;
     selectedDate: string;
-    panel: PanelStep;
+    /** Legacy query (`panel=load`): ignored, the sobreturno now lives on the timeline. */
+    panel?: string;
     windows: AvailabilityWindowRecord[];
     slots: Slot[];
     appointments: AppointmentRecord[];
@@ -36,45 +28,28 @@ type Props = {
     now: string;
 };
 
-type AgendaModal = 'load' | 'assign' | 'edit';
+type FreeSlot = Slot & { label: string };
 
-export default function Agenda({ professional, selectedDate, panel, windows, slots, appointments, tones, month: serverMonth, now }: Props) {
+/**
+ * «Mi agenda»: the same day view as the staff «Ver agenda» modal (`AgendaDayView`). Everything for the
+ * day happens on its timeline: a free slot inside a franja assigns, a gap outside the franjas assigns a
+ * sobreturno (d59). «Editar franjas» swaps the timeline for the day editor.
+ */
+export default function Agenda({ professional, selectedDate, windows, slots, appointments, tones, month: serverMonth, now }: Props) {
     const [month, setMonth] = useState(serverMonth);
     const requestedMonth = useRef(serverMonth);
-    const [mobileDayOpen, setMobileDayOpen] = useState(panel !== 'day');
-    const [modal, setModal] = useState<AgendaModal | null>(panel === 'load' ? 'load' : null);
-    const [assignStartsAt, setAssignStartsAt] = useState<string | undefined>(undefined);
-
-    const openAssign = (startsAt: string) => {
-        setAssignStartsAt(startsAt);
-        setModal('assign');
-    };
+    const [editing, setEditing] = useState(false);
+    const [assigning, setAssigning] = useState<{ startsAt: string; overbook: boolean } | null>(null);
     const [openAppointmentId, setOpenAppointmentId] = useState<number | null>(null);
     const openAppointment = appointments.find((appointment) => appointment.id === openAppointmentId) ?? null;
-    const { ask, dialog } = useConfirm();
     const permissions = usePage<SharedData>().props.auth.user?.permissions;
-    const canEditDay = hasPermission(permissions, Permission.OwnAvailabilityProgram) && selectedDate >= wallDate(now);
-    const canDelete = hasPermission(permissions, Permission.OwnAvailabilityDelete);
+    const canProgram = hasPermission(permissions, Permission.OwnAvailabilityProgram);
+    const canAssign = hasPermission(permissions, Permission.OwnAppointmentsAssign);
+    const canOverbook = hasPermission(permissions, Permission.OwnAvailabilityCreate);
     const clinic = useClinic();
     const hours = clinicHours(selectedDate, clinic);
     const openMinutes = clockMinutes(hours?.opensAt ?? clinic.opensAt);
     const closeMinutes = clockMinutes(hours?.closesAt ?? clinic.closesAt);
-    const dayClosed = hours === null;
-    const shortForm = useForm({ starts_at: '' });
-    const sobreturnoSlots = useMemo(
-        () =>
-            overbookSlots({
-                date: selectedDate,
-                now,
-                stepMinutes: professional.slot_duration_minutes,
-                openMinutes,
-                closeMinutes,
-                dayOpen: !dayClosed,
-                appointments,
-                windows,
-            }),
-        [selectedDate, now, professional.slot_duration_minutes, openMinutes, closeMinutes, dayClosed, appointments, windows],
-    );
 
     useEffect(() => {
         if (serverMonth === requestedMonth.current) {
@@ -82,12 +57,41 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
         }
     }, [serverMonth]);
 
+    const freeSlots = useMemo<FreeSlot[]>(() => {
+        const assign = canAssign ? slots.map((slot) => ({ ...slot, label: '+ Asignar turno' })) : [];
+        const overbook = canOverbook
+            ? overbookSlots({
+                  date: selectedDate,
+                  now,
+                  stepMinutes: professional.slot_duration_minutes,
+                  openMinutes,
+                  closeMinutes,
+                  dayOpen: hours !== null,
+                  appointments,
+                  windows,
+              })
+            : [];
+
+        return [...assign, ...overbook].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+    }, [
+        canAssign,
+        canOverbook,
+        slots,
+        selectedDate,
+        now,
+        professional.slot_duration_minutes,
+        openMinutes,
+        closeMinutes,
+        hours,
+        appointments,
+        windows,
+    ]);
+
     const go = (date: string) => {
         const nextMonth = `${date.slice(0, 7)}-01`;
         requestedMonth.current = nextMonth;
         setMonth(nextMonth);
-        setMobileDayOpen(true);
-        router.get('/profesional/agenda', { date, month: nextMonth }, { preserveState: true });
+        router.get('/profesional/agenda', { date, month: nextMonth }, { preserveState: true, preserveScroll: true });
     };
 
     const changeMonth = (next: string) => {
@@ -98,189 +102,98 @@ export default function Agenda({ professional, selectedDate, panel, windows, slo
         setMonth(next);
         router.get(
             '/profesional/agenda',
-            { date: selectedDate, month: next, ...(panel === 'load' ? { panel } : {}) },
+            { date: selectedDate, month: next },
             { preserveState: true, preserveScroll: true, replace: true, only: ['tones', 'month'] },
         );
     };
 
-    const closeModal = () => {
-        setModal(null);
-        shortForm.clearErrors();
-        if (panel !== 'day') {
-            router.get('/profesional/agenda', { date: selectedDate, month }, { preserveState: true, preserveScroll: true, replace: true });
-        }
-    };
-
-    const loadWindow = (startsAt: string) => {
-        if (shortForm.processing) {
-            return;
-        }
-        shortForm.transform(() => ({ starts_at: startsAt }));
-        shortForm.post('/agenda/windows', { preserveScroll: true, onSuccess: () => setModal(null) });
-    };
-
-    const removeWindow = async (id: number) => {
-        const ok = await ask({
-            title: 'Borrar franja',
-            message: '¿Borrar esta franja? Solo se puede si no tiene reservas.',
-            confirmLabel: 'Borrar',
-            danger: true,
-        });
-        if (ok) {
-            router.delete(`/agenda/windows/${id}`, { preserveScroll: true });
-        }
-    };
-
-    const dayLabel = formatDateLabel(selectedDate);
-    const panelTitle = `Turnos de ${dayLabel.replace(/^./, (letter) => letter.toUpperCase())}`;
-
-    const dayMeta = `${appointments.length} reserva${appointments.length === 1 ? '' : 's'} · ${slots.length} hueco${slots.length === 1 ? '' : 's'} libre${slots.length === 1 ? '' : 's'}.`;
-
-    const renderCalendar = () => (
-        <CalendarMonth
-            month={month}
-            selected={selectedDate}
-            tones={tones}
-            today={now}
-            onSelect={go}
-            onMonthChange={changeMonth}
-            legend={[
-                { tone: 'empty', label: 'Sin turnos' },
-                { tone: 'has', label: 'Con turnos libres' },
-                { tone: 'full', label: 'Sin turnos libres' },
-            ]}
-        />
-    );
-
-    const dayActions = () => (
-        <div className="border-rule bg-paper mt-auto shrink-0 border-t pt-[var(--space-sm)] max-md:sticky max-md:bottom-0 max-md:z-[6] max-md:-mx-[var(--space-sm)] max-md:px-[var(--space-sm)] max-md:pb-[0.65rem]">
-            <Btn type="button" block onClick={() => setModal('load')}>
-                <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                Cargar sobreturno
-            </Btn>
-        </div>
-    );
-
-    const panelBody = () => (
-        <>
-            <Hint className="mt-[0.25rem] shrink-0">{dayMeta}</Hint>
-            <DayTimeline
-                className="mt-[var(--space-xs)] mb-[var(--space-sm)] min-h-[12rem] flex-1"
-                date={selectedDate}
-                now={now}
-                stepMinutes={professional.slot_duration_minutes}
-                bands={windows.map((window) => ({ key: window.id, starts_at: window.starts_at, ends_at: window.ends_at }))}
-                blocks={appointments.map((appointment) => ({
-                    key: appointment.id,
-                    starts_at: appointment.starts_at,
-                    ends_at: appointment.ends_at,
-                    title: appointment.patient?.name ?? 'Paciente',
-                    subtitle: appointment.specialty?.name,
-                }))}
-                onBlockSelect={(key) => setOpenAppointmentId(Number(key))}
-                freeSlots={slots}
-                onFreeSelect={openAssign}
-            />
-            <DayWindowsList
-                className="mb-[var(--space-sm)]"
-                windows={windows}
-                appointments={appointments}
-                slotMinutes={professional.slot_duration_minutes}
-                onEdit={canEditDay ? () => setModal('edit') : undefined}
-                onDelete={canDelete ? removeWindow : undefined}
-            />
-            {dayActions()}
-        </>
-    );
-
-    const loadModal =
-        modal === 'load' ? (
-            <ConfirmDialog title="Cargar sobreturno" message={dayLabel} onDismiss={closeModal} kind="workspace">
-                <div className="flex min-h-0 flex-1 flex-col">
-                    {shortForm.errors.starts_at || shortForm.errors.dates || shortForm.errors.ranges ? (
-                        <FieldError className="shrink-0">
-                            {shortForm.errors.starts_at || shortForm.errors.dates || shortForm.errors.ranges}
-                        </FieldError>
-                    ) : null}
-                    <Hint className="m-0 shrink-0">
-                        {dayClosed
-                            ? 'El sanatorio no abre este día.'
-                            : `Elegí un horario libre fuera de las franjas. El sanatorio atiende de ${hours?.opensAt ?? clinic.opensAt} a ${hours?.closesAt ?? clinic.closesAt}.`}
-                    </Hint>
-                    <DayTimeline
-                        className={cn('mt-[var(--space-xs)] min-h-[12rem] flex-1', shortForm.processing && 'pointer-events-none opacity-60')}
-                        date={selectedDate}
-                        now={now}
-                        stepMinutes={professional.slot_duration_minutes}
-                        bands={windows.map((window) => ({ key: window.id, starts_at: window.starts_at, ends_at: window.ends_at }))}
-                        blocks={appointments.map((appointment) => ({
-                            key: appointment.id,
-                            starts_at: appointment.starts_at,
-                            ends_at: appointment.ends_at,
-                            title: appointment.patient?.name ?? 'Paciente',
-                            subtitle: appointment.specialty?.name,
-                        }))}
-                        freeSlots={sobreturnoSlots}
-                        onFreeSelect={loadWindow}
-                    />
-                </div>
-            </ConfirmDialog>
-        ) : null;
+    /* Inside a franja: a free slot. Outside: a sobreturno (short franja + reservation in one step, d59). */
+    const pickSlot = (startsAt: string) => setAssigning({ startsAt, overbook: !slots.some((slot) => slot.starts_at === startsAt) });
 
     return (
         <>
             <Head title="Mi agenda" />
-            <PageScreen
-                layout="split"
-                header={
-                    <PageHeader
-                        title="Mi agenda"
-                        actions={
-                            <Btn asChild>
-                                <Link href="/profesional/programar">
-                                    <CalendarPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                    Programar horarios
-                                </Link>
-                            </Btn>
-                        }
-                    />
-                }
-            >
-                <CalendarDayLayout
-                    id="agenda-body"
-                    dayOpen={mobileDayOpen}
-                    onBackToCalendar={() => setMobileDayOpen(false)}
-                    calendar={renderCalendar()}
-                    panel={
-                        <Panel title={panelTitle} className="h-full min-h-0 gap-0">
-                            {panelBody()}
-                        </Panel>
+            <PageScreen layout="split" header={<PageHeader title="Mi agenda" />}>
+                <AgendaDayView
+                    month={month}
+                    selected={selectedDate}
+                    tones={tones}
+                    today={now}
+                    legend={[
+                        { tone: 'empty', label: 'Sin turnos' },
+                        { tone: 'has', label: 'Con turnos libres' },
+                        { tone: 'full', label: 'Sin turnos libres' },
+                    ]}
+                    onSelect={go}
+                    onMonthChange={changeMonth}
+                    actions={
+                        canProgram ? (
+                            <>
+                                <Btn type="button" variant="outline" aria-pressed={editing} onClick={() => setEditing((on) => !on)}>
+                                    {editing ? (
+                                        <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                    ) : (
+                                        <Pencil className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                    )}
+                                    {editing ? 'Ver turnos' : 'Editar franjas'}
+                                </Btn>
+                                <Btn asChild variant="outline">
+                                    <Link href="/profesional/programar">
+                                        <CalendarPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                        Programar horarios
+                                    </Link>
+                                </Btn>
+                            </>
+                        ) : null
+                    }
+                    timeline={
+                        editing ? (
+                            <DayWindowsEditor
+                                key={selectedDate}
+                                date={selectedDate}
+                                now={now}
+                                windows={windows}
+                                appointments={appointments}
+                                slotMinutes={professional.slot_duration_minutes}
+                                submitUrl="/agenda/windows/day"
+                                onSaved={() => setEditing(false)}
+                            />
+                        ) : (
+                            <DayTimeline
+                                className="min-h-[12rem] flex-1"
+                                date={selectedDate}
+                                now={now}
+                                stepMinutes={professional.slot_duration_minutes}
+                                bands={windows.map((window) => ({ key: window.id, starts_at: window.starts_at, ends_at: window.ends_at }))}
+                                blocks={appointments.map((appointment) => ({
+                                    key: appointment.id,
+                                    starts_at: appointment.starts_at,
+                                    ends_at: appointment.ends_at,
+                                    title: appointment.patient?.name ?? 'Paciente',
+                                    subtitle: appointment.specialty?.name,
+                                }))}
+                                onBlockSelect={(key) => setOpenAppointmentId(Number(key))}
+                                freeSlots={freeSlots}
+                                onFreeSelect={freeSlots.length > 0 ? pickSlot : undefined}
+                            />
+                        )
                     }
                 />
             </PageScreen>
-            {loadModal}
-            {modal === 'edit' ? (
-                <EditDayWindowsDialog
-                    date={selectedDate}
-                    now={now}
-                    windows={windows}
-                    appointments={appointments}
-                    slotMinutes={professional.slot_duration_minutes}
-                    submitUrl="/agenda/windows/day"
-                    onDismiss={() => setModal(null)}
-                />
-            ) : null}
-            {modal === 'assign' && assignStartsAt ? (
+            {assigning ? (
                 <BookingConfirmDialog
                     professional={{ id: professional.id, name: professional.display_name, specialties: professional.specialties }}
-                    startsAt={assignStartsAt}
-                    endsAt={slots.find((slot) => slot.starts_at === assignStartsAt)?.ends_at}
+                    startsAt={assigning.startsAt}
+                    endsAt={
+                        slots.find((slot) => slot.starts_at === assigning.startsAt)?.ends_at ??
+                        addMinutes(assigning.startsAt, professional.slot_duration_minutes)
+                    }
                     patient={null}
-                    onDismiss={() => setModal(null)}
+                    overbook={assigning.overbook}
+                    onDismiss={() => setAssigning(null)}
                 />
             ) : null}
             {openAppointment ? <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} /> : null}
-            {dialog}
         </>
     );
 }

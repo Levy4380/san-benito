@@ -19,6 +19,10 @@ Muted days (other month): opacity 0.35, not clickable, hidden from assistive tec
 
 Every day button is named with the full date, “hoy”, its legend state and any extra mark (e.g. “miércoles 3 de diciembre, hoy, Con turnos libres”); selection is `aria-pressed`. In paint mode Enter / Space toggle a day, so painting is not pointer-only.
 
+## Agenda day view — `AgendaDayView`
+
+Mi agenda and the staff «Ver agenda» modals (via `AgendaDialog`) share `Components/Agenda/AgendaDayView`: day bar `‹ {fecha} ›` (date shown once), then only the `DayTimeline` (or the franjas editor), then up to two outline buttons side by side. Page (Mi agenda) md+: calendar | bar + timeline + buttons. Phone, and modals at every width (`compact`, see [dialogs.md](dialogs.md)): bar + timeline + buttons; the date button folds the calendar open between bar and timeline — no «‹ Calendario» step.
+
 ## Calendar + day panel — `CalendarDayLayout`
 
 Desktop / md+: cal | panel (2fr / 3fr), both visible, **no bottom sheet anywhere** (day detail in the right panel). Phone (≤767): calendar **or** day panel — never both. Choosing a day opens the day view and hides the calendar; **‹ Calendario** (BackLink, ≥`--control-h-sm` tall) returns to the month. Shared primitive: `CalendarDayLayout` — rendered **once** (no duplicated phone/desktop trees, so ids and state stay unique). CalendarMonth on phone uses a near-square aspect capped at `50dvh`, aligned to the top of the stage. Every phone calendar flow (pages and modals) uses it, never a sheet.

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Permission;
 use App\Enums\AppointmentAttendance;
 use App\Models\Appointment;
 use App\Models\AvailabilityWindow;
@@ -94,7 +95,14 @@ class AppointmentService
         }
     }
 
-    public function assign(User $actor, Professional $professional, int $patientId, string $startsAt, int $specialtyId, ?int $healthInsuranceId = null): Appointment
+    /**
+     * The professional books a linked patient on their own agenda. A free calculated slot only inserts the
+     * appointment; any other future start becomes a sobreturno (short window + insert, same contract as
+     * staff, d59) when the professional may create windows (`own.availability.create`).
+     *
+     * @return array{appointment: Appointment, overbook: bool}
+     */
+    public function assign(User $actor, Professional $professional, int $patientId, string $startsAt, int $specialtyId, ?int $healthInsuranceId = null): array
     {
         $this->professionals->forUser($actor);
 
@@ -110,7 +118,19 @@ class AppointmentService
             ]);
         }
 
-        return $this->insertReservation($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId);
+        if ($this->availability->isBookableSlot($professional, Carbon::parse($startsAt)) || ! Permission::OwnAvailabilityCreate->allows($actor)) {
+            return [
+                'appointment' => $this->insertReservation($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId),
+                'overbook' => false,
+            ];
+        }
+
+        $this->assertSpecialtyOfProfessional($professional, $specialtyId);
+
+        return [
+            'appointment' => $this->insertOverbook($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId),
+            'overbook' => true,
+        ];
     }
 
     /**
@@ -134,6 +154,19 @@ class AppointmentService
             ];
         }
 
+        return [
+            'appointment' => $this->insertOverbook($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId),
+            'overbook' => true,
+        ];
+    }
+
+    /**
+     * Sobreturno: a future start outside every window, not clashing with another reservation. Creates the short
+     * window of `slot_duration_minutes` and inserts the reservation in one transaction.
+     */
+    private function insertOverbook(Professional $professional, Patient $patient, string $startsAt, int $specialtyId, ?int $healthInsuranceId): Appointment
+    {
+        $start = Carbon::parse($startsAt);
         $end = $start->copy()->addMinutes((int) $professional->slot_duration_minutes);
 
         if (! $start->gt(now())) {
@@ -149,7 +182,7 @@ class AppointmentService
         }
 
         try {
-            $appointment = DB::transaction(function () use ($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId) {
+            return DB::transaction(function () use ($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId) {
                 $this->windows->createShortWindow($professional, $startsAt);
 
                 return $this->insertReservation($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId);
@@ -159,11 +192,6 @@ class AppointmentService
                 'starts_at' => 'El turno ya no está disponible',
             ]);
         }
-
-        return [
-            'appointment' => $appointment,
-            'overbook' => true,
-        ];
     }
 
     public function cancel(Appointment $appointment): void

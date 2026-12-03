@@ -60,7 +60,7 @@ Catálogo permiso → rutas actuales → roles v1 (`App\Enums\Permission`):
 | `own.patients.link` | `POST /profesional/mis-pacientes` | professional |
 | `patients.link` | `POST /professionals/{professional}/patients` | admin, super_admin |
 | `own.agenda.settings.update` | bloque agenda en `GET /settings/profile`; `PATCH /agenda/settings`; `GET /profesional/configuracion/agenda` redirect → perfil | professional |
-| `own.availability.create` | `POST /agenda/windows` | professional |
+| `own.availability.create` | `POST /agenda/windows`; con `own.appointments.assign`, sobreturno vía `POST /appointments` en su agenda (d59) | professional |
 | `availability.create` | `POST /professionals/{professional}/windows` | admin, super_admin |
 | `own.availability.program` | `GET\|POST /profesional/programar` | professional |
 | `availability.program` | `GET /admin/profesionales/{professional}/programar`, `POST /professionals/{professional}/windows/program` | admin, super_admin |

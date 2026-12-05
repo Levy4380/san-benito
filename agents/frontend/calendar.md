@@ -19,13 +19,21 @@ Muted days (other month): opacity 0.35, not clickable, hidden from assistive tec
 
 Every day button is named with the full date, “hoy”, its legend state and any extra mark (e.g. “miércoles 3 de diciembre, hoy, Con turnos libres”); selection is `aria-pressed`. In paint mode Enter / Space toggle a day, so painting is not pointer-only.
 
-## Agenda day view — `AgendaDayView`
+## Agenda — `Agenda` (d64)
 
-Mi agenda and the staff «Ver agenda» modals (via `AgendaDialog`) share `Components/Agenda/AgendaDayView`: day bar `‹ {fecha} ›` (date shown once), then only the `DayTimeline` (or the franjas editor), then up to two outline buttons side by side. Page (Mi agenda) md+: calendar | bar + timeline + buttons. Phone, and modals at every width (`compact`, see [dialogs.md](dialogs.md)): bar + timeline + buttons; the date button folds the calendar open between bar and timeline — no «‹ Calendario» step. While it is open the timeline (or editor) is hidden; picking a date or closing it brings the day back, and tapping either bottom action closes it first, like a click outside. Only clicking a day changes the selected day: the month arrows just load that month's colors (`useMonthTones` in the modals) and never pick day 1.
+`Components/Agenda/Agenda` is the one agenda: Mi agenda on the phone (below `lg`), the staff «Ver agenda» modal (`AgendaDialog`), Cirugías › Calendario (admin and portal, every width), «Asignar turno» (`BookingDialog`) and «Reprogramar turno». It is, top to bottom:
+
+1. `« [📅 fecha ▾] »` — « » move the strip **and** the selected day one week; there are **no day arrows** (the strip already moves one day). The date button takes the rest of the row.
+2. The 7-day strip (weekday + number, dot = day with items, today underlined, closed day greyed, days before `minDate` disabled). The strip starts on the selected day and stays put while the picked day is inside it; `weekStart` makes it controlled (Mi agenda passes the server's week).
+3. The day (`children`, usually a bare `DayTimeline`).
+
+The date button folds `CalendarMonth` open in place of strip + day; picking a date or a click outside folds it again. Only clicking a day changes the selected day: the month arrows just load that month's colors.
+
+Contextual actions are **not** part of `Agenda`: each screen puts its own. The bar above is `AgendaToolbar` (equal buttons; the open one turns primary and reads «Agenda», e.g. Reprogramar · Horario · Excepciones in Mi agenda); the action below is a plain full-width outline button (e.g. «Otro horario este día»).
 
 ## Calendar + day panel — `CalendarDayLayout`
 
-Desktop / md+: cal | panel (2fr / 3fr), both visible, **no bottom sheet anywhere** (day detail in the right panel). Phone (≤767): calendar **or** day panel — never both. Choosing a day opens the day view and hides the calendar; **‹ Calendario** (BackLink, ≥`--control-h-sm` tall) returns to the month. Shared primitive: `CalendarDayLayout` — rendered **once** (no duplicated phone/desktop trees, so ids and state stay unique). CalendarMonth on phone uses a near-square aspect capped at `50dvh`, aligned to the top of the stage. Every phone calendar flow (pages and modals) uses it, never a sheet.
+Desktop / md+: cal | panel (2fr / 3fr), both visible, **no bottom sheet anywhere** (day detail in the right panel). Phone (≤767): calendar **or** day panel — never both. Choosing a day opens the day view and hides the calendar; **‹ Calendario** (BackLink, ≥`--control-h-sm` tall) returns to the month. Shared primitive: `CalendarDayLayout` — rendered **once** (no duplicated phone/desktop trees, so ids and state stay unique). CalendarMonth on phone uses a near-square aspect capped at `50dvh`, aligned to the top of the stage. It stays for the flows where the month itself is the choice (Reservar, Horarios, Mis turnos › Mensual); a day agenda uses `Agenda` (d64). Never a sheet.
 
 A wizard step that paints days follows the same single tree: phone = calendar → toolbar → sticky Continuar; md+ = calendar | panel.
 
@@ -35,7 +43,7 @@ A wizard step that paints days follows the same single tree: phone = calendar �
 
 ## WeekAgenda
 
-`Components/Agenda/WeekAgenda`: one column per day (sticky day header with an optional pencil button; today's header in accent), an hour gutter, bands `--tl-window-bg`, free cells always visible (inside a band: dashed accent «HH:MM + Asignar turno» on `--tl-paint-bg`; outside: dashed ink-2 «HH:MM + Sobreturno»), blocks `--tl-busy-*` and surgery blocks `--tl-surgery-*` (violet), past veil `--tl-past-bg`, closed day `bg-day-closed`. Row height `--tl-week-step-h` per slot. Above the grid a centered bar «« ‹ [rango ▾] › »» Hoy, actions on the right; the range button swaps the grid for `CalendarMonth`. `DayTimeline` blocks accept `tone: 'surgery'` with the same violet tokens. `AgendaDayView` takes `weekJump` (« » around the day bar) and `strip` (a row between the bar and the timeline).
+`Components/Agenda/WeekAgenda`: one column per day (sticky day header with an optional pencil button; today's header in accent), an hour gutter, bands `--tl-window-bg`, free cells always visible (inside a band: dashed accent «HH:MM + Asignar turno» on `--tl-paint-bg`; outside: dashed ink-2 «HH:MM + Sobreturno»), blocks `--tl-busy-*` and surgery blocks `--tl-surgery-*` (violet), past veil `--tl-past-bg`, closed day `bg-day-closed`. Row height `--tl-week-step-h` per slot. Above the grid a centered bar «« [rango ▾] »» Hoy (no day arrows, d64), actions on the right; the range button swaps the grid for `CalendarMonth`. `DayTimeline` blocks accept `tone: 'surgery'` with the same violet tokens.
 
 ## DayTimeline
 

@@ -1,4 +1,5 @@
-import AgendaDayView from '@/Components/Agenda/AgendaDayView';
+import AgendaView from '@/Components/Agenda/Agenda';
+import AgendaToolbar, { CountBadge } from '@/Components/Agenda/AgendaToolbar';
 import {
     dayExceptionDraft,
     ExceptionEditor,
@@ -20,10 +21,9 @@ import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import { addMinutes } from '@/lib/booking';
 import { clinicHours, clockMinutes, useClinic } from '@/lib/clinic';
-import { addDays, formatDateLabel, wallDate } from '@/lib/datetime';
+import { addDays, wallDate } from '@/lib/datetime';
 import { overbookSlots } from '@/lib/overbook';
 import { hasPermission, Permission } from '@/lib/permissions';
-import { cn } from '@/lib/utils';
 import type { AppointmentRecord, AvailabilityWindowRecord, ProfessionalRecord, SharedData, Slot, SurgeryRecord } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { CalendarClock, CalendarCog, CalendarOff, ListTodo } from 'lucide-react';
@@ -68,7 +68,8 @@ const overlapsDay = (date: string, item: { starts_at: string; ends_at: string })
 /**
  * «Mi agenda» and the staff agenda page of a professional (d59, d62). From lg up: the week, one column per day,
  * with free slots, sobreturnos, reservations and the professional's surgeries (d61). Below lg: the day view
- * (`AgendaDayView`) with « » to jump a week and the 7-day strip. «Editar franjas» edits one day.
+ * (`Agenda`: « » to jump a week, the 7-day strip and the day), with the section bar (`AgendaToolbar`) above and
+ * «Otro horario este día» below.
  */
 export default function Agenda({
     professional,
@@ -187,13 +188,12 @@ export default function Agenda({
 
     const visit = (query: Record<string, string>) => router.get(basePath, query, { preserveState: true, preserveScroll: true });
 
-    /* Phone: the strip keeps its 7 days while the picked day stays inside them. */
-    const goDay = (date: string) => {
+    /* Phone: `Agenda` says which 7 days the strip shows after the change. */
+    const goDay = (date: string, start: string) => {
         const nextMonth = `${date.slice(0, 7)}-01`;
         requestedMonth.current = nextMonth;
         setMonth(nextMonth);
-        const inside = date >= week.start && date <= addDays(week.start, week.days - 1);
-        visit({ date, start: inside ? week.start : date, month: nextMonth });
+        visit({ date, start, month: nextMonth });
     };
 
     /* Desktop: the range starts on `start` (also the selected day, so the phone lands on it). */
@@ -260,17 +260,11 @@ export default function Agenda({
               ]
             : []),
     ];
-    const countBadge = (count?: number) =>
-        count ? (
-            <span className="bg-status-pending text-status-pending-ink inline-flex min-w-[1.35rem] items-center justify-center rounded-full px-[0.35rem] font-mono text-[length:var(--text-xs)] font-semibold">
-                {count}
-            </span>
-        ) : null;
     const deskActions = sections.map((item) => (
         <Btn key={item.key} type="button" variant="outline" onClick={() => openSection(item.key)}>
             <item.icon className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
             {item.label}
-            {countBadge(item.count)}
+            <CountBadge count={item.count} />
         </Btn>
     ));
     const panelTitle = editor
@@ -328,42 +322,7 @@ export default function Agenda({
         />
     ) : null;
 
-    const stripDays = Array.from({ length: week.days }, (_, index) => addDays(week.start, index));
-    const busyDays = new Set([
-        ...week.appointments.map((item) => wallDate(item.starts_at)),
-        ...surgeryBlocks.map((item) => wallDate(item.starts_at)),
-    ]);
-    const strip = (
-        <div className="grid grid-cols-7 gap-[0.3rem]" role="group" aria-label="Días de la semana">
-            {stripDays.map((date) => {
-                const on = date === selectedDate;
-                const [year, monthIndex, day] = date.split('-').map(Number);
-                const label = new Date(year, (monthIndex ?? 1) - 1, day).toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', '');
-
-                return (
-                    <button
-                        key={date}
-                        type="button"
-                        aria-pressed={on}
-                        aria-label={formatDateLabel(date) + (date === todayKey ? ', hoy' : '')}
-                        onClick={() => goDay(date)}
-                        className={cn(
-                            'focus-visible:outline-focus flex min-h-[3.25rem] min-w-0 cursor-pointer flex-col items-center justify-center gap-[0.1rem] rounded-[var(--radius-input)] border outline-none focus-visible:outline-2',
-                            on ? 'border-accent bg-accent text-paper' : 'border-rule bg-paper text-ink hover:bg-paper-2',
-                            clinicHours(date, clinic) === null && !on && 'bg-day-closed/50',
-                        )}
-                    >
-                        <span className="text-[0.7rem] capitalize">{label}</span>
-                        <span className={cn('font-mono text-sm font-semibold', date === todayKey && !on && 'underline')}>{day}</span>
-                        <span
-                            aria-hidden
-                            className={cn('size-[0.3rem] rounded-full', busyDays.has(date) ? (on ? 'bg-paper' : 'bg-accent') : 'bg-transparent')}
-                        />
-                    </button>
-                );
-            })}
-        </div>
-    );
+    const busyDays = [...week.appointments.map((item) => wallDate(item.starts_at)), ...surgeryBlocks.map((item) => wallDate(item.starts_at))];
 
     const daySurgeries = surgeryBlocks.filter((block) => overlapsDay(selectedDate, block));
 
@@ -396,51 +355,29 @@ export default function Agenda({
                     />
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] lg:hidden">
-                    <div className="grid shrink-0 gap-[0.4rem]" style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
-                        {sections.map((item) => {
-                            const on = section === item.key;
-
-                            return (
-                                <Btn
-                                    key={item.key}
-                                    type="button"
-                                    variant={on ? 'primary' : 'outline'}
-                                    aria-current={on ? 'page' : undefined}
-                                    className="min-w-0 px-[0.5rem]"
-                                    onClick={() => (on ? closePanels() : openSection(item.key))}
-                                >
-                                    <span className="truncate">{on ? 'Agenda' : item.short}</span>
-                                    {on ? null : countBadge(item.count)}
-                                </Btn>
-                            );
-                        })}
-                    </div>
+                    <AgendaToolbar
+                        items={sections.map((item) => ({ key: item.key, label: item.short, count: item.count }))}
+                        active={section}
+                        onToggle={(key) => (section === key ? closePanels() : openSection(key))}
+                    />
                     {section ? (
                         <section aria-label={panelTitle} className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] overflow-y-auto">
                             {editor ? <h2 className="m-0 text-[length:var(--text-md)] font-semibold">{panelTitle}</h2> : null}
                             {panelBody}
                         </section>
                     ) : (
-                        <AgendaDayView
-                            compact
-                            weekJump
-                            strip={strip}
-                            month={month}
-                            selected={selectedDate}
-                            tones={tones}
-                            today={now}
-                            legend={legend}
-                            onSelect={goDay}
-                            onMonthChange={changeMonth}
-                            actions={
-                                canProgram && clinicHours(selectedDate, clinic) !== null && selectedDate >= todayKey ? (
-                                    <Btn type="button" variant="outline" className="col-span-2" onClick={() => editDay(selectedDate)}>
-                                        <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                        Otro horario este día
-                                    </Btn>
-                                ) : null
-                            }
-                            timeline={
+                        <>
+                            <AgendaView
+                                weekStart={week.start}
+                                marks={busyDays}
+                                month={month}
+                                selected={selectedDate}
+                                tones={tones}
+                                today={now}
+                                legend={legend}
+                                onSelect={goDay}
+                                onMonthChange={changeMonth}
+                            >
                                 <DayTimeline
                                     className="min-h-[12rem] flex-1"
                                     date={selectedDate}
@@ -456,8 +393,14 @@ export default function Agenda({
                                     freeSlots={dayFreeSlots}
                                     onFreeSelect={dayFreeSlots.length > 0 ? pickSlot : undefined}
                                 />
-                            }
-                        />
+                            </AgendaView>
+                            {canProgram && clinicHours(selectedDate, clinic) !== null && selectedDate >= todayKey ? (
+                                <Btn type="button" variant="outline" className="w-full shrink-0" onClick={() => editDay(selectedDate)}>
+                                    <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                    Otro horario este día
+                                </Btn>
+                            ) : null}
+                        </>
                     )}
                 </div>
             </PageScreen>

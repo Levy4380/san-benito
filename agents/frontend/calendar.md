@@ -21,7 +21,7 @@ Every day button is named with the full date, “hoy”, its legend state and an
 
 ## Agenda — `Agenda` (d64)
 
-`Components/Agenda/Agenda` is the one agenda: Mi agenda on the phone (below `lg`), the staff «Ver agenda» modal (`AgendaDialog`), Cirugías › Calendario (admin and portal, every width), «Asignar turno» (`BookingDialog`) and «Reprogramar turno». It is, top to bottom:
+`Components/Agenda/Agenda` is the one agenda: Mi agenda on the phone (below `lg`), the staff «Ver agenda» modal (`AgendaDialog`), Cirugías › Calendario (admin and portal, every width), «Asignar turno» (`BookingDialog`), «Reprogramar turno» and Mis turnos (d65). It is, top to bottom:
 
 1. `« [📅 fecha ▾] »` — « » move the strip **and** the selected day one week; there are **no day arrows** (the strip already moves one day). The date button takes the rest of the row.
 2. The 7-day strip (weekday + number, dot = day with items, today underlined, closed day greyed, days before `minDate` disabled). The strip starts on the selected day and stays put while the picked day is inside it; `weekStart` makes it controlled (Mi agenda passes the server's week).
@@ -33,7 +33,7 @@ Contextual actions are **not** part of `Agenda`: each screen puts its own. The b
 
 ## Calendar + day panel — `CalendarDayLayout`
 
-Desktop / md+: cal | panel (2fr / 3fr), both visible, **no bottom sheet anywhere** (day detail in the right panel). Phone (≤767): calendar **or** day panel — never both. Choosing a day opens the day view and hides the calendar; **‹ Calendario** (BackLink, ≥`--control-h-sm` tall) returns to the month. Shared primitive: `CalendarDayLayout` — rendered **once** (no duplicated phone/desktop trees, so ids and state stay unique). CalendarMonth on phone uses a near-square aspect capped at `50dvh`, aligned to the top of the stage. It stays for the flows where the month itself is the choice (Reservar, Horarios, Mis turnos › Mensual); a day agenda uses `Agenda` (d64). Never a sheet.
+Desktop / md+: cal | panel (2fr / 3fr), both visible, **no bottom sheet anywhere** (day detail in the right panel). Phone (≤767): calendar **or** day panel — never both. Choosing a day opens the day view and hides the calendar; **‹ Calendario** (BackLink, ≥`--control-h-sm` tall) returns to the month. Shared primitive: `CalendarDayLayout` — rendered **once** (no duplicated phone/desktop trees, so ids and state stay unique). CalendarMonth on phone uses a near-square aspect capped at `50dvh`, aligned to the top of the stage. It stays for the flows where the month itself is the choice (Reservar, Horarios); a day agenda uses `Agenda` (d64). Never a sheet.
 
 A wizard step that paints days follows the same single tree: phone = calendar → toolbar → sticky Continuar; md+ = calendar | panel.
 
@@ -47,7 +47,7 @@ A wizard step that paints days follows the same single tree: phone = calendar �
 
 ## DayTimeline
 
-Painting: mouse / pen drag a range; on touch the timeline keeps native vertical scroll — a **tap** paints or erases one cell, ranges use the «Desde / Hasta + Agregar» form. Hour / band labels ≥0.7rem. Past hours (and past days in `WeekTimeline` / surgery calendar): a flat washed-grey veil `--tl-past-bg` over the elapsed part — **no stripes / diagonal lines**; it must read as disabled while bands, blocks and labels stay legible. Finished reservations use `--tl-done-bg`. Timelines are `role="group"` with an `aria-label`.
+Painting: mouse / pen drag a range; on touch the timeline keeps native vertical scroll — a **tap** paints or erases one cell, ranges use the «Desde / Hasta + Agregar» form. Hour / band labels ≥0.7rem. Past hours (and past days in the surgery calendar): a flat washed-grey veil `--tl-past-bg` over the elapsed part — **no stripes / diagonal lines**; it must read as disabled while bands, blocks and labels stay legible. Finished reservations use `--tl-done-bg`. Timelines are `role="group"` with an `aria-label`.
 
 ## Phone density
 

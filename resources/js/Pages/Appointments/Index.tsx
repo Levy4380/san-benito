@@ -1,19 +1,13 @@
+import Agenda from '@/Components/Agenda/Agenda';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
-import CalendarMonth from '@/Components/Calendar/CalendarMonth';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
-import WeekTimeline, { blocksOnDay } from '@/Components/Calendar/WeekTimeline';
-import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
-import StageCard from '@/Components/Common/StageCard';
-import ViewSwitch, { type ViewSwitchOption } from '@/Components/Common/ViewSwitch';
 import { Btn } from '@/Components/Form/Btn';
-import Empty from '@/Components/Surfaces/Empty';
-import Panel from '@/Components/Surfaces/Panel';
 import { formatDateLabel, wallDate } from '@/lib/datetime';
 import type { AppointmentRecord } from '@/types';
 import { Head, Link } from '@inertiajs/react';
-import { Calendar, CalendarDays, History, NotebookPen } from 'lucide-react';
+import { History, NotebookPen } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
@@ -22,81 +16,37 @@ type Props = {
     now: string;
 };
 
-const appointmentViews: readonly ViewSwitchOption<'week' | 'month'>[] = [
-    { value: 'week', label: 'Semanal', icon: CalendarDays },
-    { value: 'month', label: 'Mensual', icon: Calendar },
-];
-
-const defaultAppointmentView = 'week' satisfies 'week' | 'month';
-
+/**
+ * «Mis turnos» (d65): the shared `Agenda` — « [fecha ▾] », the 7-day strip (dot = day with a turno) and the day —
+ * from today on, with today selected on arrival. Past turnos live in «Historial de turnos».
+ */
 export default function MyAppointments({ appointments, today, now }: Props) {
-    const [mode, setMode] = useState<'week' | 'month'>(defaultAppointmentView);
     const days = appointments.map((appointment) => wallDate(appointment.starts_at));
     const tones = Object.fromEntries(days.map((day) => [day, 'has' as const]));
-    const [month, setMonth] = useState((days[0] ?? today).slice(0, 7) + '-01');
-    const [selected, setSelected] = useState<string | null>(days[0] ?? null);
-    const [mobileDayOpen, setMobileDayOpen] = useState(false);
+    const [selected, setSelected] = useState(today);
+    const [month, setMonth] = useState(`${today.slice(0, 7)}-01`);
     const [openId, setOpenId] = useState<number | null>(null);
     const open = appointments.find((appointment) => appointment.id === openId) ?? null;
-
-    const selectDay = (date: string) => {
-        setSelected(date);
-        setMobileDayOpen(true);
-    };
-
-    const calendar = (
-        <CalendarMonth
-            month={month}
-            selected={selected}
-            tones={tones}
-            minDate={today}
-            onSelect={selectDay}
-            onMonthChange={setMonth}
-            legend={[
-                { tone: 'empty', label: 'Sin turnos' },
-                { tone: 'has', label: 'Con turnos' },
-            ]}
-        />
-    );
-
-    const dayPanel = () => (
-        <Panel className="h-full min-h-0" title={selected ? formatDateLabel(selected) : undefined}>
-            {selected ? (
-                <DayTimeline
-                    className="mt-[var(--space-xs)] min-h-[12rem] flex-1"
-                    date={selected}
-                    now={now}
-                    bands={[]}
-                    blocks={blocksOnDay(appointments, selected)}
-                    label={`Reservas del ${formatDateLabel(selected)}`}
-                    onBlockSelect={(key) => setOpenId(Number(key))}
-                />
-            ) : (
-                <Empty>No tenés turnos próximos.</Empty>
-            )}
-        </Panel>
-    );
+    const dayBlocks = appointments
+        .filter((appointment) => wallDate(appointment.starts_at) === selected)
+        .map((appointment) => ({
+            key: appointment.id,
+            starts_at: appointment.starts_at,
+            ends_at: appointment.ends_at,
+            title: appointment.professional?.display_name ?? '',
+            subtitle: appointment.specialty?.name,
+        }));
 
     return (
         <>
             <Head title="Mis turnos" />
             <PageScreen
+                layout="split"
                 header={
                     <PageHeader
                         title="Mis turnos"
                         actions={
                             <>
-                                <ViewSwitch
-                                    options={appointmentViews}
-                                    defaultValue={defaultAppointmentView}
-                                    value={mode}
-                                    onChange={(next) => {
-                                        setMode(next);
-                                        if (next === 'month') {
-                                            setMobileDayOpen(false);
-                                        }
-                                    }}
-                                />
                                 <Btn variant="outline" asChild>
                                     <Link href="/paciente/mis-turnos/historial">
                                         <History className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
@@ -114,20 +64,34 @@ export default function MyAppointments({ appointments, today, now }: Props) {
                     />
                 }
             >
-                {mode === 'month' ? (
-                    <CalendarDayLayout
-                        id="my-body"
-                        dayOpen={mobileDayOpen}
-                        onBackToCalendar={() => setMobileDayOpen(false)}
-                        backLabel="Mes"
-                        calendar={calendar}
-                        panel={dayPanel()}
-                    />
-                ) : (
-                    <StageCard id="my-body">
-                        <WeekTimeline today={today} now={now} appointments={appointments} onSelect={setOpenId} />
-                    </StageCard>
-                )}
+                <div id="my-body" className="mx-auto flex min-h-0 w-full max-w-[48rem] flex-1 flex-col">
+                    <Agenda
+                        month={month}
+                        selected={selected}
+                        tones={tones}
+                        today={today}
+                        minDate={today}
+                        onSelect={(date) => {
+                            setSelected(date);
+                            setMonth(`${date.slice(0, 7)}-01`);
+                        }}
+                        onMonthChange={setMonth}
+                        legend={[
+                            { tone: 'empty', label: 'Sin turnos' },
+                            { tone: 'has', label: 'Con turnos' },
+                        ]}
+                    >
+                        <DayTimeline
+                            className="min-h-[12rem] flex-1"
+                            date={selected}
+                            now={now}
+                            bands={[]}
+                            blocks={dayBlocks}
+                            label={`Turnos del ${formatDateLabel(selected)}`}
+                            onBlockSelect={(key) => setOpenId(Number(key))}
+                        />
+                    </Agenda>
+                </div>
             </PageScreen>
             {open ? <AppointmentDetailDialog appointment={open} onDismiss={() => setOpenId(null)} /> : null}
         </>

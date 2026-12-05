@@ -1,12 +1,10 @@
-import CalendarMonth from '@/Components/Calendar/CalendarMonth';
-import CalendarDayLayout from '@/Components/Common/CalendarDayLayout';
+import Agenda from '@/Components/Agenda/Agenda';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import { DialogActions, useConfirm } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import Time24 from '@/Components/Form/Time24';
-import Panel from '@/Components/Surfaces/Panel';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import SurgeryDetailDialog from '@/Components/Surgeries/SurgeryDetailDialog';
 import { clinicHours, clockMinutes, useClinic } from '@/lib/clinic';
@@ -67,7 +65,6 @@ export default function AdminSurgeryCalendar({
     canSchedule,
 }: SurgeryCalendarProps) {
     const page = usePage<SharedData>();
-    const [mobileDayOpen, setMobileDayOpen] = useState(false);
     const [openId, setOpenId] = useState<number | null>(null);
     const [requesting, setRequesting] = useState(false);
     const [start, setStart] = useState(suggestion?.starts_at ?? '');
@@ -92,7 +89,6 @@ export default function AdminSurgeryCalendar({
     const rescheduling = scheduling && surgery?.status === 'scheduled';
     const check = scheduling ? scheduleCheck(date, start, end, now, clashBusy, doctorAppointments, surgery?.professional?.display_name) : null;
     const openSurgery = daySurgeries.find((item) => item.id === openId) ?? null;
-    const panelTitle = capitalize(formatDateLabel(date));
     const subtitle =
         scheduling && surgery ? (
             <>
@@ -106,62 +102,55 @@ export default function AdminSurgeryCalendar({
             </>
         ) : undefined;
 
-    const calendar = (
-        <CalendarMonth
+    const controls =
+        scheduling && surgery && check ? (
+            <ScheduleControls
+                start={start}
+                submitLabel={rescheduling ? 'Reprogramar' : 'Programar'}
+                end={end}
+                check={check}
+                gaps={gaps}
+                onStart={(value) => {
+                    const keep = start !== '' && end !== '' ? Math.max(toMinutes(end) - toMinutes(start), 30) : 60;
+                    setStart(value);
+                    setEnd(fromMinutes(toMinutes(value) + keep));
+                }}
+                onEnd={setEnd}
+                onGap={(fromMinute, toMinute) => {
+                    const duration = Math.max(toMinutes(end) - toMinutes(start), 30);
+                    setStart(fromMinutes(fromMinute));
+                    setEnd(fromMinutes(Math.min(fromMinute + duration, toMinute)));
+                }}
+                onCancel={() => router.visit(`${basePath}?section=${from}&surgery=${surgery.id}`)}
+                onSubmit={() => {
+                    if (!check.ok) {
+                        return;
+                    }
+
+                    router.post(`${basePath}/${surgery.id}/programar`, {
+                        starts_at: `${date} ${start}:00`,
+                        ends_at: `${date} ${end}:00`,
+                    });
+                }}
+            />
+        ) : null;
+
+    /* The shared agenda (« [fecha ▾] », the week strip and the day); today is selected on arrival. */
+    const agenda = (
+        <Agenda
             month={month}
             selected={date}
             tones={tones}
             today={today}
             minDate={scheduling ? today : undefined}
-            onSelect={(next) => {
-                setMobileDayOpen(true);
-                visit({ date: next, month: `${next.slice(0, 7)}-01` });
-            }}
+            onSelect={(next) => visit({ date: next, month: `${next.slice(0, 7)}-01` })}
             onMonthChange={(next) => visit({ month: next })}
             legend={[
                 { tone: 'empty', label: 'Sin cirugías' },
                 { tone: 'has', label: 'Con cirugías' },
                 { tone: 'full', label: '3 o más' },
             ]}
-        />
-    );
-
-    const panel = (
-        <Panel title={panelTitle} className="h-full min-h-0 gap-[var(--space-sm)]">
-            <p className="text-ink-2 m-0 text-sm">
-                {daySurgeries.length === 1 ? '1 cirugía programada.' : `${daySurgeries.length} cirugías programadas.`}
-            </p>
-            {scheduling && surgery && check ? (
-                <ScheduleControls
-                    start={start}
-                    submitLabel={rescheduling ? 'Reprogramar' : 'Programar'}
-                    end={end}
-                    check={check}
-                    gaps={gaps}
-                    onStart={(value) => {
-                        const keep = start !== '' && end !== '' ? Math.max(toMinutes(end) - toMinutes(start), 30) : 60;
-                        setStart(value);
-                        setEnd(fromMinutes(toMinutes(value) + keep));
-                    }}
-                    onEnd={setEnd}
-                    onGap={(fromMinute, toMinute) => {
-                        const duration = Math.max(toMinutes(end) - toMinutes(start), 30);
-                        setStart(fromMinutes(fromMinute));
-                        setEnd(fromMinutes(Math.min(fromMinute + duration, toMinute)));
-                    }}
-                    onCancel={() => router.visit(`${basePath}?section=${from}&surgery=${surgery.id}`)}
-                    onSubmit={() => {
-                        if (!check.ok) {
-                            return;
-                        }
-
-                        router.post(`${basePath}/${surgery.id}/programar`, {
-                            starts_at: `${date} ${start}:00`,
-                            ends_at: `${date} ${end}:00`,
-                        });
-                    }}
-                />
-            ) : null}
+        >
             <SurgeryTimeline
                 date={date}
                 now={now}
@@ -170,7 +159,7 @@ export default function AdminSurgeryCalendar({
                 preview={scheduling && start !== '' && end !== '' && check ? { start, end, ok: check.ok } : null}
                 onOpen={scheduling ? undefined : setOpenId}
             />
-        </Panel>
+        </Agenda>
     );
 
     return (
@@ -194,13 +183,15 @@ export default function AdminSurgeryCalendar({
                     />
                 }
             >
-                <CalendarDayLayout
-                    id="surgery-calendar"
-                    dayOpen={mobileDayOpen}
-                    onBackToCalendar={() => setMobileDayOpen(false)}
-                    calendar={calendar}
-                    panel={panel}
-                />
+                {controls ? (
+                    /* Scheduling: the day and the hour controls side by side from lg; stacked (scrolling) below. */
+                    <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-md)] overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] lg:overflow-hidden">
+                        <div className="flex min-h-[28rem] flex-col lg:min-h-0">{agenda}</div>
+                        <div className="shrink-0 lg:overflow-y-auto">{controls}</div>
+                    </div>
+                ) : (
+                    <div className="mx-auto flex min-h-0 w-full max-w-[48rem] flex-1 flex-col">{agenda}</div>
+                )}
             </PageScreen>
             {openSurgery ? (
                 <SurgeryDetailDialog
@@ -332,7 +323,7 @@ function SurgeryTimeline({
     const nowMin = Math.min(nowMinutes(date, now), lastHour * 60);
 
     return (
-        <div className="timeline-wrap border-rule bg-paper max-h-[34rem] min-h-[16rem] overflow-y-auto rounded-[var(--radius-card)] border py-[0.5rem] pr-[0.25rem]">
+        <div className="timeline-wrap border-rule bg-paper min-h-[12rem] flex-1 overflow-y-auto rounded-[var(--radius-card)] border py-[0.5rem] pr-[0.25rem]">
             <div
                 className="timeline relative my-[0.4rem]"
                 style={{ height: `${(lastHour - firstHour) * 3}rem` } as CSSProperties}
@@ -491,8 +482,4 @@ function nowMinutes(date: string, now: string): number {
     }
 
     return toMinutes(now.slice(11, 16));
-}
-
-function capitalize(value: string): string {
-    return value.charAt(0).toUpperCase() + value.slice(1);
 }

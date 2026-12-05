@@ -66,28 +66,27 @@ export default function PatientAgendaModal({ patientId, name, onDismiss }: Props
                     { tone: 'empty', label: 'Sin turnos' },
                     { tone: 'has', label: 'Con turnos' },
                 ]}
-                onSelect={setDate}
+                onSelect={(next) => setDate(next)}
                 onMonthChange={changeMonth}
-                timeline={
-                    data && selectedDate ? (
-                        <DayTimeline
-                            className="min-h-[12rem] flex-1"
-                            date={selectedDate}
-                            now={data.timeline.now}
-                            stepMinutes={20}
-                            bands={[]}
-                            blocks={data.timeline.appointments.map((appointment) => ({
-                                key: appointment.id,
-                                starts_at: appointment.starts_at,
-                                ends_at: appointment.ends_at,
-                                title: appointment.professional?.display_name ?? 'Profesional',
-                                subtitle: appointment.specialty?.name,
-                            }))}
-                            onBlockSelect={(key) => setOpenAppointmentId(Number(key))}
-                        />
-                    ) : null
-                }
-            />
+            >
+                {data && selectedDate ? (
+                    <DayTimeline
+                        className="min-h-[12rem] flex-1"
+                        date={selectedDate}
+                        now={data.timeline.now}
+                        stepMinutes={20}
+                        bands={[]}
+                        blocks={data.timeline.appointments.map((appointment) => ({
+                            key: appointment.id,
+                            starts_at: appointment.starts_at,
+                            ends_at: appointment.ends_at,
+                            title: appointment.professional?.display_name ?? 'Profesional',
+                            subtitle: appointment.specialty?.name,
+                        }))}
+                        onBlockSelect={(key) => setOpenAppointmentId(Number(key))}
+                    />
+                ) : null}
+            </AgendaDialog>
             {openAppointment ? (
                 <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} onChanged={reload} />
             ) : null}

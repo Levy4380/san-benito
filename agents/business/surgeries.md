@@ -71,7 +71,7 @@ Ayuda visual 07:00–21:00; si una programada cae afuera, la línea se estira. D
 
 Programar abre el calendario (no un modal), día = mañana, primer hueco o 09:00–10:00, días pasados deshabilitados. Vista previa verde si libre, roja si solapa. Cancelar vuelve a la lista con el detalle abierto. Guardar en transacción con `lockForUpdate` de las `scheduled` de ese día. Choque → 422.
 
-La vista calendario sin programar también muestra días pasados. Tonos: 0 sin cirugías, 1–2 con cirugías, ≥3 «3 o más».
+Pantalla: componente `Agenda` (d64): « [fecha ▾] », tira de 7 días y la línea del día; entra con hoy seleccionado. La vista calendario sin programar también muestra días pasados. Tonos: 0 sin cirugías, 1–2 con cirugías, ≥3 «3 o más».
 
 ### Lista (staff)
 

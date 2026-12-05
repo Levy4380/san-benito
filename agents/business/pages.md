@@ -83,7 +83,7 @@ Las reglas genéricas de componentes están en [../frontend/](../frontend/). Ac�
 - View switcher Lista / Calendario: wizard paso Horario y Mis turnos.
 - Home stacked CTAs: la fila secundaria (profesional) es una grilla de 2 o 3 columnas outline.
 - Login role stack: Patient = primario. Doctor y admin = outline. Columna full-width, alto `--control-h`.
-- Wizard footer: «Continuar >» (`book-next-btn`). Flujos de calendario en teléfono que usan `CalendarDayLayout`: Agenda / Book cal / Mis turnos cal / Slots / Cirugías / modales de agenda.
+- Wizard footer: «Continuar >» (`book-next-btn`). Flujos de calendario en teléfono que usan `CalendarDayLayout`: Book cal / Mis turnos cal / Slots. Agenda (teléfono), Cirugías › Calendario y los modales de agenda, asignar y reprogramar usan `Agenda` (d64).
 
 **Diálogos `workspace`** (pantalla completa en teléfono): agenda, sobreturno, booking.
 

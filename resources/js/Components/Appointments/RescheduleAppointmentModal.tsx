@@ -1,4 +1,4 @@
-import CalendarMonth from '@/Components/Calendar/CalendarMonth';
+import Agenda from '@/Components/Agenda/Agenda';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
 import { ConfirmDialog, useConfirm } from '@/Components/Feedback/ConfirmModal';
 import FieldError from '@/Components/Form/FieldError';
@@ -128,26 +128,25 @@ export default function RescheduleAppointmentModal({ appointment, onDismiss, onR
                 {loadFailed ? (
                     <Empty>No se pudieron cargar los horarios.</Empty>
                 ) : (
-                    <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-sm)] md:grid md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-                        <div className="h-[min(16rem,34dvh)] min-h-[12rem] shrink-0 md:h-auto">
-                            <CalendarMonth
-                                month={month}
-                                selected={day}
-                                tones={options?.tones ?? {}}
-                                today={options?.today}
-                                minDate={options?.today}
-                                onSelect={(value) => {
-                                    setDay(value);
-                                    setError(null);
-                                }}
-                                onMonthChange={setMonth}
-                                legend={[
-                                    { tone: 'empty', label: 'Sin turnos' },
-                                    { tone: 'has', label: 'Con turnos libres' },
-                                    { tone: 'full', label: 'Sin turnos libres' },
-                                ]}
-                            />
-                        </div>
+                    <Agenda
+                        month={month}
+                        selected={day}
+                        tones={options?.tones ?? {}}
+                        marks={Object.keys(options?.tones ?? {}).filter((date) => options?.tones[date] === 'has')}
+                        today={options?.today}
+                        minDate={options?.today}
+                        onSelect={(value) => {
+                            setDay(value);
+                            setMonth(`${value.slice(0, 7)}-01`);
+                            setError(null);
+                        }}
+                        onMonthChange={setMonth}
+                        legend={[
+                            { tone: 'empty', label: 'Sin turnos' },
+                            { tone: 'has', label: 'Con turnos libres' },
+                            { tone: 'full', label: 'Sin turnos libres' },
+                        ]}
+                    >
                         <DayTimeline
                             className={cn('min-h-[12rem] flex-1', submitting && 'pointer-events-none opacity-60')}
                             date={day}
@@ -180,7 +179,7 @@ export default function RescheduleAppointmentModal({ appointment, onDismiss, onR
                             freeSlots={freeSlots}
                             onFreeSelect={move}
                         />
-                    </div>
+                    </Agenda>
                 )}
             </ConfirmDialog>
             {dialog}

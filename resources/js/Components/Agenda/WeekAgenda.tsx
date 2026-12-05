@@ -3,7 +3,7 @@ import { Btn } from '@/Components/Form/Btn';
 import { clinicHours, clockMinutes, useClinic } from '@/lib/clinic';
 import { addDays, pad2, wallDate, wallTime } from '@/lib/datetime';
 import { cn } from '@/lib/utils';
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Pencil } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, Pencil } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 
 const DAY_MINUTES = 24 * 60;
@@ -74,7 +74,7 @@ const iconBtn = 'size-[var(--control-h)] min-h-[var(--control-h)]';
 /**
  * Week of one agenda (d62): one column per day with the franjas as bands, free slots «+ Asignar turno» /
  * «+ Sobreturno» always visible, reservations and the professional's surgeries as blocks. The bar moves the
- * range one day (‹ ›) or one week (« »); the range button folds the month calendar over the grid.
+ * range one week (« »); the range button folds the month calendar over the grid.
  */
 export default function WeekAgenda({
     start,
@@ -167,17 +167,6 @@ export default function WeekAgenda({
                     <Btn
                         type="button"
                         variant="outline"
-                        size="icon"
-                        className={iconBtn}
-                        aria-label="Un día antes"
-                        title="Un día antes"
-                        onClick={() => go(addDays(start, -1))}
-                    >
-                        <ChevronLeft className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                    </Btn>
-                    <Btn
-                        type="button"
-                        variant="outline"
                         ref={toggleRef}
                         className="min-w-[13rem] justify-between"
                         aria-expanded={calendarOpen}
@@ -191,17 +180,6 @@ export default function WeekAgenda({
                             aria-hidden
                             strokeWidth={2}
                         />
-                    </Btn>
-                    <Btn
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className={iconBtn}
-                        aria-label="Un día después"
-                        title="Un día después"
-                        onClick={() => go(addDays(start, 1))}
-                    >
-                        <ChevronRight className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                     </Btn>
                     <Btn
                         type="button"

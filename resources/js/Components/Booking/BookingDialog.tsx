@@ -1,5 +1,5 @@
+import Agenda from '@/Components/Agenda/Agenda';
 import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
-import CalendarMonth from '@/Components/Calendar/CalendarMonth';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
 import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
 import Empty from '@/Components/Surfaces/Empty';
@@ -49,50 +49,51 @@ export default function BookingDialog({ professionalId, patient, onDismiss }: Pr
                     <Empty>No se pudieron cargar los horarios.</Empty>
                 ) : (
                     <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-sm)]">
-                        <div className="h-[min(16rem,34dvh)] min-h-[12rem] shrink-0">
-                            {data ? (
-                                <CalendarMonth
-                                    month={month ?? data.month}
-                                    selected={shownDay}
-                                    tones={data.tones}
-                                    today={data.today}
-                                    minDate={data.today}
-                                    onSelect={setDay}
-                                    onMonthChange={setMonth}
-                                    legend={[
-                                        { tone: 'empty', label: 'Sin turnos' },
-                                        { tone: 'has', label: 'Con turnos libres' },
-                                        { tone: 'full', label: 'Sin turnos libres' },
-                                    ]}
-                                />
-                            ) : (
-                                <div className="border-rule bg-paper h-full rounded-lg border" aria-hidden />
-                            )}
-                        </div>
                         {loading && !data ? <Hint className="m-0">Cargando horarios…</Hint> : null}
                         {data && shownDay ? (
-                            <DayTimeline
-                                className={cn('min-h-[12rem] flex-1', !ready && 'pointer-events-none opacity-60')}
-                                date={shownDay}
-                                now={timeline?.now}
-                                stepMinutes={data.professional.slotMinutes}
-                                label="Franjas, reservas y huecos libres del día"
-                                bands={(timeline?.windows ?? []).map((window) => ({
-                                    key: window.id ?? window.starts_at,
-                                    starts_at: window.starts_at,
-                                    ends_at: window.ends_at,
-                                }))}
-                                blocks={(timeline?.appointments ?? []).map((appointment) => ({
-                                    key: appointment.id,
-                                    starts_at: appointment.starts_at,
-                                    ends_at: appointment.ends_at,
-                                    title: appointment.patient?.name ?? 'Paciente',
-                                    subtitle: appointment.specialty?.name,
-                                }))}
-                                freeSlots={ready ? data.slots : []}
-                                onFreeSelect={pick}
-                            />
-                        ) : null}
+                            <Agenda
+                                month={month ?? data.month}
+                                selected={shownDay}
+                                tones={data.tones}
+                                marks={Object.keys(data.tones).filter((date) => data.tones[date] === 'has')}
+                                today={data.today}
+                                minDate={data.today}
+                                onSelect={(next) => {
+                                    setDay(next);
+                                    setMonth(`${next.slice(0, 7)}-01`);
+                                }}
+                                onMonthChange={setMonth}
+                                legend={[
+                                    { tone: 'empty', label: 'Sin turnos' },
+                                    { tone: 'has', label: 'Con turnos libres' },
+                                    { tone: 'full', label: 'Sin turnos libres' },
+                                ]}
+                            >
+                                <DayTimeline
+                                    className={cn('min-h-[12rem] flex-1', !ready && 'pointer-events-none opacity-60')}
+                                    date={shownDay}
+                                    now={timeline?.now}
+                                    stepMinutes={data.professional.slotMinutes}
+                                    label="Franjas, reservas y huecos libres del día"
+                                    bands={(timeline?.windows ?? []).map((window) => ({
+                                        key: window.id ?? window.starts_at,
+                                        starts_at: window.starts_at,
+                                        ends_at: window.ends_at,
+                                    }))}
+                                    blocks={(timeline?.appointments ?? []).map((appointment) => ({
+                                        key: appointment.id,
+                                        starts_at: appointment.starts_at,
+                                        ends_at: appointment.ends_at,
+                                        title: appointment.patient?.name ?? 'Paciente',
+                                        subtitle: appointment.specialty?.name,
+                                    }))}
+                                    freeSlots={ready ? data.slots : []}
+                                    onFreeSelect={pick}
+                                />
+                            </Agenda>
+                        ) : (
+                            <div className="border-rule bg-paper min-h-[12rem] flex-1 rounded-lg border" aria-hidden />
+                        )}
                     </div>
                 )}
             </ConfirmDialog>

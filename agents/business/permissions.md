@@ -22,7 +22,7 @@ Matriz v1 (acciones × rol). Los nombres de permiso están en la tabla siguiente
 | Marcar Atendido / Ausente (D7) | No | De su agenda | Cualquiera | Cualquiera |
 | Marcar cirugía Atendida / Ausente (d52) | No | Propias | Cualquiera | Cualquiera |
 | Cargar franja corta (classic) | No | Propias | Cualquier professional | Cualquier professional |
-| Programar horarios N×M | No | Propias | Cualquier professional (modal agenda → programar, d32) | Cualquier professional |
+| Horario semanal y excepciones (d63) | No | Propias | Cualquier professional (página de agenda, d62) | Cualquier professional |
 | Borrar franja | No | Propias (sin reservas futuras) | Cualquier professional (`DELETE` staff, d32) | Cualquier professional |
 | Configurar duración de turno | No | Sí (propia) | No | No |
 | Ver mis pacientes / vincular (manual) | No | Propios | Cualquier professional (endpoint heredado) | Cualquier professional |
@@ -62,8 +62,8 @@ Catálogo permiso → rutas actuales → roles v1 (`App\Enums\Permission`):
 | `own.agenda.settings.update` | bloque agenda en `GET /settings/profile`; `PATCH /agenda/settings`; `GET /profesional/configuracion/agenda` redirect → perfil | professional |
 | `own.availability.create` | `POST /agenda/windows`; con `own.appointments.assign`, sobreturno vía `POST /appointments` en su agenda (d59) | professional |
 | `availability.create` | `POST /professionals/{professional}/windows` | admin, super_admin |
-| `own.availability.program` | `GET\|POST /profesional/programar` | professional |
-| `availability.program` | `GET /admin/profesionales/{professional}/programar`, `POST /professionals/{professional}/windows/program` | admin, super_admin |
+| `own.availability.program` | `POST\|PUT\|DELETE /agenda/rules…` y `/agenda/exceptions…` (d63) | professional |
+| `availability.program` | `POST\|PUT\|DELETE /professionals/{professional}/rules…` y `…/exceptions…` (d63) | admin, super_admin |
 | `own.availability.delete` | `DELETE /agenda/windows/{window}` | professional |
 | `availability.delete` | `DELETE /professionals/{professional}/windows/{window}` | admin, super_admin |
 | `appointments.catalog.view` | `GET /admin/buscar/turnos`, `GET /professionals/{professional}/agenda` | admin, super_admin |
@@ -89,7 +89,7 @@ Catálogo permiso → rutas actuales → roles v1 (`App\Enums\Permission`):
 Dos familias de URL (no unificar con `{professional}` en el portal del paciente):
 
 - Portal **propio**: professional/paciente implícito (`ProfessionalService::forUser` / `PatientService::forUser`). Permiso `own.*`. Páginas bajo `/profesional`.
-- Staff **cualquier professional**: catálogo `/admin/profesionales` + modal agenda/info + wizard `…/programar`; acciones `POST`/`PATCH`/`DELETE` en `/professionals/{professional}/…`. Permiso **sin** prefijo `own.`.
+- Staff **cualquier professional**: catálogo `/admin/profesionales` + página de agenda (d62) con horario semanal y excepciones (d63); acciones `POST`/`PATCH`/`DELETE` en `/professionals/{professional}/…`. Permiso **sin** prefijo `own.`.
 
 `create` ≠ `program`: `*.availability.create` = franja corta (d16); `*.availability.program` = N×M (d25). Duración de agenda: solo `own.*` (no hay any). Assign: `own.appointments.assign` (professional, solo vinculados) y `appointments.assign` (staff, cualquier paciente, d42).
 

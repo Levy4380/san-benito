@@ -14,7 +14,7 @@ export type AgendaDayViewProps = {
     legend: CalLegendItem[];
     onSelect: (date: string) => void;
     onMonthChange: (month: string) => void;
-    /** Up to two buttons side by side under the day (e.g. «Editar franjas» · «Programar horarios»). */
+    /** Up to two buttons side by side under the day (e.g. «Otro horario este día»). */
     actions?: ReactNode;
     /** The day itself: a bare `DayTimeline`, where everything for that day is managed. */
     timeline: ReactNode;

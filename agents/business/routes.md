@@ -43,8 +43,6 @@ Post-login / post-registro: `portal.home` + rol `patient` → `GET /paciente`; `
 | POST | `/agenda/windows` | `AvailabilityWindowController@store` | redirect | classic (franja corta) |
 | DELETE | `/agenda/windows/{window}` | `AvailabilityWindowController@destroy` | redirect | borrar franja |
 | POST | `/agenda/appointments` | `AppointmentController@store` | redirect `back()` | alias legado de `POST /appointments` (d45) |
-| GET | `/profesional/programar` | `AgendaProgramController@create` | `Professional/Program` | `#page-program` (`month` opcional, Y-m-d; paso Horario en state; no `/profesional/programar/hours`) |
-| POST | `/agenda/program` | `AgendaProgramController@store` | redirect | N×M franjas (sin UI desde d63) |
 | POST | `/agenda/rules` | `WeeklyScheduleController@storeRule` | redirect | horario semanal (d63) |
 | PUT, DELETE | `/agenda/rules/{rule}` | `WeeklyScheduleController@updateRule` / `destroyRule` | redirect | d63 |
 | POST | `/agenda/exceptions` | `WeeklyScheduleController@storeException` | redirect | excepción (d63) |
@@ -76,12 +74,10 @@ Cancelar un turno, en los tres portales: `DELETE /appointments/{appointment}` (p
 | DELETE | `/appointments/{appointment}` | `AppointmentCancellationController@destroy` | redirect |
 | GET | `/admin/profesionales` | `Admin\ProfessionalController@index` | `Admin/Professionals` (modales info/agenda; `?info=` / `?agenda=` reabren) |
 | GET | `/admin/profesionales/{professional}/agenda` | `Admin\ProfessionalAgendaController@show` | `Professional/Agenda` en modo staff (`appointments.catalog.view`, d62; query `date`, `start`, `month`) |
-| GET | `/admin/profesionales/{professional}/programar` | `Admin\ProfessionalWindowController@createProgram` | `Professional/Program` (`availability.program`, d32; Atrás → página de agenda, d62) |
 | GET | `/professionals/create` | `Admin\ProfessionalController@create` | JSON (`specialties`, `healthInsurances`; sin Inertia; `professionals.create`) |
 | GET | `/professionals/{professional}/agenda` | `ProfessionalSlotsController@agenda` | JSON (misma carga que horarios staff, d42; `appointments.catalog.view`) |
 | POST | `/professionals` | `Admin\ProfessionalController@store` | redirect a la lista |
 | POST | `/professionals/{professional}/windows` | `Admin\ProfessionalWindowController@store` | redirect (franja) |
-| POST | `/professionals/{professional}/windows/program` | `Admin\ProfessionalWindowController@program` | redirect a `/admin/profesionales?agenda={id}` (N×M) |
 | DELETE | `/professionals/{professional}/windows/{window}` | `Admin\ProfessionalWindowController@destroy` | redirect (borrar franja; `availability.delete`) |
 | POST, PUT, DELETE | `/professionals/{professional}/rules[/{rule}]` | `WeeklyScheduleController` | redirect (horario semanal; `availability.program`, d63) |
 | POST, PUT, DELETE | `/professionals/{professional}/exceptions[/{exception}]` | `WeeklyScheduleController` | redirect (excepciones; `availability.program`, d63) |

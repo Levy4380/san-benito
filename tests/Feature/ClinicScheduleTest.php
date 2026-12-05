@@ -3,12 +3,15 @@
 namespace Tests\Feature;
 
 use App\Enums\Permission;
+use App\Models\AvailabilityRule;
 use App\Models\ClinicSchedule;
 use App\Models\ClinicScheduleException;
+use App\Models\Professional;
 use App\Services\AvailabilityService;
 use App\Support\RoleRedirector;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Tests\Concerns\CreatesDomainUsers;
 use Tests\TestCase;
 
@@ -108,37 +111,30 @@ class ClinicScheduleTest extends TestCase
 
         $professional = $this->makeProfessional();
         $sunday = '2026-10-18';
-        $thursday = '2026-10-15';
+        $thursday = '2026-10-22';
 
         $this->actingAs($professional->user)
-            ->from('/profesional/programar')
-            ->post('/agenda/program', [
-                'dates' => [$sunday],
-                'ranges' => [['start' => '09:00', 'end' => '12:00']],
-                'block_weekends' => false,
-            ])
-            ->assertSessionHasErrors('dates');
-
-        $this->actingAs($professional->user)
-            ->from('/profesional/programar')
-            ->post('/agenda/program', [
-                'dates' => [$thursday],
+            ->from('/profesional/agenda')
+            ->post('/agenda/rules', [
+                'weekdays' => [4],
                 'ranges' => [['start' => '07:00', 'end' => '09:00']],
-                'block_weekends' => false,
             ])
             ->assertSessionHasErrors('ranges');
 
-        $this->assertDatabaseCount('availability_windows', 0);
+        $this->assertDatabaseCount('availability_rules', 0);
 
+        /* A rule on a weekday the sanatorium closes is saved, but that day offers nothing (d48 on top of d63). */
         $this->actingAs($professional->user)
-            ->post('/agenda/program', [
-                'dates' => [$thursday],
+            ->post('/agenda/rules', [
+                'weekdays' => [4, 7],
                 'ranges' => [['start' => '08:00', 'end' => '10:00']],
-                'block_weekends' => false,
             ])
-            ->assertRedirect();
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseCount('availability_windows', 1);
+        $this->assertDatabaseCount('availability_rules', 1);
+        $this->assertCount(6, $this->slots($professional, $thursday));
+        $this->assertCount(0, $this->slots($professional, $sunday));
 
         $this->actingAs($professional->user)
             ->from('/profesional/agenda')
@@ -154,21 +150,14 @@ class ClinicScheduleTest extends TestCase
             ])
             ->assertSessionHasErrors('ranges');
 
-        $this->assertDatabaseCount('availability_windows', 1);
+        $this->assertDatabaseCount('availability_windows', 0);
     }
 
-    public function test_a_closed_exception_blocks_new_windows_and_hides_existing_slots(): void
+    public function test_a_closed_exception_hides_the_slots_of_the_weekly_schedule(): void
     {
         $professional = $this->makeProfessional();
         $thursday = '2026-10-22';
-
-        $this->actingAs($professional->user)
-            ->post('/agenda/program', [
-                'dates' => [$thursday],
-                'ranges' => [['start' => '08:00', 'end' => '12:00']],
-                'block_weekends' => false,
-            ])
-            ->assertRedirect();
+        $this->rule($professional, '08:00', '12:00');
 
         $this->actingAs($this->makeSuperAdmin())
             ->from('/admin/configuracion/sanatorio')
@@ -186,29 +175,8 @@ class ClinicScheduleTest extends TestCase
             'label' => 'Feriado',
         ]);
 
-        $this->actingAs($this->makeSuperAdmin())
-            ->post('/admin/configuracion/sanatorio/excepciones', [
-                'date' => '2026-10-29',
-                'closed' => true,
-            ])
-            ->assertRedirect();
-
-        $this->actingAs($professional->user)
-            ->from('/profesional/programar')
-            ->post('/agenda/program', [
-                'dates' => ['2026-10-29'],
-                'ranges' => [['start' => '08:00', 'end' => '10:00']],
-                'block_weekends' => false,
-            ])
-            ->assertSessionHasErrors('dates');
-
-        $slots = app(AvailabilityService::class)->calculateSlots(
-            $professional,
-            Carbon::parse($thursday)->startOfDay(),
-            Carbon::parse($thursday)->endOfDay(),
-        );
-
-        $this->assertCount(0, $slots);
+        $this->assertCount(0, $this->slots($professional, $thursday));
+        $this->assertCount(12, $this->slots($professional, '2026-10-29'));
         $this->assertFalse(app(AvailabilityService::class)->isBookableSlot($professional, Carbon::parse($thursday.' 09:00:00')));
     }
 
@@ -216,58 +184,24 @@ class ClinicScheduleTest extends TestCase
     {
         $professional = $this->makeProfessional();
         $thursday = '2026-10-22';
+        $this->rule($professional, '08:00', '12:00');
 
-        $this->actingAs($professional->user)
-            ->post('/agenda/program', [
-                'dates' => [$thursday],
-                'ranges' => [['start' => '08:00', 'end' => '12:00']],
-                'block_weekends' => false,
+        $this->actingAs($this->makeSuperAdmin())
+            ->post('/admin/configuracion/sanatorio/excepciones', [
+                'date' => $thursday,
+                'closed' => false,
+                'opens_at' => '09:00',
+                'closes_at' => '11:00',
+                'label' => 'Nochebuena',
             ])
             ->assertRedirect();
 
-        $admin = $this->makeSuperAdmin();
-
-        foreach ([$thursday, '2026-10-29'] as $date) {
-            $this->actingAs($admin)
-                ->post('/admin/configuracion/sanatorio/excepciones', [
-                    'date' => $date,
-                    'closed' => false,
-                    'opens_at' => '09:00',
-                    'closes_at' => '11:00',
-                    'label' => 'Nochebuena',
-                ])
-                ->assertRedirect();
-        }
-
-        $this->actingAs($professional->user)
-            ->from('/profesional/programar')
-            ->post('/agenda/program', [
-                'dates' => ['2026-10-29'],
-                'ranges' => [['start' => '08:00', 'end' => '10:00']],
-                'block_weekends' => false,
-            ])
-            ->assertSessionHasErrors('ranges');
-
-        $slots = app(AvailabilityService::class)->calculateSlots(
-            $professional,
-            Carbon::parse($thursday)->startOfDay(),
-            Carbon::parse($thursday)->endOfDay(),
-        );
+        $slots = $this->slots($professional, $thursday);
 
         $this->assertSame($thursday.' 09:00:00', $slots->first()['starts_at'] ?? null);
         $this->assertTrue($slots->every(fn (array $slot): bool => $slot['starts_at'] >= $thursday.' 09:00:00' && $slot['ends_at'] <= $thursday.' 11:00:00'));
         $this->assertFalse(app(AvailabilityService::class)->isBookableSlot($professional, Carbon::parse($thursday.' 08:00:00')));
         $this->assertTrue(app(AvailabilityService::class)->isBookableSlot($professional, Carbon::parse($thursday.' 09:00:00')));
-
-        $this->actingAs($professional->user)
-            ->post('/agenda/program', [
-                'dates' => ['2026-10-29'],
-                'ranges' => [['start' => '09:00', 'end' => '11:00']],
-                'block_weekends' => false,
-            ])
-            ->assertRedirect();
-
-        $this->assertDatabaseCount('availability_windows', 2);
     }
 
     public function test_exception_requires_a_unique_date_and_a_closing_time_when_open(): void
@@ -322,6 +256,10 @@ class ClinicScheduleTest extends TestCase
         ]);
 
         $sunday = '2026-10-18';
+        $professional = $this->makeProfessional();
+        $this->rule($professional, '10:00', '12:00', [7]);
+
+        $this->assertCount(0, $this->slots($professional, $sunday));
 
         $this->actingAs($this->makeSuperAdmin())
             ->post('/admin/configuracion/sanatorio/excepciones', [
@@ -332,14 +270,30 @@ class ClinicScheduleTest extends TestCase
             ])
             ->assertRedirect();
 
-        $this->actingAs($this->makeProfessional()->user)
-            ->post('/agenda/program', [
-                'dates' => [$sunday],
-                'ranges' => [['start' => '10:00', 'end' => '12:00']],
-                'block_weekends' => false,
-            ])
-            ->assertRedirect();
+        $this->assertCount(6, $this->slots($professional, $sunday));
+    }
 
-        $this->assertDatabaseCount('availability_windows', 1);
+    /**
+     * @param  list<int>  $weekdays
+     */
+    private function rule(Professional $professional, string $start, string $end, array $weekdays = [4]): void
+    {
+        AvailabilityRule::query()->create([
+            'professional_id' => $professional->id,
+            'weekdays' => $weekdays,
+            'ranges' => [['start' => $start, 'end' => $end]],
+        ]);
+    }
+
+    /**
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function slots(Professional $professional, string $date): Collection
+    {
+        return app(AvailabilityService::class)->calculateSlots(
+            $professional,
+            Carbon::parse($date)->startOfDay(),
+            Carbon::parse($date)->endOfDay(),
+        );
     }
 }

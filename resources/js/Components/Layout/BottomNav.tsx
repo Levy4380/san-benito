@@ -11,6 +11,7 @@ import {
     surgerySection,
     isNavGroup,
     isNavSection,
+    type BottomTab,
     type NavEntry,
 } from '@/lib/nav';
 import { primaryRole } from '@/lib/roles';
@@ -18,48 +19,84 @@ import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
 import { Menu } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 const tabClass = cn(
-    'flex min-w-0 flex-1 flex-col items-center justify-center gap-[0.2rem] rounded-md border-0 bg-transparent px-[0.25rem] py-[0.35rem] text-[0.75rem] leading-[1.1] font-medium text-ink-2 no-underline',
-    'hover:text-ink',
+    'text-ink-2 flex min-w-0 flex-1 flex-col items-center justify-center gap-[0.15rem] rounded-full border-0 bg-transparent px-[0.35rem] py-[0.3rem] text-[0.75rem] leading-[1.1] font-medium no-underline',
+    'duration-short hover:text-ink transition-[background-color,color] ease-out',
     focusVisibleClass,
 );
+/** Active tab: the soft accent fill wraps icon and label together. */
+const tabActiveClass = 'bg-accent-soft font-semibold text-accent hover:text-accent';
+
+/** Matches the sheet-down keyframe in app.css: the «Más» sheet unmounts once it has slid out. */
+const SHEET_EXIT_MS = 200;
+
+type SheetState = 'closed' | 'open' | 'closing';
 
 /**
- * Phone / tablet navigation (<1200px): three daily destinations per role plus «Más», always
- * at thumb reach. «Más» opens a sheet with the rest of the map and the account.
+ * Phone / tablet navigation (<1200px): Inicio as a raised icon-only circle at the left, the role's
+ * daily destinations, and «Más», always at thumb reach. «Más» slides up a sheet with the rest of
+ * the map and the account.
  */
 export default function BottomNav() {
     const page = usePage<SharedData>();
     const user = page.props.auth.user;
     const path = page.url.split('?')[0];
-    const [moreOpen, setMoreOpen] = useState(false);
+    const [sheet, setSheet] = useState<SheetState>('closed');
+    const exitTimer = useRef<number | undefined>(undefined);
 
-    useEffect(() => router.on('navigate', () => setMoreOpen(false)), []);
+    useEffect(
+        () =>
+            router.on('navigate', () => {
+                window.clearTimeout(exitTimer.current);
+                setSheet('closed');
+            }),
+        [],
+    );
+    useEffect(() => () => window.clearTimeout(exitTimer.current), []);
 
     if (!user) {
         return null;
     }
 
     const tabs = bottomTabsFor(user.roles, user.permissions);
+    const home = tabs.find((tab) => tab.home);
+    const rest = tabs.filter((tab) => !tab.home);
     const more = overflowNav(navFor(user.permissions), tabs);
     const tabActive = tabs.some((tab) => tab.match(path));
+    const moreOpen = sheet !== 'closed';
+
+    const closeSheet = () => {
+        if (sheet !== 'open') {
+            return;
+        }
+
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            setSheet('closed');
+
+            return;
+        }
+
+        setSheet('closing');
+        exitTimer.current = window.setTimeout(() => setSheet('closed'), SHEET_EXIT_MS);
+    };
 
     return (
         <>
             <nav
                 aria-label="Navegación principal"
-                className="relative z-[60] shrink-0 rounded-[var(--app-radius)] bg-paper px-[var(--space-3xs)] pb-[var(--safe-bottom)] min-[1200px]:hidden"
+                className="bg-paper relative z-[60] shrink-0 rounded-[var(--app-radius)] px-[var(--space-3xs)] pb-[var(--safe-bottom)] min-[1200px]:hidden"
             >
                 <ul className="m-0 flex h-[var(--bottom-nav-h)] list-none items-stretch gap-[0.15rem] p-[0.2rem]">
-                    {tabs.map((tab) => {
+                    {home ? <HomeTab tab={home} active={home.match(path)} /> : null}
+                    {rest.map((tab) => {
                         const active = tab.match(path);
 
                         return (
                             <li key={tab.href} className="flex min-w-0 flex-1">
-                                <Link href={tab.href} aria-current={active ? 'page' : undefined} className={cn(tabClass, active && 'text-accent')}>
-                                    <TabIcon active={active}>
+                                <Link href={tab.href} aria-current={active ? 'page' : undefined} className={cn(tabClass, active && tabActiveClass)}>
+                                    <TabIcon>
                                         <tab.icon className="size-[1.25rem]" aria-hidden strokeWidth={active ? 2.4 : 2} />
                                     </TabIcon>
                                     <span className="max-w-full truncate">{tab.label}</span>
@@ -72,10 +109,10 @@ export default function BottomNav() {
                             type="button"
                             aria-haspopup="dialog"
                             aria-expanded={moreOpen}
-                            className={cn(tabClass, 'cursor-pointer', (moreOpen || !tabActive) && 'text-accent')}
-                            onClick={() => setMoreOpen(true)}
+                            className={cn(tabClass, 'cursor-pointer', (moreOpen || !tabActive) && tabActiveClass)}
+                            onClick={() => setSheet('open')}
                         >
-                            <TabIcon active={moreOpen || !tabActive}>
+                            <TabIcon>
                                 <Menu className="size-[1.25rem]" aria-hidden strokeWidth={2} />
                             </TabIcon>
                             <span>Más</span>
@@ -84,9 +121,15 @@ export default function BottomNav() {
                 </ul>
             </nav>
             {moreOpen ? (
-                <ConfirmDialog title="Más" kind="info" onDismiss={() => setMoreOpen(false)}>
+                <ConfirmDialog
+                    title="Más"
+                    kind="info"
+                    onDismiss={closeSheet}
+                    className={cn(sheet === 'closing' ? 'animate-sheet-down' : 'animate-sheet-up', 'motion-reduce:animate-none')}
+                    scrimClassName={cn(sheet === 'closing' ? 'animate-scrim-out' : 'animate-scrim-in', 'motion-reduce:animate-none')}
+                >
                     <MoreList entries={more} path={path} url={page.url} counts={page.props.surgeryNavCounts} />
-                    <div className="border-t border-rule pt-[var(--space-sm)] text-sm text-ink-2">
+                    <div className="border-rule text-ink-2 border-t pt-[var(--space-sm)] text-sm">
                         <SessionFoot name={user.name} roleLabel={roleLabelFor(primaryRole(user.roles))} />
                     </div>
                 </ConfirmDialog>
@@ -95,17 +138,32 @@ export default function BottomNav() {
     );
 }
 
-function TabIcon({ active, children }: { active: boolean; children: ReactNode }) {
+/**
+ * Inicio: a white circle that rises above the bar. The paper-2 ring matches the shell gap, so the
+ * bar reads as notched around it; the accent border marks it as the current page.
+ */
+function HomeTab({ tab, active }: { tab: BottomTab; active: boolean }) {
     return (
-        <span
-            className={cn(
-                'grid h-[1.75rem] w-[3.25rem] place-items-center rounded-full transition-[background-color] duration-short ease-out',
-                active && 'bg-accent-soft',
-            )}
-        >
-            {children}
-        </span>
+        <li className="relative flex w-[4.25rem] shrink-0 justify-center">
+            <Link
+                href={tab.href}
+                aria-label={tab.label}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                    'bg-paper text-accent absolute top-[-1.25rem] left-1/2 grid size-[3.625rem] -translate-x-1/2 place-items-center rounded-full border no-underline',
+                    'duration-short shadow-[0_0_0_5px_var(--color-paper-2),0_6px_14px_oklch(22%_0.02_255/0.16)] transition-[border-color] ease-out',
+                    active ? 'border-accent border-2' : 'border-rule',
+                    focusVisibleClass,
+                )}
+            >
+                <tab.icon className="size-[1.6rem]" aria-hidden strokeWidth={active ? 2.4 : 2} />
+            </Link>
+        </li>
     );
+}
+
+function TabIcon({ children }: { children: ReactNode }) {
+    return <span className="grid h-[1.375rem] place-items-center">{children}</span>;
 }
 
 const rowClass = cn(

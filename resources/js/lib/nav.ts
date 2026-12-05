@@ -227,22 +227,32 @@ export function roleLabelFor(role: RoleName): string {
     return 'Paciente';
 }
 
-/** A tab of the phone / tablet bottom bar. `match` decides when it is the current one. */
-export type BottomTab = { href: string; label: string; icon: LucideIcon; match: (path: string) => boolean };
+/**
+ * A tab of the phone / tablet bottom bar. `match` decides when it is the current one; `home` marks
+ * the role's Inicio, drawn as the raised icon-only circle at the left of the bar.
+ */
+export type BottomTab = { href: string; label: string; icon: LucideIcon; match: (path: string) => boolean; home?: true };
 
 const under = (prefix: string) => (path: string) => path === prefix || path.startsWith(`${prefix}/`);
 
 /**
- * Three destinations per role (the daily ones); everything else lives under «Más».
+ * The daily destinations per role; everything else lives under «Más».
  * Patient: Inicio · Reservar · Mis turnos. Professional: Inicio · Agenda · Pacientes.
- * Staff: Inicio · Cirugías · Profesionales.
+ * Staff: Inicio · Cirugías · Pacientes · Profesionales.
  */
 export function bottomTabsFor(roles: RoleName[], permissions: string[]): BottomTab[] {
     const role = primaryRole(roles);
     const tabs: Array<BottomTab & { permission: PermissionName }> =
         role === 'patient'
             ? [
-                  { href: '/paciente', label: 'Inicio', icon: Home, permission: Permission.PortalHome, match: (path) => path === '/paciente' },
+                  {
+                      href: '/paciente',
+                      label: 'Inicio',
+                      icon: Home,
+                      permission: Permission.PortalHome,
+                      match: (path) => path === '/paciente',
+                      home: true,
+                  },
                   {
                       href: '/paciente/reserva',
                       label: 'Reservar',
@@ -266,6 +276,7 @@ export function bottomTabsFor(roles: RoleName[], permissions: string[]): BottomT
                         icon: Home,
                         permission: Permission.PortalHome,
                         match: (path) => path === '/profesional',
+                        home: true,
                     },
                     {
                         href: '/profesional/agenda',
@@ -283,13 +294,20 @@ export function bottomTabsFor(roles: RoleName[], permissions: string[]): BottomT
                     },
                 ]
               : [
-                    { href: '/admin', label: 'Inicio', icon: Home, permission: Permission.StaffHome, match: (path) => path === '/admin' },
+                    { href: '/admin', label: 'Inicio', icon: Home, permission: Permission.StaffHome, match: (path) => path === '/admin', home: true },
                     {
                         href: '/admin/cirugias/calendario',
                         label: 'Cirugías',
                         icon: ClipboardPlus,
                         permission: Permission.SurgeriesCatalogView,
                         match: under('/admin/cirugias'),
+                    },
+                    {
+                        href: '/admin/pacientes',
+                        label: 'Pacientes',
+                        icon: Users,
+                        permission: Permission.PatientsCatalogView,
+                        match: under('/admin/pacientes'),
                     },
                     {
                         href: '/admin/profesionales',

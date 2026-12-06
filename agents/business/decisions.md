@@ -84,3 +84,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d79 | Buscadores y listados con paso previo «¿Cómo querés buscar?» | [pages.md](pages.md) |
 | d80 | Tablas en el teléfono como lista de cards con drawer de datos y acciones | [pages.md](pages.md) |
 | d81 | Paso previo: ícono y título; texto directo a la tabla, selección en su propio paso | [pages.md](pages.md) |
+| d82 | Programar cirugía por hora de inicio y duración | [surgeries.md](surgeries.md) |

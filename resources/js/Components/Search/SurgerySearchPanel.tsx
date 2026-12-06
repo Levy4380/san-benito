@@ -192,7 +192,7 @@ export default function SurgerySearchPanel({
                         onApply={apply}
                         listExtras={<CriterionSwitch options={criteria} current={by} onSwitch={restart} />}
                         primary={
-                            <div className="flex min-w-0 flex-col gap-[var(--space-xs)] sm:flex-row sm:items-end">
+                            <div className="flex min-w-0 flex-col gap-[var(--space-xs)] min-[1440px]:flex-row min-[1440px]:items-end">
                                 <input type="hidden" name="by" value={by} />
                                 {by !== 'patient' ? (
                                     <Field

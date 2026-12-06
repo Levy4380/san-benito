@@ -162,7 +162,7 @@ export default function CriterionCatalog<T>({
             onApply={(data) => visit(data)}
             listExtras={<CriterionSwitch options={criteria} current={by} onSwitch={(key) => restart(key)} />}
             primary={
-                <div className="flex min-w-0 flex-col gap-[var(--space-xs)] sm:flex-row sm:items-end">
+                <div className="flex min-w-0 flex-col gap-[var(--space-xs)] min-[1440px]:flex-row min-[1440px]:items-end">
                     <input type="hidden" name="by" value={by} />
                     {locked && !locked.text ? (
                         <Field label={locked.label} htmlFor="locked-primary" flush className="min-w-0 flex-1">

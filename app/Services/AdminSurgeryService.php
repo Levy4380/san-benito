@@ -9,8 +9,10 @@ use App\Models\Professional;
 use App\Models\Specialty;
 use App\Models\Surgery;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\Paginator as SimplePaginator;
 use Illuminate\Support\Carbon;
 
 class AdminSurgeryService
@@ -87,14 +89,14 @@ class AdminSurgeryService
     }
 
     /**
-     * @return Collection<int, Patient>
+     * @return Paginator<int, Patient>
      */
-    public function searchPatients(string $term): Collection
+    public function searchPatients(string $term, int $page = 1): Paginator
     {
         $term = trim($term);
 
         if (mb_strlen($term) < 2) {
-            return new Collection;
+            return new SimplePaginator([], 25, 1);
         }
 
         $like = '%'.$term.'%';
@@ -107,21 +109,20 @@ class AdminSurgeryService
                     ->orWhere('patients.email', 'like', $like);
             })
             ->orderBy('id')
-            ->limit(25)
-            ->get();
+            ->simplePaginate(25, ['*'], 'page', $page);
     }
 
     /**
      * Portal create search: only patients linked to the professional.
      *
-     * @return Collection<int, Patient>
+     * @return Paginator<int, Patient>
      */
-    public function searchLinkedPatients(Professional $professional, string $term): Collection
+    public function searchLinkedPatients(Professional $professional, string $term, int $page = 1): Paginator
     {
         $term = trim($term);
 
         if (mb_strlen($term) < 2) {
-            return new Collection;
+            return new SimplePaginator([], 25, 1);
         }
 
         $like = '%'.$term.'%';
@@ -134,8 +135,7 @@ class AdminSurgeryService
                     ->orWhere('patients.email', 'like', $like);
             })
             ->orderBy('patients.id')
-            ->limit(25)
-            ->get();
+            ->simplePaginate(25, ['patients.*'], 'page', $page);
     }
 
     /**

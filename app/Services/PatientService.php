@@ -6,8 +6,9 @@ use App\Enums\Permission;
 use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Pagination\Paginator as SimplePaginator;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -173,18 +174,18 @@ class PatientService
 
     /**
      * Picker search for booking (D10 by capability): staff see every patient, a professional only
-     * the ones linked to them (D21). Empty term lists the first `$limit` alphabetically.
+     * the ones linked to them (D21). Empty term lists everyone alphabetically, `$perPage` at a time (d90).
      *
-     * @return SupportCollection<int, array{id: int, name: string, dni: string, health_insurance: array{id: int, name: string}|null}>
+     * @return Paginator<int, array{id: int, name: string, dni: string, health_insurance: array{id: int, name: string}|null}>
      */
-    public function search(User $viewer, string $term, int $limit = 20): SupportCollection
+    public function search(User $viewer, string $term, int $page = 1, int $perPage = 25): Paginator
     {
         if (Permission::AppointmentsAssign->allows($viewer)) {
             $query = Patient::query();
         } elseif ($viewer->professional) {
             $query = $viewer->professional->patients()->getQuery();
         } else {
-            return collect();
+            return new SimplePaginator([], $perPage, 1);
         }
 
         $term = trim($term);
@@ -197,11 +198,10 @@ class PatientService
         }
 
         return $query->orderBy('patients.name')
-            ->limit($limit)
+            ->orderBy('patients.id')
             ->with('insurance:id,name')
-            ->get(['patients.id', 'patients.name', 'patients.dni', 'patients.health_insurance_id'])
-            ->toBase()
-            ->map(fn (Patient $patient) => [
+            ->simplePaginate($perPage, ['patients.id', 'patients.name', 'patients.dni', 'patients.health_insurance_id'], 'page', $page)
+            ->through(fn (Patient $patient) => [
                 'id' => $patient->id,
                 'name' => $patient->name,
                 'dni' => $patient->dni,

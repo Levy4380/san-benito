@@ -15,10 +15,9 @@ class ProfessionalSearchController extends Controller
         $name = $request->input('q');
 
         return Inertia::render('Professionals/Index', [
-            'professionals' => $search->search(
+            'professionals' => $search->paginate(
                 $specialty['id'],
                 is_string($name) ? $name : null,
-                true,
                 onlyWithSpecialties: true,
             ),
             'specialties' => $search->specialties(),

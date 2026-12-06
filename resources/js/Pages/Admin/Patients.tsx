@@ -15,19 +15,20 @@ import { TableRowActions } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
-import type { HealthInsurance, PatientRecord, SharedData } from '@/types';
+import type { HealthInsurance, Paginated, PatientRecord, SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { CalendarDays, Stethoscope, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
-    patients: PatientRecord[];
+    patients: Paginated<PatientRecord>;
     healthInsurances: HealthInsurance[];
     professionals: ProfessionalOption[];
     filters: { q: string; health_insurance_id: string };
 };
 
-export default function AdminPatients({ patients, healthInsurances, professionals, filters }: Props) {
+export default function AdminPatients({ patients: page, healthInsurances, professionals, filters }: Props) {
+    const patients = page.data;
     const [creating, setCreating] = useState(false);
     const [infoId, setInfoId] = useState<number | null>(null);
     const [agendaId, setAgendaId] = useState<number | null>(null);
@@ -65,6 +66,10 @@ export default function AdminPatients({ patients, healthInsurances, professional
                     <Catalog
                         applied={{ health_insurance_id: filters.health_insurance_id || 'all' }}
                         onApply={apply}
+                        page={page}
+                        pageLabel="pacientes"
+                        searched={hasFilters}
+                        onClear={() => router.get('/admin/pacientes', {}, { preserveState: false })}
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no hay pacientes.'}
                         table={{
                             label: 'Pacientes',

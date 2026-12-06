@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use App\Enums\Permission;
 use App\Enums\AppointmentAttendance;
 use App\Models\Appointment;
@@ -343,15 +344,18 @@ class AppointmentService
     }
 
     /**
-     * @return Collection<int, Appointment>
+     * «Historial de turnos», newest first, 25 per page (d72).
+     *
+     * @return LengthAwarePaginator<int, Appointment>
      */
-    public function pastForPatient(Patient $patient): Collection
+    public function pastForPatient(Patient $patient): LengthAwarePaginator
     {
         return Appointment::query()
             ->forPatient($patient)
             ->past()
             ->with(['professional.specialties', 'specialty'])
-            ->get();
+            ->paginate(25)
+            ->withQueryString();
     }
 
     /**

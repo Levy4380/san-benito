@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use App\Models\Patient;
 use App\Models\Professional;
 use Illuminate\Database\Eloquent\Collection;
@@ -51,15 +52,17 @@ class ProfessionalPatientService
     }
 
     /**
-     * @return Collection<int, Patient>
+     * Linked patients of «Mis pacientes», 25 per page (d72).
+     *
+     * @return LengthAwarePaginator<int, Patient>
      */
-    public function patientsFor(Professional $professional, ?int $healthInsuranceId = null, ?int $specialtyId = null): Collection
+    public function patientsFor(Professional $professional, ?int $healthInsuranceId = null, ?int $specialtyId = null): LengthAwarePaginator
     {
         $query = $professional->patients()->with(['user', 'healthInsurances'])->orderBy('patients.id');
 
         $this->constrainPatients($query->getQuery(), $professional, $healthInsuranceId, $specialtyId);
 
-        return $query->get();
+        return $query->paginate(25)->withQueryString();
     }
 
     /**
@@ -80,6 +83,8 @@ class ProfessionalPatientService
                     ->orWhere('name', 'like', '%'.$term.'%')
                     ->orWhere('email', 'like', '%'.$term.'%');
             })
+            /* d72: linked patients are paginated apart, so the page can't filter them out client-side. */
+            ->whereDoesntHave('professionals', fn ($professionals) => $professionals->whereKey($professional->id))
             ->orderBy('id')
             ->limit(25);
 

@@ -1,7 +1,9 @@
 import DataTable, { type DataTableColumn } from '@/Components/Surfaces/DataTable';
 import Empty from '@/Components/Surfaces/Empty';
 import Filters, { type FilterValues } from '@/Components/Surfaces/Filters';
+import Pagination from '@/Components/Surfaces/Pagination';
 import Results from '@/Components/Surfaces/Results';
+import type { Paginated } from '@/types';
 import type { Key, ReactNode } from 'react';
 
 /** The listing's table (DataTable): its own rows and columns. */
@@ -19,18 +21,26 @@ type Props<T> = {
     onApply: (data: FilterValues) => void;
     empty: ReactNode;
     table: CatalogTable<T>;
+    /** Server page of the listing (d72): pager under the table. */
+    page?: Paginated<unknown>;
+    /** «pacientes», «profesionales»… for the pager total. */
+    pageLabel?: string;
+    /** «Limpiar búsqueda» (d72): shown while `searched`; usually `router.get(listPath)`. */
+    onClear?: () => void;
+    searched?: boolean;
 };
 
 /** Filtered listing: toolbar + always a table (d71, no view switch). */
-export default function Catalog<T>({ primary, advanced, applied, onApply, empty, table }: Props<T>) {
+export default function Catalog<T>({ primary, advanced, applied, onApply, empty, table, page, pageLabel, onClear, searched = false }: Props<T>) {
     return (
         <Results>
-            <Filters primary={primary} advanced={advanced} applied={applied} onApply={onApply}>
+            <Filters primary={primary} advanced={advanced} applied={applied} onApply={onApply} onClear={onClear} clearable={searched}>
                 {table.rows.length === 0 ? (
                     <Empty>{empty}</Empty>
                 ) : (
                     <DataTable label={table.label} columns={table.columns} rows={table.rows} rowKey={table.rowKey} />
                 )}
+                {page ? <Pagination page={page} label={pageLabel} /> : null}
             </Filters>
         </Results>
     );

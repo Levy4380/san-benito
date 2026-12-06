@@ -11,18 +11,19 @@ import Catalog from '@/Components/Surfaces/Catalog';
 import { TableRowActions } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import { specialtyNames } from '@/lib/specialties';
-import type { ProfessionalRecord, Specialty } from '@/types';
+import type { Paginated, ProfessionalRecord, Specialty } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { CalendarClock } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
-    professionals: ProfessionalRecord[];
+    professionals: Paginated<ProfessionalRecord>;
     specialties: Specialty[];
     filters: { specialty_id: string; q: string };
 };
 
-export default function ProfessionalsIndex({ professionals, specialties, filters }: Props) {
+export default function ProfessionalsIndex({ professionals: page, specialties, filters }: Props) {
+    const professionals = page.data;
     const [info, setInfo] = useState<ProfessionalRecord | null>(null);
     const hasFilters = filters.q.trim() !== '' || (filters.specialty_id !== '' && filters.specialty_id !== 'all');
 
@@ -38,6 +39,10 @@ export default function ProfessionalsIndex({ professionals, specialties, filters
                     <Catalog
                         applied={{ specialty_id: filters.specialty_id || 'all' }}
                         onApply={apply}
+                        page={page}
+                        pageLabel="profesionales"
+                        searched={hasFilters}
+                        onClear={() => router.get('/paciente/profesionales', {}, { preserveState: false })}
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}
                         table={{
                             label: 'Profesionales',

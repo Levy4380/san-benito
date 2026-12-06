@@ -17,6 +17,8 @@ type Props = {
     /** Criterio fijo del buscador: sin lupa; Limpiar (danger) después de Filtros. */
     locked?: boolean;
     onClear?: () => void;
+    /** Listings with a free search (d72): show «Limpiar búsqueda» while a search or filter is applied. */
+    clearable?: boolean;
 };
 
 function entriesFromForm(form: HTMLFormElement): FilterValues {
@@ -33,6 +35,7 @@ export default function Filters({
     className,
     locked = false,
     onClear,
+    clearable = false,
 }: Props) {
     const [open, setOpen] = useState(false);
     const [panelPrimary, setPanelPrimary] = useState<FilterValues>({});
@@ -100,7 +103,7 @@ export default function Filters({
                             ) : null}
                         </Btn>
                     ) : null}
-                    {locked && onClear ? (
+                    {(locked || clearable) && onClear ? (
                         <Btn type="button" variant="danger" className="shrink-0 max-md:size-[var(--control-h)] max-md:px-0" aria-label="Limpiar búsqueda" title="Limpiar búsqueda" onClick={onClear}>
                             <X className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                             <span className="max-md:sr-only">Limpiar búsqueda</span>

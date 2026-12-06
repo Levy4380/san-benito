@@ -10,7 +10,9 @@ import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
 import DataTable, { TableRowActions } from '@/Components/Surfaces/DataTable';
 import Empty from '@/Components/Surfaces/Empty';
+import Pagination from '@/Components/Surfaces/Pagination';
 import Results from '@/Components/Surfaces/Results';
+import type { Paginated } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -55,7 +57,8 @@ export type NameCatalogItem = { id: number; name: string; professionals_count: n
 
 const countLabel = (count: number) => (count === 1 ? '1 profesional' : `${count} profesionales`);
 
-export function NameCatalogList({ kind, items }: { kind: NameCatalogKind; items: NameCatalogItem[] }) {
+export function NameCatalogList({ kind, page }: { kind: NameCatalogKind; page: Paginated<NameCatalogItem> }) {
+    const items = page.data;
     const { ask, dialog } = useConfirm();
     const [creating, setCreating] = useState(false);
     const createLabel = `Crear ${kind.singular}`;
@@ -133,6 +136,7 @@ export function NameCatalogList({ kind, items }: { kind: NameCatalogKind; items:
                                 ]}
                             />
                         )}
+                        <Pagination page={page} label={kind.plural} />
                     </Results>
                 </StageCard>
             </PageScreen>

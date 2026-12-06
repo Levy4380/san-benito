@@ -170,6 +170,8 @@ export default function SurgeriesPage({
                             <Filters
                                 applied={applied}
                                 onApply={apply}
+                                clearable={hasFilters}
+                                onClear={() => router.get(paths.base, { section }, { preserveState: false })}
                                 primary={
                                     <SearchInput
                                         id="surgery-q"

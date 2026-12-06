@@ -66,10 +66,10 @@ class ProfessionalWithoutAccountTest extends TestCase
             ->get('/admin/profesionales?q=Videla')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('professionals', 1)
-                ->where('professionals.0.display_name', 'Dra. Videla Lynch Ángeles')
-                ->where('professionals.0.dni', '28111222')
-                ->where('professionals.0.has_account', false));
+                ->has('professionals.data', 1)
+                ->where('professionals.data.0.display_name', 'Dra. Videla Lynch Ángeles')
+                ->where('professionals.data.0.dni', '28111222')
+                ->where('professionals.data.0.has_account', false));
     }
 
     public function test_admin_creates_a_professional_with_account(): void
@@ -163,9 +163,9 @@ class ProfessionalWithoutAccountTest extends TestCase
             ->get('/paciente/profesionales?q=Serrano')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('professionals', 1)
-                ->where('professionals.0.display_name', 'Dr. Serrano Facundo')
-                ->where('professionals.0.has_account', false));
+                ->has('professionals.data', 1)
+                ->where('professionals.data.0.display_name', 'Dr. Serrano Facundo')
+                ->where('professionals.data.0.has_account', false));
     }
 
     public function test_professional_dni_is_hidden_outside_the_staff_catalog(): void
@@ -177,8 +177,8 @@ class ProfessionalWithoutAccountTest extends TestCase
             ->get('/paciente/profesionales')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('professionals.0.id', $professional->id)
-                ->missing('professionals.0.dni'));
+                ->where('professionals.data.0.id', $professional->id)
+                ->missing('professionals.data.0.dni'));
     }
 
     public function test_profile_edit_keeps_professional_identity_in_sync(): void

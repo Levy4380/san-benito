@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use App\Models\HealthInsurance;
 use App\Models\Professional;
 use Illuminate\Database\Eloquent\Collection;
@@ -10,14 +11,17 @@ use Illuminate\Support\Facades\DB;
 class HealthInsuranceService
 {
     /**
-     * @return Collection<int, HealthInsurance>
+     * Settings catalog, 25 per page (d72).
+     *
+     * @return LengthAwarePaginator<int, HealthInsurance>
      */
-    public function list(): Collection
+    public function list(): LengthAwarePaginator
     {
         return HealthInsurance::query()
             ->withCount('professionals')
             ->orderBy('name')
-            ->get();
+            ->paginate(25)
+            ->withQueryString();
     }
 
     /**

@@ -57,7 +57,7 @@ class MyPatientsFiltersTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Professional/MyPatients')
-                ->has('patients', 3)
+                ->has('patients.data', 3)
                 ->has('healthInsurances', 2)
                 ->has('specialties', 2)
                 ->where('filters.health_insurance_id', 'all')
@@ -68,32 +68,32 @@ class MyPatientsFiltersTest extends TestCase
             ->get('/profesional/mis-pacientes?health_insurance_id='.$osde->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('patients', 1)
-                ->where('patients.0.name', 'Ana Osde'));
+                ->has('patients.data', 1)
+                ->where('patients.data.0.name', 'Ana Osde'));
 
         $this->actingAs($professional->user)
             ->get('/profesional/mis-pacientes?specialty_id='.$cardio->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('patients', 1)
-                ->where('patients.0.name', 'Ana Osde'));
+                ->has('patients.data', 1)
+                ->where('patients.data.0.name', 'Ana Osde'));
 
         $this->actingAs($professional->user)
             ->get('/profesional/mis-pacientes?health_insurance_id='.$swiss->id.'&specialty_id='.$clinica->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('patients', 1)
-                ->where('patients.0.name', 'Luis Swiss'));
+                ->has('patients.data', 1)
+                ->where('patients.data.0.name', 'Luis Swiss'));
 
         $this->actingAs($professional->user)
             ->get('/profesional/mis-pacientes?health_insurance_id='.$other->id)
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('patients', 0));
+            ->assertInertia(fn ($page) => $page->has('patients.data', 0));
 
         $this->actingAs($professional->user)
             ->get('/profesional/mis-pacientes?specialty_id='.$derm->id)
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('patients', 0));
+            ->assertInertia(fn ($page) => $page->has('patients.data', 0));
 
         $unlinked = $this->makePatient(['name' => 'Ana Candidata']);
         $unlinked->healthInsurances()->attach($osde);
@@ -102,15 +102,16 @@ class MyPatientsFiltersTest extends TestCase
             ->get('/profesional/mis-pacientes?q=Ana&health_insurance_id='.$osde->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('patients', 1)
-                ->has('candidates', 2));
+                ->has('patients.data', 1)
+                /* d72: already-linked patients are not candidates (they live in the paginated list). */
+                ->has('candidates', 1)
+                ->where('candidates.0.name', 'Ana Candidata'));
 
         $this->actingAs($professional->user)
             ->get('/profesional/mis-pacientes?q=Ana&specialty_id='.$cardio->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('patients', 1)
-                ->has('candidates', 1)
-                ->where('candidates.0.name', 'Ana Osde'));
+                ->has('patients.data', 1)
+                ->has('candidates', 0));
     }
 }

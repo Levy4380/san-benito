@@ -11,13 +11,13 @@ import { TableRowActions, type RowAction } from '@/Components/Surfaces/DataTable
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
-import type { HealthInsurance, PatientRecord, SharedData, Specialty } from '@/types';
+import type { HealthInsurance, Paginated, PatientRecord, SharedData, Specialty } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Link2, Stethoscope, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
-    patients: PatientRecord[];
+    patients: Paginated<PatientRecord>;
     candidates: PatientRecord[];
     healthInsurances: HealthInsurance[];
     specialties: Specialty[];
@@ -26,7 +26,8 @@ type Props = {
 
 type Row = { patient: PatientRecord; linked: boolean };
 
-export default function MyPatients({ patients, candidates, healthInsurances, specialties, filters }: Props) {
+export default function MyPatients({ patients: page, candidates, healthInsurances, specialties, filters }: Props) {
+    const patients = page.data;
     const [assigning, setAssigning] = useState<PatientRecord | null>(null);
     const [requesting, setRequesting] = useState<PatientRecord | null>(null);
     const [linking, setLinking] = useState<number | null>(null);
@@ -38,8 +39,8 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
         filters.q.trim() !== '' ||
         (filters.health_insurance_id !== '' && filters.health_insurance_id !== 'all') ||
         (filters.specialty_id !== '' && filters.specialty_id !== 'all');
-    const linkedIds = new Set(patients.map((patient) => patient.id));
-    const toLink = candidates.filter((patient) => !linkedIds.has(patient.id));
+    /* The server leaves linked patients out of the candidates (d72). */
+    const toLink = candidates;
 
     const apply = (data: FilterValues) => {
         router.get('/profesional/mis-pacientes', data, { preserveState: true });
@@ -76,6 +77,10 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
                             specialty_id: filters.specialty_id || 'all',
                         }}
                         onApply={apply}
+                        page={page}
+                        pageLabel="pacientes"
+                        searched={hasFilters}
+                        onClear={() => router.get('/profesional/mis-pacientes', {}, { preserveState: false })}
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no tenés pacientes vinculados.'}
                         table={{
                             label: 'Mis pacientes',

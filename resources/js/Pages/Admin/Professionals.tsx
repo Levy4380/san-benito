@@ -14,13 +14,13 @@ import type { FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
 import { specialtyNames } from '@/lib/specialties';
-import type { ProfessionalRecord, SharedData, Specialty } from '@/types';
+import type { Paginated, ProfessionalRecord, SharedData, Specialty } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { CalendarDays, Stethoscope, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
-    professionals: ProfessionalRecord[];
+    professionals: Paginated<ProfessionalRecord>;
     specialties: Specialty[];
     filters: { specialty_id: string; q: string };
 };
@@ -34,7 +34,8 @@ function queryId(key: string, url: string): number | null {
     return Number(value);
 }
 
-export default function AdminProfessionals({ professionals, specialties, filters }: Props) {
+export default function AdminProfessionals({ professionals: professionalPage, specialties, filters }: Props) {
+    const professionals = professionalPage.data;
     const page = usePage<SharedData>();
     const permissions = page.props.auth.user?.permissions;
     const canAssign = hasPermission(permissions, Permission.AppointmentsAssign);
@@ -91,6 +92,10 @@ export default function AdminProfessionals({ professionals, specialties, filters
                     <Catalog
                         applied={{ specialty_id: filters.specialty_id || 'all' }}
                         onApply={apply}
+                        page={professionalPage}
+                        pageLabel="profesionales"
+                        searched={hasFilters}
+                        onClear={() => router.get('/admin/profesionales', {}, { preserveState: false })}
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}
                         table={{
                             label: 'Profesionales',

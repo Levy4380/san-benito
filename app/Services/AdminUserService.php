@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -38,9 +39,11 @@ class AdminUserService
     }
 
     /**
-     * @return Collection<int, User>
+     * Administradores, 25 per page (d72).
+     *
+     * @return LengthAwarePaginator<int, User>
      */
-    public function listStaff(?string $term = null)
+    public function listStaff(?string $term = null): LengthAwarePaginator
     {
         $query = User::query()
             ->role(['admin', 'super_admin'])
@@ -56,6 +59,6 @@ class AdminUserService
             });
         }
 
-        return $query->get();
+        return $query->paginate(25)->withQueryString();
     }
 }

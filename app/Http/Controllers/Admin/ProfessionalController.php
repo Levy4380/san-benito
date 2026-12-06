@@ -26,7 +26,12 @@ class ProfessionalController extends Controller
         $name = $request->input('q');
 
         $professionals = $search->paginate($specialty['id'], is_string($name) ? $name : null);
-        $professionals->getCollection()->load('healthInsurances')->makeVisible('dni');
+        $professionals->getCollection()->load(['healthInsurances', 'user'])->makeVisible('dni');
+        /* d88: pending password → «Pendiente de contraseña» + reenviar invitación; the account itself is not sent. */
+        $professionals->getCollection()->each(function ($professional): void {
+            $professional->setAttribute('invitation_pending', $professional->user?->isPendingInvitation() ?? false);
+            $professional->unsetRelation('user');
+        });
 
         return Inertia::render('Admin/Professionals', [
             'professionals' => $professionals,
@@ -50,12 +55,12 @@ class ProfessionalController extends Controller
 
     public function store(StoreProfessionalRequest $request, ProfessionalService $professionals): RedirectResponse
     {
-        $professionals->create($request->validated());
+        $professional = $professionals->create($request->validated());
 
         return redirect()
             ->route('admin.professionals.index')
             ->with('toast', [
-                'message' => 'Creaste al profesional.',
+                'message' => $professional->has_account ? 'Creaste al profesional. Le enviamos un correo para que cree su contraseña.' : 'Creaste al profesional.',
                 'variant' => 'ok',
             ]);
     }

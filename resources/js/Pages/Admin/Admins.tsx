@@ -21,6 +21,7 @@ type StaffUser = {
     email: string;
     phone: string | null;
     roles?: StaffRole[];
+    invitation_pending?: boolean;
 };
 
 type Props = {
@@ -124,7 +125,14 @@ export default function AdminAdmins({ users: page, filters, creating: openOnLoad
             {creating ? <CreateAdminModal onDismiss={closeCreate} /> : null}
             {info ? (
                 <StaffInfoModal
-                    member={{ id: info.id, name: info.name, email: info.email, phone: info.phone, roleLabel: staffRoleLabel(info.roles) }}
+                    member={{
+                        id: info.id,
+                        name: info.name,
+                        email: info.email,
+                        phone: info.phone,
+                        roleLabel: staffRoleLabel(info.roles),
+                        invitationPending: info.invitation_pending,
+                    }}
                     startEditing={opened?.editing ?? false}
                     onDismiss={() => setOpened(null)}
                 />

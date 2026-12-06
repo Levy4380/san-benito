@@ -1,4 +1,5 @@
 import EditPersonDataDialog, { DEGREE_OPTIONS, GENDER_OPTIONS } from '@/Components/Admin/EditPersonDataDialog';
+import PendingInvitation from '@/Components/Admin/PendingInvitation';
 import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import AssociateHealthInsurancesForm from '@/Components/Professionals/AssociateHealthInsurancesForm';
@@ -50,6 +51,9 @@ export default function ProfessionalInfoModal({ professional, specialties, onDis
                 }
             >
                 <div className="max-h-[min(60dvh,calc(100dvh-10rem))] overflow-y-auto">
+                    {professional.invitation_pending && canEditBasic ? (
+                        <PendingInvitation endpoint={`/professionals/${professional.id}/invitation`} email={professional.email} />
+                    ) : null}
                     <ProfessionalProfileFields
                         professional={professional}
                         specialtyAction={canAssociateSpecialties ? editButton('specialties') : undefined}

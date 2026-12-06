@@ -5,8 +5,9 @@ import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import NativeSelect from '@/Components/Form/NativeSelect';
 import TextInput from '@/Components/Form/TextInput';
-import type { HealthInsurance, Specialty } from '@/types';
+import Hint from '@/Components/Surfaces/Hint';
 import { useJsonResource } from '@/lib/use-json-resource';
+import type { HealthInsurance, Specialty } from '@/types';
 import { useForm } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
@@ -33,7 +34,6 @@ export default function CreateProfessionalModal({ onDismiss }: Props) {
         degree: '',
         email: '',
         phone: '',
-        password: '',
         license_number: '',
         specialty_ids: [] as number[],
         health_insurance_ids: [] as number[],
@@ -105,11 +105,7 @@ export default function CreateProfessionalModal({ onDismiss }: Props) {
                             ))}
                         </NativeSelect>
                     </Field>
-                    <Field
-                        label={form.data.with_account ? 'Correo' : 'Correo (opcional)'}
-                        htmlFor="create_professional_email"
-                        error={errors.email}
-                    >
+                    <Field label={form.data.with_account ? 'Correo' : 'Correo (opcional)'} htmlFor="create_professional_email" error={errors.email}>
                         <TextInput
                             id="create_professional_email"
                             type="email"
@@ -133,15 +129,9 @@ export default function CreateProfessionalModal({ onDismiss }: Props) {
                         Crear cuenta (puede ingresar al portal)
                     </CheckLabel>
                     {form.data.with_account ? (
-                        <Field label="Contraseña" htmlFor="create_professional_password" error={errors.password} className="md:col-span-2">
-                            <TextInput
-                                id="create_professional_password"
-                                type="password"
-                                value={form.data.password}
-                                onChange={(event) => form.setData('password', event.target.value)}
-                                required
-                            />
-                        </Field>
+                        <Hint className="md:col-span-2">
+                            No se carga contraseña: le enviamos un correo para que cree la suya con un enlace de un solo uso.
+                        </Hint>
                     ) : null}
                     <Field label="Matrícula" htmlFor="create_professional_license_number" error={errors.license_number}>
                         <TextInput

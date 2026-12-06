@@ -11,6 +11,8 @@ Book **ya no** es un POST sobre un id de turno previo (no hay fila `available`).
 | GET | `/` | Redirect a `/login` |
 | GET/POST | `/login` | Email + password. Link a registro. **Sin** botones de rol. |
 | GET/POST | `/register` | Solo paciente (d13) |
+| GET | `/crear-contrasena/{token}?email=` | Invitación de staff (d88): crear la contraseña; guest |
+| POST | `/crear-contrasena` | Guarda la contraseña (un solo uso, vence), inicia sesión (d88); guest |
 | POST | `/logout` | → login |
 | | reset / verify del kit Fortify | Se mantienen |
 
@@ -92,7 +94,8 @@ Cancelar un turno, en los tres portales: `DELETE /appointments/{appointment}` (p
 | GET | `/admin/profesionales/{professional}/obras-sociales` | `ProfessionalProfileController@healthInsurances` | JSON `{ healthInsurances }` (`health_insurances.manage`) |
 | GET | `/admin/administradores` | `Admin\AdminController@index` | `Admin/Admins` (`admins.manage`) |
 | GET | `/admin/administradores/crear` | `Admin\AdminController@create` | `Admin/Admins` con `creating` (modal abierto, d35) |
-| POST | `/admins` | `Admin\AdminController@store` | redirect a la lista |
+| POST | `/admins` | `Admin\AdminController@store` | redirect a la lista; sin contraseña, envía invitación (d88) |
+| POST | `/patients/{patient}/invitation`, `/professionals/{professional}/invitation`, `/admins/{user}/invitation` | `Admin\AccountInvitationController` | reenviar invitación (d88) |
 | GET | `/admin/pacientes` | `Admin\PatientController@index` | `Admin/Patients` (`patients.catalog.view`) |
 | GET | `/patients/create` | `Admin\PatientController@create` | JSON (`healthInsurances`; sin Inertia; `patients.create`) |
 | POST | `/patients` | `Admin\PatientController@store` | redirect (`with_account` false: ficha sin user; true: `PatientService::register`, sin login) |

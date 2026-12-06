@@ -4,6 +4,7 @@ import CheckLabel from '@/Components/Form/CheckLabel';
 import Field from '@/Components/Form/Field';
 import NativeSelect from '@/Components/Form/NativeSelect';
 import TextInput from '@/Components/Form/TextInput';
+import Hint from '@/Components/Surfaces/Hint';
 import { useJsonResource } from '@/lib/use-json-resource';
 import type { HealthInsurance } from '@/types';
 import { useForm } from '@inertiajs/react';
@@ -23,7 +24,6 @@ export default function CreatePatientModal({ onDismiss }: Props) {
         with_account: false,
         name: '',
         email: '',
-        password: '',
         dni: '',
         birth_date: '',
         phone: '',
@@ -76,15 +76,9 @@ export default function CreatePatientModal({ onDismiss }: Props) {
                         Crear cuenta
                     </CheckLabel>
                     {form.data.with_account ? (
-                        <Field label="Contraseña" htmlFor="create_patient_password" error={errors.password} className="md:col-span-2">
-                            <TextInput
-                                id="create_patient_password"
-                                type="password"
-                                value={form.data.password}
-                                onChange={(event) => form.setData('password', event.target.value)}
-                                required
-                            />
-                        </Field>
+                        <Hint className="md:col-span-2">
+                            No se carga contraseña: le enviamos un correo para que cree la suya con un enlace de un solo uso.
+                        </Hint>
                     ) : null}
                     <Field label="DNI" htmlFor="create_patient_dni" error={errors.dni}>
                         <TextInput

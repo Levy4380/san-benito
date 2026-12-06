@@ -99,6 +99,14 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+
+        /* d88: «Creá tu contraseña» link sent when staff creates an account (one use, expires). */
+        'invitations' => [
+            'provider' => 'users',
+            'table' => 'account_invitation_tokens',
+            'expire' => (int) env('ACCOUNT_INVITATION_EXPIRE_MINUTES', 10080),
+            'throttle' => 0,
+        ],
     ],
 
     /*

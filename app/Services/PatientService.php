@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 class PatientService
 {
     /**
-     * @param  array{name: string, email: string, password: string, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
+     * @param  array{name: string, email: string, password?: string|null, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
      */
     public function register(array $data): User
     {
@@ -55,6 +55,22 @@ class PatientService
 
             return $this->createAccount($data);
         });
+    }
+
+    /**
+     * d88: staff creates a patient account. No password is loaded: the account is born pending and the patient gets
+     * the invitation mail with the one-use link to create it.
+     *
+     * @param  array{name: string, email: string, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
+     */
+    public function registerByStaff(array $data): User
+    {
+        unset($data['password']);
+
+        $user = $this->register($data);
+        app(AccountInvitationService::class)->invite($user);
+
+        return $user;
     }
 
     /**
@@ -207,7 +223,7 @@ class PatientService
     }
 
     /**
-     * @param  array{name: string, email: string, password: string, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
+     * @param  array{name: string, email: string, password?: string|null, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
      */
     private function createAccount(array $data): User
     {
@@ -215,7 +231,7 @@ class PatientService
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
-            'password' => Hash::make($data['password']),
+            'password' => isset($data['password']) ? Hash::make($data['password']) : null,
         ]);
 
         $patient = Patient::query()->create([
@@ -236,7 +252,7 @@ class PatientService
     }
 
     /**
-     * @param  array{name: string, email: string, password: string, dni: string, birth_date: string, phone?: string|null}  $data
+     * @param  array{name: string, email: string, password?: string|null, dni: string, birth_date: string, phone?: string|null}  $data
      */
     private function attachAccount(Patient $patient, array $data): User
     {
@@ -261,7 +277,7 @@ class PatientService
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
-            'password' => Hash::make($data['password']),
+            'password' => isset($data['password']) ? Hash::make($data['password']) : null,
         ]);
 
         $patient->update([

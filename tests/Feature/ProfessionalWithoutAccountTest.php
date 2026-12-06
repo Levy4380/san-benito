@@ -110,7 +110,7 @@ class ProfessionalWithoutAccountTest extends TestCase
                 'license_number' => 'MP-3234',
                 'specialty_ids' => [$specialty->id],
             ])
-            ->assertSessionHasErrors(['email', 'password', 'dni', 'gender', 'degree']);
+            ->assertSessionHasErrors(['email', 'dni', 'gender', 'degree']);
 
         $this->actingAs($admin)
             ->from('/admin/profesionales')
@@ -123,7 +123,7 @@ class ProfessionalWithoutAccountTest extends TestCase
                 'specialty_ids' => [$specialty->id],
             ])
             ->assertSessionHasErrors(['dni', 'gender', 'degree'])
-            ->assertSessionDoesntHaveErrors(['email', 'password']);
+            ->assertSessionDoesntHaveErrors(['email']);
 
         $this->assertDatabaseMissing('professionals', ['license_number' => 'MP-3234']);
         $this->assertDatabaseMissing('professionals', ['license_number' => 'MP-3235']);

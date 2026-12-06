@@ -68,8 +68,6 @@ export default function AdminPatients({ patients: page, healthInsurances, profes
                         onApply={apply}
                         page={page}
                         pageLabel="pacientes"
-                        searched={hasFilters}
-                        onClear={() => router.get('/admin/pacientes', {}, { preserveState: false })}
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no hay pacientes.'}
                         table={{
                             label: 'Pacientes',

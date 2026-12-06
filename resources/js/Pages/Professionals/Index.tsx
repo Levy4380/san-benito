@@ -41,8 +41,6 @@ export default function ProfessionalsIndex({ professionals: page, specialties, f
                         onApply={apply}
                         page={page}
                         pageLabel="profesionales"
-                        searched={hasFilters}
-                        onClear={() => router.get('/paciente/profesionales', {}, { preserveState: false })}
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}
                         table={{
                             label: 'Profesionales',

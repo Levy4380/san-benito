@@ -3,6 +3,7 @@ import AppointmentTable from '@/Components/Appointments/AppointmentTable';
 import StageCard from '@/Components/Common/StageCard';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
+import { LockedSearchInput } from '@/Components/Form/SearchInput';
 import TextInput from '@/Components/Form/TextInput';
 import { appointmentCriteria, SearchCriterionForm, SearchHub, type SearchCriterion } from '@/Components/Search/SearchCriteria';
 import Empty from '@/Components/Surfaces/Empty';
@@ -225,7 +226,6 @@ export default function AppointmentSearchPanel({
                     <Results>
                         <Filters
                             locked
-                            onClear={clear}
                             applied={applied}
                             onApply={apply}
                             primary={
@@ -235,7 +235,7 @@ export default function AppointmentSearchPanel({
                                     flush
                                     className="min-w-0"
                                 >
-                                    <TextInput id="locked-primary" readOnly value={display} className="bg-paper-2" />
+                                    <LockedSearchInput id="locked-primary" value={display} onClear={clear} />
                                     <input type="hidden" name="by" value={by} />
                                     {by === 'date' ? <input type="hidden" name="date" value={filters.date ?? ''} /> : null}
                                     {by === 'professional' ? (

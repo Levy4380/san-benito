@@ -81,8 +81,6 @@ export default function AdminAdmins({ users: page, filters, creating: openOnLoad
                         onApply={apply}
                         page={page}
                         pageLabel="administradores"
-                        searched={hasFilters}
-                        onClear={() => router.get('/admin/administradores', {}, { preserveState: false })}
                         empty={hasFilters ? 'No hay administradores con esos filtros.' : 'Todavía no hay administradores.'}
                         table={{
                             label: 'Administradores',

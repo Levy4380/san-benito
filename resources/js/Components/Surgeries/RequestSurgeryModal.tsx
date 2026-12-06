@@ -32,13 +32,21 @@ type Props = {
     basePath?: string;
     hideProfessional?: boolean;
     patient?: FixedPatient;
+    /** Professional preselected (e.g. «Solicitar cirugía» on a professional row); still editable. */
+    professionalId?: number;
 };
 
-export default function RequestSurgeryModal({ onDismiss, basePath = '/admin/cirugias', hideProfessional = false, patient: fixed }: Props) {
+export default function RequestSurgeryModal({
+    onDismiss,
+    basePath = '/admin/cirugias',
+    hideProfessional = false,
+    patient: fixed,
+    professionalId,
+}: Props) {
     const form = useForm({
         patient_id: (fixed?.id ?? '') as number | '',
         health_insurance_id: 'particular',
-        professional_id: '',
+        professional_id: professionalId ? String(professionalId) : '',
         note: '',
     });
     const { data: options, loading, failed: loadFailed } = useJsonResource<CreateOptions>(`${basePath}/crear`);

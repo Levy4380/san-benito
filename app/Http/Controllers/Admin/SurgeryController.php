@@ -119,14 +119,14 @@ class SurgeryController extends Controller
             ]);
     }
 
-    public function calendar(Request $request, ClinicScheduleService $clinic): Response
+    public function calendar(Request $request, ClinicScheduleService $clinic, AdminSurgeryService $surgeries): Response
     {
         $this->authorize('viewAny', Surgery::class);
 
-        return Inertia::render('Admin/SurgeryCalendar', $this->calendarProps($request, null, $clinic));
+        return Inertia::render('Admin/SurgeryCalendar', $this->calendarProps($request, null, $clinic, $surgeries));
     }
 
-    public function schedule(Request $request, Surgery $surgery, ClinicScheduleService $clinic): Response
+    public function schedule(Request $request, Surgery $surgery, ClinicScheduleService $clinic, AdminSurgeryService $surgeries): Response
     {
         $this->authorize('schedule', $surgery);
 
@@ -138,7 +138,7 @@ class SurgeryController extends Controller
 
         $surgery->load(['patient', 'professional.specialties', 'healthInsurance']);
 
-        return Inertia::render('Admin/SurgeryCalendar', $this->calendarProps($request, $surgery, $clinic));
+        return Inertia::render('Admin/SurgeryCalendar', $this->calendarProps($request, $surgery, $clinic, $surgeries));
     }
 
     public function storeSchedule(ScheduleSurgeryRequest $request, Surgery $surgery, SurgeryService $surgeries): RedirectResponse
@@ -198,7 +198,7 @@ class SurgeryController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function calendarProps(Request $request, ?Surgery $scheduling, ClinicScheduleService $clinic): array
+    private function calendarProps(Request $request, ?Surgery $scheduling, ClinicScheduleService $clinic, AdminSurgeryService $surgeries): array
     {
         $today = now()->toDateString();
         $defaultDate = match (true) {
@@ -248,6 +248,21 @@ class SurgeryController extends Controller
                 ->orderBy('starts_at')
                 ->get();
 
+        /* d68: the week shown when the calendar has room; it starts on `start` (default: the selected day). */
+        $weekStart = $this->wallDate($request->string('start')->toString(), $date);
+        $weekEnd = Carbon::parse($weekStart)->addDays(6)->toDateString();
+        $weekSurgeries = $surgeries->scheduledBetween($weekStart, $weekEnd)
+            ->reject(fn (Surgery $other) => $other->id === $scheduling?->id)
+            ->values();
+        $weekDoctorAppointments = $scheduling === null
+            ? new Collection
+            : Appointment::query()
+                ->with(['patient', 'specialty'])
+                ->where('professional_id', $scheduling->professional_id)
+                ->overlapping(Carbon::parse($weekStart)->startOfDay(), Carbon::parse($weekEnd)->endOfDay())
+                ->orderBy('starts_at')
+                ->get();
+
         $from = $this->section($request->string('from')->toString() ?: ($scheduling === null ? 'pending' : 'approved'));
 
         return [
@@ -263,6 +278,9 @@ class SurgeryController extends Controller
             'doctorAppointments' => $doctorAppointments,
             'tones' => $tones,
             'daySurgeries' => $daySurgeries,
+            'weekStart' => $weekStart,
+            'weekSurgeries' => $weekSurgeries,
+            'weekDoctorAppointments' => $weekDoctorAppointments,
         ];
     }
 

@@ -143,7 +143,14 @@ export function SearchStart({
     );
     const [value, setValue] = useState('');
     const current = options.find((option) => option.key === selected) ?? null;
-    const columns = options.length === 2 ? 'grid-cols-2' : options.length === 3 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-4';
+    const columns =
+        options.length === 1
+            ? 'max-w-[18rem] grid-cols-1'
+            : options.length === 2
+              ? 'grid-cols-2'
+              : options.length === 3
+                ? 'grid-cols-2 sm:grid-cols-3'
+                : 'grid-cols-2 sm:grid-cols-4';
 
     const choose = (option: SearchStartOption) => {
         if (option.text) {

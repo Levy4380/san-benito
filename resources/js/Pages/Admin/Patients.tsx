@@ -1,5 +1,7 @@
 import CreatePatientModal from '@/Components/Admin/CreatePatientModal';
 import PatientAgendaModal from '@/Components/Admin/PatientAgendaModal';
+import BookingDialog from '@/Components/Booking/BookingDialog';
+import PickProfessionalDialog, { type ProfessionalOption } from '@/Components/Booking/PickProfessionalDialog';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
@@ -9,22 +11,32 @@ import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import Catalog from '@/Components/Surfaces/Catalog';
+import { TableActionGrid } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
-import type { HealthInsurance, PatientRecord } from '@/types';
-import { Head, router } from '@inertiajs/react';
+import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
+import { hasPermission, Permission } from '@/lib/permissions';
+import type { HealthInsurance, PatientRecord, SharedData } from '@/types';
+import { Head, router, usePage } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
     patients: PatientRecord[];
     healthInsurances: HealthInsurance[];
+    professionals: ProfessionalOption[];
     filters: { q: string; health_insurance_id: string };
 };
 
-export default function AdminPatients({ patients, healthInsurances, filters }: Props) {
+export default function AdminPatients({ patients, healthInsurances, professionals, filters }: Props) {
     const [creating, setCreating] = useState(false);
     const [infoId, setInfoId] = useState<number | null>(null);
     const [agendaId, setAgendaId] = useState<number | null>(null);
+    const [assigning, setAssigning] = useState<PatientRecord | null>(null);
+    const [bookingWith, setBookingWith] = useState<number | null>(null);
+    const [requesting, setRequesting] = useState<PatientRecord | null>(null);
+    const permissions = usePage<SharedData>().props.auth.user?.permissions;
+    const canAssign = hasPermission(permissions, Permission.AppointmentsAssign);
+    const canRequestSurgery = hasPermission(permissions, Permission.SurgeriesCreate);
     const hasFilters = filters.q.trim() !== '' || (filters.health_insurance_id !== '' && filters.health_insurance_id !== 'all');
 
     const agenda = patients.find((patient) => patient.id === agendaId) ?? null;
@@ -65,6 +77,37 @@ export default function AdminPatients({ patients, healthInsurances, filters }: P
                                 { kind: 'agenda', name: patient.name, onClick: () => setAgendaId(patient.id) },
                             ],
                         }))}
+                        table={{
+                            label: 'Pacientes',
+                            rows: patients,
+                            rowKey: (patient) => patient.id,
+                            columns: [
+                                {
+                                    key: 'actions',
+                                    header: 'Acciones',
+                                    fit: true,
+                                    cell: (patient) => (
+                                        <TableActionGrid
+                                            columns={[
+                                                [
+                                                    { kind: 'info', name: patient.name, label: 'Ver ficha', onClick: () => setInfoId(patient.id) },
+                                                    { kind: 'agenda', name: patient.name, onClick: () => setAgendaId(patient.id) },
+                                                ],
+                                                [
+                                                    ...(canAssign ? [{ kind: 'assign' as const, onClick: () => setAssigning(patient) }] : []),
+                                                    ...(canRequestSurgery
+                                                        ? [{ kind: 'surgery' as const, name: patient.name, onClick: () => setRequesting(patient) }]
+                                                        : []),
+                                                ],
+                                            ]}
+                                        />
+                                    ),
+                                },
+                                { key: 'name', header: 'Nombre', primary: true, cell: (patient) => patient.name },
+                                { key: 'dni', header: 'DNI', mono: true, fit: true, cell: (patient) => patient.dni },
+                                { key: 'health_insurance', header: 'Obra social', cell: (patient) => patient.health_insurance ?? 'Particular' },
+                            ],
+                        }}
                         primary={<SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />}
                         advanced={
                             <Field label="Obra social" htmlFor="filter_health_insurance_id" flush className="min-w-0">
@@ -94,6 +137,35 @@ export default function AdminPatients({ patients, healthInsurances, filters }: P
                         setAgendaId(infoId);
                         setInfoId(null);
                     }}
+                />
+            ) : null}
+            {assigning && bookingWith === null ? (
+                <PickProfessionalDialog
+                    patientName={assigning.name}
+                    professionals={professionals}
+                    onPick={setBookingWith}
+                    onDismiss={() => setAssigning(null)}
+                />
+            ) : null}
+            {assigning && bookingWith !== null ? (
+                <BookingDialog
+                    professionalId={bookingWith}
+                    patient={{ id: assigning.id, name: assigning.name, dni: assigning.dni }}
+                    onDismiss={() => {
+                        setAssigning(null);
+                        setBookingWith(null);
+                    }}
+                />
+            ) : null}
+            {requesting ? (
+                <RequestSurgeryModal
+                    patient={{
+                        id: requesting.id,
+                        name: requesting.name,
+                        dni: requesting.dni,
+                        healthInsuranceName: requesting.health_insurance,
+                    }}
+                    onDismiss={() => setRequesting(null)}
                 />
             ) : null}
             {agenda ? <PatientAgendaModal patientId={agenda.id} name={agenda.name} onDismiss={() => setAgendaId(null)} /> : null}

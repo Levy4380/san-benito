@@ -57,104 +57,111 @@ type Props = ButtonProps | DivProps;
 /* Phones: «Abrir ficha» is a square icon button so the actions fit beside the DNI (d54). */
 const infoPhoneClass = 'max-md:w-[var(--control-h-sm)] max-md:px-0';
 
+/**
+ * One catalog action button. `full` (table cells): full labels and no icon-only phone variant.
+ */
+export function CatalogActionButton({ action, full = false }: { action: CatalogAction; full?: boolean }) {
+    if (action.kind === 'info') {
+        const label = action.label ?? 'Abrir ficha';
+        const aria = action.name ? `${label} de ${action.name}` : label;
+        const icon = <IdCard className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />;
+
+        if ('onClick' in action) {
+            return (
+                <Btn
+                    key="info"
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className={full ? undefined : infoPhoneClass}
+                    aria-label={aria}
+                    title={aria}
+                    onClick={action.onClick}
+                >
+                    {icon}
+                    <span className={full ? undefined : 'max-md:sr-only'}>{label}</span>
+                </Btn>
+            );
+        }
+
+        return (
+            <Btn key={`info-${action.href}`} size="sm" variant="outline" className={full ? undefined : infoPhoneClass} asChild>
+                <Link href={action.href} aria-label={aria} title={aria}>
+                    {icon}
+                    <span className={full ? undefined : 'max-md:sr-only'}>{label}</span>
+                </Link>
+            </Btn>
+        );
+    }
+
+    if (action.kind === 'slots') {
+        return (
+            <Btn key={`slots-${action.href}`} size="sm" variant="outline" asChild>
+                <Link href={action.href}>
+                    <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                    Ver turnos
+                </Link>
+            </Btn>
+        );
+    }
+
+    if (action.kind === 'agenda') {
+        const aria = action.name ? `Ver agenda de ${action.name}` : 'Ver agenda';
+        const icon = <CalendarDays className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />;
+
+        if ('onClick' in action) {
+            return (
+                <Btn key="agenda" type="button" size="sm" variant="outline" aria-label={aria} title={aria} onClick={action.onClick}>
+                    {icon}
+                    Ver agenda
+                </Btn>
+            );
+        }
+
+        return (
+            <Btn key={`agenda-${action.href}`} size="sm" variant="outline" asChild>
+                <Link href={action.href} aria-label={aria} title={aria}>
+                    {icon}
+                    Ver agenda
+                </Link>
+            </Btn>
+        );
+    }
+
+    if (action.kind === 'assign') {
+        return (
+            <Btn key="assign" type="button" size="sm" variant="outline" aria-label="Asignar turno" title="Asignar turno" onClick={action.onClick}>
+                <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                Asignar{full ? '\u00a0turno' : action.short ? null : <span className="max-md:hidden">&nbsp;turno</span>}
+            </Btn>
+        );
+    }
+
+    if (action.kind === 'surgery') {
+        const aria = action.name ? `Solicitar cirugía para ${action.name}` : 'Solicitar cirugía';
+
+        return (
+            <Btn key="surgery" type="button" size="sm" variant="outline" aria-label={aria} title={aria} onClick={action.onClick}>
+                <Stethoscope className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                {full ? 'Solicitar cirugía' : 'Solicitar'}
+            </Btn>
+        );
+    }
+
+    return (
+        <Btn key="link" type="button" size="sm" variant="outline" disabled={action.pending} aria-busy={action.pending} onClick={action.onClick}>
+            <Link2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+            {action.pending ? 'Vinculando…' : 'Vincular'}
+        </Btn>
+    );
+}
+
 function CatalogActionButtons({ actions, className }: { actions: CatalogAction[]; className?: string }) {
     return (
         <CatalogCardActions className={className}>
-            {actions.map((action) => {
-                if (action.kind === 'info') {
-                    const aria = action.name ? `Abrir ficha de ${action.name}` : 'Abrir ficha';
-                    const label = action.label ?? 'Abrir ficha';
-                    const icon = <IdCard className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />;
-
-                    if ('onClick' in action) {
-                        return (
-                            <Btn
-                                key="info"
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                className={infoPhoneClass}
-                                aria-label={aria}
-                                title={aria}
-                                onClick={action.onClick}
-                            >
-                                {icon}
-                                <span className="max-md:sr-only">{label}</span>
-                            </Btn>
-                        );
-                    }
-
-                    return (
-                        <Btn key={`info-${action.href}`} size="sm" variant="outline" className={infoPhoneClass} asChild>
-                            <Link href={action.href} aria-label={aria} title={aria}>
-                                {icon}
-                                <span className="max-md:sr-only">{label}</span>
-                            </Link>
-                        </Btn>
-                    );
-                }
-
-                if (action.kind === 'slots') {
-                    return (
-                        <Btn key={`slots-${action.href}`} size="sm" asChild>
-                            <Link href={action.href}>
-                                <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                Ver turnos
-                            </Link>
-                        </Btn>
-                    );
-                }
-
-                if (action.kind === 'agenda') {
-                    const aria = action.name ? `Ver agenda de ${action.name}` : 'Ver agenda';
-                    const icon = <CalendarDays className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />;
-
-                    if ('onClick' in action) {
-                        return (
-                            <Btn key="agenda" type="button" size="sm" aria-label={aria} title={aria} onClick={action.onClick}>
-                                {icon}
-                                Ver agenda
-                            </Btn>
-                        );
-                    }
-
-                    return (
-                        <Btn key={`agenda-${action.href}`} size="sm" asChild>
-                            <Link href={action.href} aria-label={aria} title={aria}>
-                                {icon}
-                                Ver agenda
-                            </Link>
-                        </Btn>
-                    );
-                }
-
-                if (action.kind === 'assign') {
-                    return (
-                        <Btn key="assign" type="button" size="sm" aria-label="Asignar turno" title="Asignar turno" onClick={action.onClick}>
-                            <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                            Asignar{action.short ? null : <span className="max-md:hidden">&nbsp;turno</span>}
-                        </Btn>
-                    );
-                }
-
-                if (action.kind === 'surgery') {
-                    const aria = action.name ? `Solicitar cirugía para ${action.name}` : 'Solicitar cirugía';
-
-                    return (
-                        <Btn key="surgery" type="button" size="sm" variant="outline" aria-label={aria} title={aria} onClick={action.onClick}>
-                            <Stethoscope className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                            Solicitar
-                        </Btn>
-                    );
-                }
-
-                return (
-                    <Btn key="link" type="button" size="sm" disabled={action.pending} aria-busy={action.pending} onClick={action.onClick}>
-                        <Link2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                        {action.pending ? 'Vinculando…' : 'Vincular'}
-                    </Btn>
-                );
-            })}
+            {actions.map((action, index) => (
+                <CatalogActionButton key={`${action.kind}-${index}`} action={action} />
+            ))}
         </CatalogCardActions>
     );
 }
@@ -283,15 +290,7 @@ export function CatalogCardActions({ children, className }: { children: ReactNod
     );
 }
 
-export function CatalogGrid({
-    layout = 'grid',
-    children,
-    className,
-}: {
-    layout?: CatalogLayout;
-    children: ReactNode;
-    className?: string;
-}) {
+export function CatalogGrid({ layout = 'grid', children, className }: { layout?: CatalogLayout; children: ReactNode; className?: string }) {
     return (
         <div
             className={cn(

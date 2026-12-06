@@ -153,6 +153,22 @@ class AdminPatientsDirectoryTest extends TestCase
         $this->assertNull(User::query()->where('email', 'otro@example.com')->first());
     }
 
+    public function test_admin_patients_page_lists_professionals_for_assigning(): void
+    {
+        $admin = $this->makeAdmin();
+        $professional = $this->makeProfessional();
+        $this->makeProfessional([], ['specialty_ids' => []]);
+
+        $this->actingAs($admin)
+            ->get('/admin/pacientes')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Admin/Patients')
+                ->has('professionals', 1)
+                ->where('professionals.0.id', $professional->id)
+                ->where('professionals.0.name', $professional->display_name));
+    }
+
     public function test_there_is_no_individual_admin_patient_page(): void
     {
         $super = $this->makeSuperAdmin();

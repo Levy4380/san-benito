@@ -19,7 +19,7 @@ export function CountBadge({ count }: { count?: number }) {
 }
 
 /**
- * Contextual bar above an `Agenda` (e.g. Reprogramar · Horario · Excepciones in Mi agenda): equal
+ * Contextual bar above an `Agenda` (e.g. «Configurar horarios» in Mi agenda): equal
  * buttons in one row. Not part of the agenda itself, so each screen decides whether it has one.
  */
 export default function AgendaToolbar<K extends string>({ items, active, activeLabel = 'Agenda', onToggle }: Props<K>) {

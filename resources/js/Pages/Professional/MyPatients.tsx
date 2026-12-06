@@ -7,6 +7,7 @@ import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import Catalog, { type CatalogAction } from '@/Components/Surfaces/Catalog';
+import { TableActionGrid } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
@@ -21,6 +22,8 @@ type Props = {
     specialties: Specialty[];
     filters: { q: string; health_insurance_id: string; specialty_id: string };
 };
+
+type Row = { patient: PatientRecord; linked: boolean };
 
 /** Person card (d54): health insurance chip, DNI under the name. */
 function patientCard(patient: PatientRecord) {
@@ -46,40 +49,38 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
         router.get('/profesional/mis-pacientes', data, { preserveState: true });
     };
 
-    const items = [
-        ...toLink.map((patient) => ({
-            key: `link-${patient.id}`,
-            title: patient.name,
-            ...patientCard(patient),
-            actions: [
-                {
-                    kind: 'link' as const,
-                    pending: linking === patient.id,
-                    onClick: () => {
-                        if (linking !== null) {
-                            return;
-                        }
-                        router.post(
-                            '/my-patients',
-                            { patient_id: patient.id },
-                            { preserveScroll: true, onStart: () => setLinking(patient.id), onFinish: () => setLinking(null) },
-                        );
-                    },
-                },
-            ] satisfies CatalogAction[],
-        })),
-        ...patients.map((patient) => ({
-            key: patient.id,
-            title: patient.name,
-            ...patientCard(patient),
-            /* Three actions: Ficha, Asignar (turno or sobreturno, d66) and Solicitar (cirugía). */
-            actions: [
-                { kind: 'info' as const, name: patient.name, label: 'Ficha', onClick: () => setInfoId(patient.id) },
-                { kind: 'assign' as const, short: true, onClick: () => setAssigning(patient) },
-                ...(canRequestSurgery ? [{ kind: 'surgery' as const, name: patient.name, onClick: () => setRequesting(patient) }] : []),
-            ] satisfies CatalogAction[],
-        })),
+    const linkAction = (patient: PatientRecord): CatalogAction => ({
+        kind: 'link',
+        pending: linking === patient.id,
+        onClick: () => {
+            if (linking !== null) {
+                return;
+            }
+            router.post(
+                '/my-patients',
+                { patient_id: patient.id },
+                { preserveScroll: true, onStart: () => setLinking(patient.id), onFinish: () => setLinking(null) },
+            );
+        },
+    });
+
+    /* Asignar (turno or sobreturno, d66) and Solicitar (cirugía, with own.surgeries.create). */
+    const patientActions = (patient: PatientRecord): CatalogAction[] => [
+        { kind: 'assign', short: true, onClick: () => setAssigning(patient) },
+        ...(canRequestSurgery ? [{ kind: 'surgery' as const, name: patient.name, onClick: () => setRequesting(patient) }] : []),
     ];
+
+    const rows: Row[] = [...toLink.map((patient) => ({ patient, linked: false })), ...patients.map((patient) => ({ patient, linked: true }))];
+
+    const items = rows.map(({ patient, linked }) => ({
+        key: linked ? patient.id : `link-${patient.id}`,
+        title: patient.name,
+        ...patientCard(patient),
+        /* Linked: Ficha, Asignar and Solicitar; still to link: Vincular. */
+        actions: linked
+            ? [{ kind: 'info' as const, name: patient.name, label: 'Ficha', onClick: () => setInfoId(patient.id) }, ...patientActions(patient)]
+            : [linkAction(patient)],
+    }));
 
     return (
         <>
@@ -94,6 +95,41 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
                         onApply={apply}
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no tenés pacientes vinculados.'}
                         items={items}
+                        table={{
+                            label: 'Mis pacientes',
+                            rows,
+                            rowKey: ({ patient, linked }) => (linked ? patient.id : `link-${patient.id}`),
+                            columns: [
+                                {
+                                    key: 'actions',
+                                    header: 'Acciones',
+                                    fit: true,
+                                    /* No patient agendas for a professional: «Ver ficha» alone fills its column (d67). */
+                                    cell: ({ patient, linked }) => (
+                                        <TableActionGrid
+                                            columns={
+                                                linked
+                                                    ? [
+                                                          [
+                                                              {
+                                                                  kind: 'info',
+                                                                  name: patient.name,
+                                                                  label: 'Ver ficha',
+                                                                  onClick: () => setInfoId(patient.id),
+                                                              },
+                                                          ],
+                                                          patientActions(patient),
+                                                      ]
+                                                    : [[linkAction(patient)]]
+                                            }
+                                        />
+                                    ),
+                                },
+                                { key: 'name', header: 'Nombre', primary: true, cell: ({ patient }) => patient.name },
+                                { key: 'dni', header: 'DNI', mono: true, fit: true, cell: ({ patient }) => patient.dni },
+                                { key: 'health_insurance', header: 'Obra social', cell: ({ patient }) => patient.health_insurance ?? 'Particular' },
+                            ],
+                        }}
                         primary={<SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />}
                         advanced={
                             <>

@@ -1,16 +1,33 @@
 import type { ChipValue } from '@/Components/Common/Chip';
 import ViewSwitch, { type ViewSwitchOption } from '@/Components/Common/ViewSwitch';
-import CatalogCard, { CatalogGrid, type CatalogAction, type CatalogLayout } from '@/Components/Surfaces/CatalogCard';
+import CatalogCard, { CatalogGrid, type CatalogAction } from '@/Components/Surfaces/CatalogCard';
+import DataTable, { type DataTableColumn } from '@/Components/Surfaces/DataTable';
 import Empty from '@/Components/Surfaces/Empty';
 import Filters, { type FilterValues } from '@/Components/Surfaces/Filters';
 import Results from '@/Components/Surfaces/Results';
-import { LayoutGrid, List } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { LayoutGrid, List, Table } from 'lucide-react';
+import { useState, type Key, type ReactNode } from 'react';
 
-const viewOptions: readonly ViewSwitchOption<CatalogLayout>[] = [
+export type CatalogLayout = 'grid' | 'list' | 'table';
+
+const gridOptions: readonly ViewSwitchOption<CatalogLayout>[] = [
     { value: 'grid', label: 'Cuadrícula', icon: LayoutGrid },
     { value: 'list', label: 'Lista', icon: List },
 ];
+
+/* Person listings (d67): Lista + Tabla; the table replaces the grid. */
+const tableOptions: readonly ViewSwitchOption<CatalogLayout>[] = [
+    { value: 'list', label: 'Lista', icon: List },
+    { value: 'table', label: 'Tabla', icon: Table },
+];
+
+/** Table view of a listing: its own rows and columns (DataTable). */
+export type CatalogTable<T> = {
+    label: string;
+    columns: DataTableColumn<T>[];
+    rows: T[];
+    rowKey: (row: T) => Key;
+};
 
 export type CatalogItem = {
     key: string | number;
@@ -21,7 +38,7 @@ export type CatalogItem = {
     actions?: CatalogAction[];
 };
 
-type Props = {
+type Props<T> = {
     primary: ReactNode;
     advanced?: ReactNode;
     applied?: FilterValues;
@@ -29,18 +46,14 @@ type Props = {
     defaultLayout?: CatalogLayout;
     empty: ReactNode;
     items: CatalogItem[];
+    /** With a table the view switch offers Lista / Tabla instead of Cuadrícula / Lista. */
+    table?: CatalogTable<T>;
 };
 
-export default function Catalog({
-    primary,
-    advanced,
-    applied,
-    onApply,
-    defaultLayout = 'list',
-    empty,
-    items,
-}: Props) {
-    const [layout, setLayout] = useState<CatalogLayout>(defaultLayout);
+export default function Catalog<T>({ primary, advanced, applied, onApply, defaultLayout, empty, items, table }: Props<T>) {
+    /* Person listings open in Tabla (d67); the rest in Lista. */
+    const initialLayout = defaultLayout ?? (table ? 'table' : 'list');
+    const [layout, setLayout] = useState<CatalogLayout>(initialLayout);
 
     return (
         <Results>
@@ -51,9 +64,10 @@ export default function Catalog({
                 onApply={onApply}
                 listExtras={
                     <ViewSwitch
-                        className="shrink-0 max-md:hidden"
-                        options={viewOptions}
-                        defaultValue={defaultLayout}
+                        /* With a table the switch shows on phones too (d67); the grid stays desktop-only. */
+                        className={table ? 'shrink-0' : 'shrink-0 max-md:hidden'}
+                        options={table ? tableOptions : gridOptions}
+                        defaultValue={initialLayout}
                         value={layout}
                         onChange={setLayout}
                     />
@@ -61,8 +75,10 @@ export default function Catalog({
             >
                 {items.length === 0 ? (
                     <Empty>{empty}</Empty>
+                ) : table && layout === 'table' ? (
+                    <DataTable label={table.label} columns={table.columns} rows={table.rows} rowKey={table.rowKey} />
                 ) : (
-                    <CatalogGrid layout={layout}>
+                    <CatalogGrid layout={layout === 'grid' ? 'grid' : 'list'}>
                         {items.map((item) => (
                             <CatalogCard
                                 key={item.key}
@@ -81,4 +97,4 @@ export default function Catalog({
     );
 }
 
-export type { CatalogAction, CatalogLayout };
+export type { CatalogAction };

@@ -1,5 +1,6 @@
 import CreateProfessionalModal from '@/Components/Admin/CreateProfessionalModal';
 import ProfessionalInfoModal from '@/Components/Admin/ProfessionalInfoModal';
+import BookingDialog from '@/Components/Booking/BookingDialog';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
@@ -8,9 +9,12 @@ import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import Catalog from '@/Components/Surfaces/Catalog';
+import { TableActionGrid } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
-import { specialtyChip } from '@/lib/specialties';
-import type { ProfessionalRecord, Specialty } from '@/types';
+import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
+import { hasPermission, Permission } from '@/lib/permissions';
+import { specialtyChip, specialtyNames } from '@/lib/specialties';
+import type { ProfessionalRecord, SharedData, Specialty } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
@@ -31,7 +35,12 @@ function queryId(key: string, url: string): number | null {
 }
 
 export default function AdminProfessionals({ professionals, specialties, filters }: Props) {
-    const page = usePage();
+    const page = usePage<SharedData>();
+    const permissions = page.props.auth.user?.permissions;
+    const canAssign = hasPermission(permissions, Permission.AppointmentsAssign);
+    const canRequestSurgery = hasPermission(permissions, Permission.SurgeriesCreate);
+    const [assigningId, setAssigningId] = useState<number | null>(null);
+    const [requestingId, setRequestingId] = useState<number | null>(null);
     const [creating, setCreating] = useState(false);
     const [infoId, setInfoId] = useState<number | null>(() => queryId('info', page.url));
     const hasFilters = filters.q.trim() !== '' || (filters.specialty_id !== '' && filters.specialty_id !== 'all');
@@ -94,6 +103,51 @@ export default function AdminProfessionals({ professionals, specialties, filters
                                 { kind: 'agenda', name: professional.display_name, onClick: () => openAgenda(professional.id) },
                             ],
                         }))}
+                        table={{
+                            label: 'Profesionales',
+                            rows: professionals,
+                            rowKey: (professional) => professional.id,
+                            columns: [
+                                {
+                                    key: 'actions',
+                                    header: 'Acciones',
+                                    fit: true,
+                                    /* d67: the patient is picked inside the assign / surgery dialogs. */
+                                    cell: (professional) => (
+                                        <TableActionGrid
+                                            columns={[
+                                                [
+                                                    {
+                                                        kind: 'info',
+                                                        name: professional.display_name,
+                                                        label: 'Ver ficha',
+                                                        onClick: () => setInfoId(professional.id),
+                                                    },
+                                                    { kind: 'agenda', name: professional.display_name, onClick: () => openAgenda(professional.id) },
+                                                ],
+                                                [
+                                                    ...(canAssign
+                                                        ? [{ kind: 'assign' as const, onClick: () => setAssigningId(professional.id) }]
+                                                        : []),
+                                                    ...(canRequestSurgery
+                                                        ? [
+                                                              {
+                                                                  kind: 'surgery' as const,
+                                                                  name: professional.display_name,
+                                                                  onClick: () => setRequestingId(professional.id),
+                                                              },
+                                                          ]
+                                                        : []),
+                                                ],
+                                            ]}
+                                        />
+                                    ),
+                                },
+                                { key: 'name', header: 'Nombre', primary: true, cell: (professional) => professional.display_name },
+                                { key: 'license', header: 'Matrícula', mono: true, fit: true, cell: (professional) => professional.license_number },
+                                { key: 'specialties', header: 'Especialidades', cell: (professional) => specialtyNames(professional.specialties) },
+                            ],
+                        }}
                         primary={<SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />}
                         advanced={
                             <Field label="Especialidad" htmlFor="filter_specialty_id" flush className="min-w-0">
@@ -111,6 +165,8 @@ export default function AdminProfessionals({ professionals, specialties, filters
                     />
                 </StageCard>
             </PageScreen>
+            {assigningId !== null ? <BookingDialog professionalId={assigningId} onDismiss={() => setAssigningId(null)} /> : null}
+            {requestingId !== null ? <RequestSurgeryModal professionalId={requestingId} onDismiss={() => setRequestingId(null)} /> : null}
             {creating ? <CreateProfessionalModal onDismiss={() => setCreating(false)} /> : null}
             {info ? (
                 <ProfessionalInfoModal

@@ -36,6 +36,8 @@ type Props = {
     onMonthChange: (month: string) => void;
     /** Buttons at the right of the bar (e.g. «Configurar horarios»). */
     actions?: ReactNode;
+    /** The range never starts before it (e.g. Mis turnos: today). */
+    minDate?: string;
 };
 
 function minutesOf(value: string): number {
@@ -93,6 +95,7 @@ export default function WeekAgenda({
     legend,
     onMonthChange,
     actions,
+    minDate,
 }: Props) {
     const clinic = useClinic();
     const [calendarOpen, setCalendarOpen] = useState(false);
@@ -145,7 +148,7 @@ export default function WeekAgenda({
     const nowMinutes = minutesOf(now);
     const go = (next: string) => {
         setCalendarOpen(false);
-        onStartChange(next);
+        onStartChange(minDate !== undefined && next < minDate ? minDate : next);
     };
 
     return (
@@ -160,6 +163,7 @@ export default function WeekAgenda({
                         className={iconBtn}
                         aria-label="7 días antes"
                         title="7 días antes"
+                        disabled={minDate !== undefined && start <= minDate}
                         onClick={() => go(addDays(start, -days))}
                     >
                         <ChevronsLeft className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
@@ -207,6 +211,7 @@ export default function WeekAgenda({
                             selected={start}
                             tones={tones}
                             today={todayKey}
+                            minDate={minDate}
                             onSelect={go}
                             onMonthChange={onMonthChange}
                             legend={legend}

@@ -19,6 +19,18 @@ In listings with `Filters` / `Catalog` the stage card does not stack every filte
 - Fixed-criterion search: the primary field is **read-only**, no **Buscar**; order = primary + **Filtros** + **Limpiar búsqueda** (danger; icon-only on phone).
 - Toolbar stays on one row on phone too.
 
+## Table (`DataTable`)
+
+`Components/Surfaces/DataTable.tsx`: generic table, columns configured per listing (`header`, `cell`, `mono`, `fit`, `primary`, `srHeader`). Passed to `Catalog` as `table`; then the view switch offers **Lista / Tabla** instead of **Cuadrícula / Lista**.
+
+- Surface: hairline, radius-card, paper; scrolls inside the results recuadro (sideways on phones, with tighter cells; the view switch shows on phones when there is a table); header row sticky on `paper-2`, `text-xs` ink-2.
+- Rows: hairline between them, hover `--color-hover-ink`. Primary column (name): Inter Tight 600. Identifiers: mono. Button columns `fit` (shrink to content, no wrap).
+- `TableActionGrid`: every action of a row in one cell, a 2×2 grid filled column by column (e.g. [Ver ficha / Ver agenda] · [Asignar turno / Solicitar cirugía]). A column with a single action spans both rows: one button of double height, icon above the text. Buttons use `CatalogActionButton` with `full` (full labels).
+
+## Person actions are all outline
+
+Every action button of a person card or table row (`CatalogActionButton`, `TableActionGrid`) is `outline`: white, accent fill on hover. None weighs more than another, so none is filled.
+
 ## Card (structured `CatalogCard`)
 
 Fields `title`, `chip`, `meta`, `actions`, two rows: [title · chip] / [identifier · actions].

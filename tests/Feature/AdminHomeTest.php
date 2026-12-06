@@ -45,7 +45,7 @@ class AdminHomeTest extends TestCase
                 ->assertOk()
                 ->assertInertia(fn ($page) => $page
                     ->component('Admin/Home')
-                    ->has('appointments', 0)
+                    ->missing('appointments')
                     ->has('surgeries', 0));
         }
     }
@@ -59,37 +59,32 @@ class AdminHomeTest extends TestCase
         $this->actingAs($professional->user)->get('/admin')->assertRedirect('/profesional');
     }
 
-    public function test_home_lists_the_rest_of_today_and_todays_surgeries(): void
+    public function test_home_lists_todays_surgeries_and_no_appointments(): void
     {
         Carbon::setTestNow('2026-10-14 12:00:00');
 
         $admin = $this->makeAdmin();
-        $first = $this->makeProfessional();
-        $second = $this->makeProfessional();
+        $professional = $this->makeProfessional();
         $patient = $this->makePatient();
 
-        $make = fn ($professional, string $start, string $end) => Appointment::factory()->create([
+        // d83: today's appointments are no longer on the staff home.
+        Appointment::factory()->create([
             'professional_id' => $professional->id,
             'patient_id' => $patient->id,
-            'starts_at' => $start,
-            'ends_at' => $end,
+            'starts_at' => '2026-10-14 13:00:00',
+            'ends_at' => '2026-10-14 13:20:00',
         ]);
-
-        $make($first, '2026-10-14 09:00:00', '2026-10-14 09:20:00'); // already started
-        $later = $make($second, '2026-10-14 16:00:00', '2026-10-14 16:20:00');
-        $sooner = $make($first, '2026-10-14 13:00:00', '2026-10-14 13:20:00');
-        $make($first, '2026-10-15 09:00:00', '2026-10-15 09:20:00'); // tomorrow
 
         $today = Surgery::factory()->scheduled(Carbon::parse('2026-10-14 08:00:00'))->create([
             'patient_id' => $patient->id,
-            'professional_id' => $first->id,
+            'professional_id' => $professional->id,
             'requested_by_user_id' => $admin->id,
             'starts_at' => '2026-10-14 08:00:00',
             'ends_at' => '2026-10-14 09:00:00',
         ]);
         Surgery::factory()->scheduled(Carbon::parse('2026-10-16 08:00:00'))->create([
             'patient_id' => $patient->id,
-            'professional_id' => $first->id,
+            'professional_id' => $professional->id,
             'requested_by_user_id' => $admin->id,
             'starts_at' => '2026-10-16 08:00:00',
             'ends_at' => '2026-10-16 09:00:00',
@@ -100,14 +95,12 @@ class AdminHomeTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Home')
-                ->has('appointments', 2)
-                ->where('appointments.0.id', $sooner->id)
-                ->where('appointments.1.id', $later->id)
+                ->missing('appointments')
                 ->has('surgeries', 1)
                 ->where('surgeries.0.id', $today->id));
     }
 
-    public function test_home_lists_at_most_three_appointments_and_surgeries(): void
+    public function test_home_lists_at_most_three_surgeries(): void
     {
         Carbon::setTestNow('2026-10-14 08:00:00');
 
@@ -124,17 +117,8 @@ class AdminHomeTest extends TestCase
             ]);
         }
 
-        for ($hour = 10; $hour < 17; $hour++) {
-            Appointment::factory()->create([
-                'professional_id' => $this->makeProfessional()->id,
-                'patient_id' => $patient->id,
-                'starts_at' => sprintf('2026-10-14 %02d:00:00', $hour),
-                'ends_at' => sprintf('2026-10-14 %02d:20:00', $hour),
-            ]);
-        }
-
         $this->actingAs($admin)
             ->get('/admin')
-            ->assertInertia(fn ($page) => $page->has('appointments', 3)->has('surgeries', 3));
+            ->assertInertia(fn ($page) => $page->has('surgeries', 3));
     }
 }

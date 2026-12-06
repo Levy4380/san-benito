@@ -1,34 +1,29 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import { CalendarClock, ClipboardList, ClipboardPlus, Stethoscope, Users } from 'lucide-react';
-import { useState } from 'react';
-import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import PageScreen from '@/Components/Common/PageScreen';
 import { Btn } from '@/Components/Form/Btn';
 import HomeHero, { HomeStartPrimary, HomeStartSecondary, HomeUpcoming, HomeUpcomingItem, HomeUpcomingList } from '@/Components/Home/HomeHero';
 import Empty from '@/Components/Surfaces/Empty';
 import SurgeryDetailDialog from '@/Components/Surgeries/SurgeryDetailDialog';
-import { firstName, wallTime } from '@/lib/datetime';
+import { firstName } from '@/lib/datetime';
 import { hasPermission, Permission } from '@/lib/permissions';
 import { surgeryRange } from '@/lib/surgery';
-import type { AppointmentRecord, SharedData, SurgeryRecord } from '@/types';
+import type { SharedData, SurgeryRecord } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { CalendarClock, ClipboardPlus, Stethoscope, Users } from 'lucide-react';
+import { useState } from 'react';
 
 type Props = {
-    /** Next reservations of the rest of today, any professional (up to 3). */
-    appointments: AppointmentRecord[];
     /** First surgeries scheduled today in the clinic (up to 3). */
     surgeries: SurgeryRecord[];
 };
 
 const iconClass = 'size-[1.05rem] shrink-0';
 
-/** Staff home (`#page-admin-home`, d53): admin and super_admin land here after login. */
-export default function AdminHome({ appointments, surgeries }: Props) {
+/** Staff home (`#page-admin-home`, d53): admin and super_admin land here after login. Surgeries only: today's appointments live in the portal homes (d83). */
+export default function AdminHome({ surgeries }: Props) {
     const { auth } = usePage<SharedData>().props;
     const permissions = auth.user?.permissions;
     const can = (permission: Parameters<typeof hasPermission>[1]) => hasPermission(permissions, permission);
-    const [openAppointmentId, setOpenAppointmentId] = useState<number | null>(null);
     const [openSurgeryId, setOpenSurgeryId] = useState<number | null>(null);
-    const openAppointment = appointments.find((appointment) => appointment.id === openAppointmentId) ?? null;
     const openSurgery = surgeries.find((surgery) => surgery.id === openSurgeryId) ?? null;
 
     return (
@@ -64,38 +59,6 @@ export default function AdminHome({ appointments, surgeries }: Props) {
                             </Btn>
                         ) : null}
                     </HomeStartSecondary>
-                    {can(Permission.AppointmentsCatalogView) ? (
-                        <HomeUpcoming
-                            title="Próximos turnos de hoy"
-                            actions={
-                                <Btn variant="outline" size="sm" asChild>
-                                    <Link href="/admin/buscar/turnos">
-                                        <ClipboardList className={iconClass} aria-hidden strokeWidth={2} />
-                                        Buscar turnos
-                                    </Link>
-                                </Btn>
-                            }
-                        >
-                            {appointments.length === 0 ? (
-                                <Empty>No quedan turnos para hoy.</Empty>
-                            ) : (
-                                <HomeUpcomingList>
-                                    {appointments.map((appointment) => (
-                                        <HomeUpcomingItem
-                                            key={appointment.id}
-                                            onClick={() => setOpenAppointmentId(appointment.id)}
-                                            aria-haspopup="dialog"
-                                        >
-                                            <HomeRow
-                                                primary={`${wallTime(appointment.starts_at)} — ${wallTime(appointment.ends_at)} · ${appointment.patient?.name ?? ''}`}
-                                                secondary={`${appointment.professional?.display_name ?? ''} · ${appointment.specialty?.name ?? ''}`}
-                                            />
-                                        </HomeUpcomingItem>
-                                    ))}
-                                </HomeUpcomingList>
-                            )}
-                        </HomeUpcoming>
-                    ) : null}
                     {can(Permission.SurgeriesCatalogView) ? (
                         <HomeUpcoming
                             title="Cirugías de hoy"
@@ -126,7 +89,6 @@ export default function AdminHome({ appointments, surgeries }: Props) {
                     ) : null}
                 </HomeHero>
             </PageScreen>
-            {openAppointment ? <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} /> : null}
             {openSurgery ? (
                 <SurgeryDetailDialog
                     surgery={openSurgery}
@@ -143,8 +105,8 @@ export default function AdminHome({ appointments, surgeries }: Props) {
 function HomeRow({ primary, secondary }: { primary: string; secondary: string }) {
     return (
         <span className="m-0 grid min-w-0 gap-[0.1rem] text-left text-sm">
-            <span className="block min-w-0 truncate font-medium text-ink">{primary}</span>
-            <span className="block min-w-0 truncate text-ink-2">{secondary}</span>
+            <span className="text-ink block min-w-0 truncate font-medium">{primary}</span>
+            <span className="text-ink-2 block min-w-0 truncate">{secondary}</span>
         </span>
     );
 }

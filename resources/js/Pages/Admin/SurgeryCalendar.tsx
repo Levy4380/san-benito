@@ -162,7 +162,7 @@ export default function AdminSurgeryCalendar({
                 now={now}
                 surgeries={daySurgeries}
                 appointments={scheduling ? doctorAppointments : []}
-                franjas={franjas}
+                franjas={scheduling ? franjas : null}
                 preview={scheduling && start !== '' && end !== '' && check ? { start, end, ok: check.ok } : null}
                 onOpen={scheduling ? undefined : setOpenId}
             />
@@ -319,7 +319,7 @@ function SurgeryTimeline({
     now,
     surgeries,
     appointments = [],
-    franjas = [],
+    franjas: franjaRanges = null,
     preview,
     onOpen,
 }: {
@@ -327,7 +327,8 @@ function SurgeryTimeline({
     now: string;
     surgeries: SurgeryRecord[];
     appointments?: AppointmentRecord[];
-    franjas?: Array<[number, number]>;
+    /** d70: while scheduling, the doctor's franjas; the rest of the clinic hours is painted «fuera de franja». */
+    franjas?: Array<[number, number]> | null;
     preview: { start: string; end: string; ok: boolean } | null;
     onOpen?: (id: number) => void;
 }) {
@@ -349,6 +350,8 @@ function SurgeryTimeline({
     const top = (minutes: number) => `${((minutes - firstHour * 60) / span) * 100}%`;
     const height = (minutes: number) => `${(Math.max(minutes, 0) / span) * 100}%`;
     const nowMin = Math.min(nowMinutes(date, now), lastHour * 60);
+    const franjas = franjaRanges ?? [];
+    const outside = franjaRanges && hours ? splitByFranjas(dayStart, dayEnd, franjas).filter((part) => !part.inside) : [];
 
     return (
         <div className="timeline-wrap border-rule bg-paper min-h-[12rem] flex-1 overflow-y-auto rounded-[var(--radius-card)] border py-[0.5rem] pr-[0.25rem]">
@@ -372,6 +375,14 @@ function SurgeryTimeline({
                         key={`franja-${from}-${to}`}
                         className="border-accent pointer-events-none absolute right-0 left-[var(--tl-gutter)] border-l-[3px] bg-[var(--tl-window-bg)]"
                         style={{ top: top(from), height: height(to - from) }}
+                        aria-hidden
+                    />
+                ))}
+                {outside.map((part) => (
+                    <div
+                        key={`out-${part.from}-${part.to}`}
+                        className="pointer-events-none absolute right-0 left-[var(--tl-gutter)] border-l-[3px] border-[var(--tl-out-border)] bg-[var(--tl-out-bg)]"
+                        style={{ top: top(part.from), height: height(part.to - part.from) }}
                         aria-hidden
                     />
                 ))}

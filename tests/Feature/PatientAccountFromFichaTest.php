@@ -24,7 +24,8 @@ class PatientAccountFromFichaTest extends TestCase
 
     private function chart(array $overrides = []): Patient
     {
-        return Patient::factory()->create(array_merge(['user_id' => null, 'email' => 'ficha@example.com'], $overrides));
+        /* `withoutUser` gives the chart its own identity (name, email, phone): without a user the factory has none. */
+        return Patient::factory()->withoutUser()->create(array_merge(['email' => 'ficha@example.com'], $overrides));
     }
 
     public function test_admin_creates_the_account_of_a_chart_with_email_and_it_is_invited(): void

@@ -4,14 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Appointment;
 use App\Models\AvailabilityWindow;
-use App\Models\HealthInsurance;
 use App\Models\Professional;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\Concerns\CreatesDomainUsers;
 use Tests\TestCase;
 
-/** d77: start (Volver a atenderte), Confirmar step and «Listo» (+ .ics) of the patient's booking. */
+/** d77: Confirmar step and «Listo» (+ .ics) of the patient's booking. */
 class BookingFlowTest extends TestCase
 {
     use CreatesDomainUsers;
@@ -127,37 +126,5 @@ class BookingFlowTest extends TestCase
             ->assertSee('DTSTART:20261009T090000', false)
             ->assertSee('DTEND:20261009T092000', false)
             ->assertSee('BEGIN:VEVENT', false);
-    }
-
-    public function test_home_offers_to_book_again_with_the_last_professional(): void
-    {
-        $professional = $this->professionalWithWindow();
-        $osde = HealthInsurance::factory()->create(['name' => 'OSDE']);
-        $patient = $this->makePatient();
-        $patient->healthInsurances()->attach($osde->id);
-        $specialty = $professional->specialties()->first();
-
-        $this->actingAs($patient->user)
-            ->get('/paciente')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->where('last_visit', null));
-
-        Appointment::factory()->create([
-            'professional_id' => $professional->id,
-            'patient_id' => $patient->id,
-            'specialty_id' => $specialty->id,
-            'health_insurance_id' => $osde->id,
-            'starts_at' => '2026-09-01 09:00:00',
-            'ends_at' => '2026-09-01 09:20:00',
-        ]);
-
-        $this->actingAs($patient->user)
-            ->get('/paciente')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->where('last_visit.professional_id', $professional->id)
-                ->where('last_visit.specialty_id', $specialty->id)
-                ->where('last_visit.coverage', 'health_insurance')
-                ->where('last_visit.coverage_name', 'OSDE'));
     }
 }

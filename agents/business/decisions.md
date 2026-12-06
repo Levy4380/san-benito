@@ -80,4 +80,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d74 | Mis pacientes busca solo vinculados; Vincular paciente en modal | [patients.md](patients.md) |
 | d75 | Tablas: «Info» en vez de «Ver» y Acciones en drawer | [pages.md](pages.md) |
 | d76 | Fichas de paciente y profesional en bloques compactos | [pages.md](pages.md) |
-| d77 | Flujo de reserva del paciente: inicio, Confirmar y Listo | [appointments.md](appointments.md) |
+| d77 | Flujo de reserva del paciente: Confirmar y Listo | [appointments.md](appointments.md) |

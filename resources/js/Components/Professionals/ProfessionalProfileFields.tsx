@@ -1,33 +1,68 @@
+import { DetailBlock, DetailBlocks, DetailValue, type DetailRow } from '@/Components/Common/DetailList';
 import { coverageNames, specialtyNames } from '@/lib/specialties';
 import type { ProfessionalRecord } from '@/types';
 import type { ReactNode } from 'react';
-import { ProfileField as Field, ProfileFields } from '@/Components/Common/DetailList';
 
 type Props = {
     professional: ProfessionalRecord;
     specialtyAction?: ReactNode;
     healthInsuranceAction?: ReactNode;
+    className?: string;
 };
 
-export default function ProfessionalProfileFields({ professional, specialtyAction, healthInsuranceAction }: Props) {
-    const showCoverages = professional.health_insurances !== undefined;
+/**
+ * Ficha del profesional (d76): compact «label value» blocks like «Detalle de la cirugía» — Profesional,
+ * Atención, Contacto (staff only) — instead of one large field per row.
+ */
+export default function ProfessionalProfileFields({ professional, specialtyAction, healthInsuranceAction, className }: Props) {
+    /* `dni` only comes to staff; the portal sees name, license and what the professional attends. */
+    const staff = professional.dni !== undefined;
+    const identity: DetailRow[] = [['Nombre', professional.display_name]];
+
+    if (staff) {
+        identity.push([
+            'DNI',
+            <span key="dni" className="font-mono">
+                {professional.dni || '—'}
+            </span>,
+        ]);
+    }
+
+    identity.push([
+        'Matrícula',
+        <span key="license" className="font-mono">
+            {professional.license_number}
+        </span>,
+    ]);
+
+    if (staff) {
+        identity.push(['Cuenta', professional.has_account ? 'Puede ingresar al portal' : 'Sin cuenta']);
+    }
+
+    const care: DetailRow[] = [
+        ['Especialidades', <DetailValue key="specialties" value={specialtyNames(professional.specialties)} action={specialtyAction} />],
+    ];
+
+    if (professional.health_insurances !== undefined) {
+        care.push([
+            'Obras sociales',
+            <DetailValue key="insurances" value={coverageNames(professional.health_insurances)} action={healthInsuranceAction} />,
+        ]);
+    }
 
     return (
-        <ProfileFields>
-            <Field label="Nombre" value={professional.display_name} />
-            {professional.dni !== undefined ? <Field label="DNI" value={professional.dni || '—'} /> : null}
-            <Field label="Especialidades" value={specialtyNames(professional.specialties)} action={specialtyAction} />
-            {showCoverages ? (
-                <Field label="Obras sociales" value={coverageNames(professional.health_insurances)} action={healthInsuranceAction} />
+        <DetailBlocks className={className}>
+            <DetailBlock title="Profesional" rows={identity} />
+            <DetailBlock title="Atención" rows={care} />
+            {staff ? (
+                <DetailBlock
+                    title="Contacto"
+                    rows={[
+                        ['Correo', professional.email || '—'],
+                        ['Teléfono', professional.phone || '—'],
+                    ]}
+                />
             ) : null}
-            <Field label="Matrícula" value={professional.license_number} />
-            {professional.dni !== undefined ? (
-                <>
-                    <Field label="Correo" value={professional.email || '—'} />
-                    <Field label="Teléfono" value={professional.phone || '—'} />
-                    <Field label="Cuenta" value={professional.has_account ? 'Puede ingresar al portal' : 'Sin cuenta'} />
-                </>
-            ) : null}
-        </ProfileFields>
+        </DetailBlocks>
     );
 }

@@ -8,6 +8,8 @@ import SearchInput from '@/Components/Form/SearchInput';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import Catalog, { type CatalogAction } from '@/Components/Surfaces/Catalog';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
+import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
+import { hasPermission, Permission } from '@/lib/permissions';
 import type { HealthInsurance, PatientRecord, SharedData, Specialty } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
@@ -27,8 +29,11 @@ function patientCard(patient: PatientRecord) {
 
 export default function MyPatients({ patients, candidates, healthInsurances, specialties, filters }: Props) {
     const [assigning, setAssigning] = useState<PatientRecord | null>(null);
+    const [requesting, setRequesting] = useState<PatientRecord | null>(null);
     const [linking, setLinking] = useState<number | null>(null);
-    const professionalId = usePage<SharedData>().props.auth.user?.professional_id ?? null;
+    const user = usePage<SharedData>().props.auth.user;
+    const professionalId = user?.professional_id ?? null;
+    const canRequestSurgery = hasPermission(user?.permissions, Permission.OwnSurgeriesCreate);
     const [infoId, setInfoId] = useState<number | null>(null);
     const hasFilters =
         filters.q.trim() !== '' ||
@@ -67,9 +72,11 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
             key: patient.id,
             title: patient.name,
             ...patientCard(patient),
+            /* Three actions: Ficha, Asignar (turno or sobreturno, d65) and Solicitar (cirugía). */
             actions: [
-                { kind: 'info' as const, name: patient.name, onClick: () => setInfoId(patient.id) },
-                { kind: 'assign' as const, onClick: () => setAssigning(patient) },
+                { kind: 'info' as const, name: patient.name, label: 'Ficha', onClick: () => setInfoId(patient.id) },
+                { kind: 'assign' as const, short: true, onClick: () => setAssigning(patient) },
+                ...(canRequestSurgery ? [{ kind: 'surgery' as const, name: patient.name, onClick: () => setRequesting(patient) }] : []),
             ] satisfies CatalogAction[],
         })),
     ];
@@ -129,6 +136,19 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
                     professionalId={professionalId}
                     patient={{ id: assigning.id, name: assigning.name, dni: assigning.dni }}
                     onDismiss={() => setAssigning(null)}
+                />
+            ) : null}
+            {requesting ? (
+                <RequestSurgeryModal
+                    basePath="/profesional/cirugias"
+                    hideProfessional
+                    patient={{
+                        id: requesting.id,
+                        name: requesting.name,
+                        dni: requesting.dni,
+                        healthInsuranceName: requesting.health_insurance,
+                    }}
+                    onDismiss={() => setRequesting(null)}
                 />
             ) : null}
         </>

@@ -1,5 +1,5 @@
 import { useJsonResource } from '@/lib/use-json-resource';
-import type { AppointmentRecord, AvailabilityWindowRecord, Slot } from '@/types';
+import type { AppointmentRecord, AvailabilityWindowRecord, Slot, SurgeryRecord } from '@/types';
 
 export type Coverage = 'particular' | 'health_insurance';
 
@@ -28,7 +28,8 @@ export type SlotOptions = {
     tones: Record<string, 'empty' | 'has' | 'full'>;
     offerMode: 'all' | 'first-per-day';
     canOverbook: boolean;
-    timeline: { windows: AvailabilityWindowRecord[]; appointments: AppointmentRecord[]; now: string } | null;
+    /** Staff and the agenda owner only. `surgeries`: the professional's scheduled surgeries of the day (d61). */
+    timeline: { windows: AvailabilityWindowRecord[]; appointments: AppointmentRecord[]; surgeries?: SurgeryRecord[]; now: string } | null;
 };
 
 /** Loads slot options for a professional; refetches when the day or month changes or `reload()` is called. */

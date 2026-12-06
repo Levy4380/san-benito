@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Permission;
 use App\Enums\SurgeryStatus;
 use App\Models\Appointment;
 use App\Models\AvailabilityWindow;
@@ -9,6 +10,7 @@ use App\Models\Professional;
 use App\Models\Surgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Spatie\Permission\Models\Role;
 use Tests\Concerns\CreatesDomainUsers;
 use Tests\TestCase;
 
@@ -47,27 +49,44 @@ class RescheduleTest extends TestCase
         $this->assertSame(1, Appointment::query()->count());
     }
 
-    public function test_professional_cannot_overbook_but_staff_can(): void
+    public function test_professional_and_staff_can_reschedule_as_sobreturno(): void
     {
         $professional = $this->professionalWithWindow();
-        $appointment = $this->appointmentAt('2026-12-02 09:00:00', $professional);
+        $own = $this->appointmentAt('2026-12-02 09:00:00', $professional);
+        $staff = $this->appointmentAt('2026-12-02 09:20:00', $professional);
 
+        // d65: the professional manages their own agenda freely, also outside every franja.
         $this->actingAs($professional->user)
-            ->patch("/appointments/{$appointment->id}/reschedule", ['starts_at' => '2026-12-02 15:00:00'])
-            ->assertSessionHasErrors('starts_at');
-        $this->assertSame('2026-12-02 09:00:00', $appointment->fresh()->starts_at->format('Y-m-d H:i:s'));
+            ->patch("/appointments/{$own->id}/reschedule", ['starts_at' => '2026-12-02 15:00:00'])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('toast.message', fn (string $message) => str_contains($message, 'como sobreturno'));
+        $this->assertSame('2026-12-02 15:00:00', $own->fresh()->starts_at->format('Y-m-d H:i:s'));
 
         $this->actingAs($this->makeAdmin())
-            ->patch("/appointments/{$appointment->id}/reschedule", ['starts_at' => '2026-12-02 15:00:00'])
+            ->patch("/appointments/{$staff->id}/reschedule", ['starts_at' => '2026-12-02 16:00:00'])
             ->assertSessionHasNoErrors()
             ->assertSessionHas('toast.message', fn (string $message) => str_contains($message, 'como sobreturno'));
 
-        $this->assertSame('2026-12-02 15:00:00', $appointment->fresh()->starts_at->format('Y-m-d H:i:s'));
-        $this->assertTrue(AvailabilityWindow::query()
-            ->forProfessional($professional)
-            ->where('starts_at', '2026-12-02 15:00:00')
-            ->where('ends_at', '2026-12-02 15:20:00')
-            ->exists());
+        $this->assertSame('2026-12-02 16:00:00', $staff->fresh()->starts_at->format('Y-m-d H:i:s'));
+        foreach (['15', '16'] as $hour) {
+            $this->assertTrue(AvailabilityWindow::query()
+                ->forProfessional($professional)
+                ->where('starts_at', "2026-12-02 {$hour}:00:00")
+                ->where('ends_at', "2026-12-02 {$hour}:20:00")
+                ->exists());
+        }
+    }
+
+    public function test_without_overbook_permission_the_professional_only_moves_to_free_slots(): void
+    {
+        $professional = $this->professionalWithWindow();
+        $appointment = $this->appointmentAt('2026-12-02 09:00:00', $professional);
+        Role::findByName('professional')->revokePermissionTo(Permission::OwnAppointmentsOverbook->value);
+
+        $this->actingAs($professional->user->fresh())
+            ->patch("/appointments/{$appointment->id}/reschedule", ['starts_at' => '2026-12-02 15:00:00'])
+            ->assertSessionHasErrors('starts_at');
+        $this->assertSame('2026-12-02 09:00:00', $appointment->fresh()->starts_at->format('Y-m-d H:i:s'));
     }
 
     public function test_rejects_taken_same_past_and_started(): void
@@ -119,7 +138,7 @@ class RescheduleTest extends TestCase
         $this->assertSame('2026-12-02 09:00:00', $appointment->fresh()->starts_at->format('Y-m-d H:i:s'));
     }
 
-    public function test_options_list_free_slots_and_flag_overbook_for_staff_only(): void
+    public function test_options_list_free_slots_and_flag_overbook_for_staff_and_owner(): void
     {
         $professional = $this->professionalWithWindow();
         $appointment = $this->appointmentAt('2026-12-02 09:00:00', $professional);
@@ -128,7 +147,7 @@ class RescheduleTest extends TestCase
             ->getJson("/appointments/{$appointment->id}/reschedule-options")
             ->assertOk()
             ->assertJsonPath('date', '2026-12-02')
-            ->assertJsonPath('overbook', false)
+            ->assertJsonPath('overbook', true)
             ->assertJsonPath('slots.0.starts_at', '2026-12-02 09:20:00')
             ->assertJsonCount(1, 'timeline.appointments');
 

@@ -70,3 +70,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d62 | Agenda semanal y agenda staff en página | [availability.md](availability.md) |
 | d63 | Horario semanal con excepciones (reemplaza D3) | [availability.md](availability.md) |
 | d64 | Componente Agenda único (sin flechas de día) | [availability.md](availability.md) |
+| d65 | Turno vs sobreturno y permisos (asignar desde Mis pacientes) | [appointments.md](appointments.md) |

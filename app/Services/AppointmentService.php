@@ -98,7 +98,7 @@ class AppointmentService
     /**
      * The professional books a linked patient on their own agenda. A free calculated slot only inserts the
      * appointment; any other future start becomes a sobreturno (short window + insert, same contract as
-     * staff, d59) when the professional may create windows (`own.availability.create`).
+     * staff, d59) when the professional may overbook (`own.appointments.overbook`, d65).
      *
      * @return array{appointment: Appointment, overbook: bool}
      */
@@ -118,7 +118,7 @@ class AppointmentService
             ]);
         }
 
-        if ($this->availability->isBookableSlot($professional, Carbon::parse($startsAt)) || ! Permission::OwnAvailabilityCreate->allows($actor)) {
+        if ($this->availability->isBookableSlot($professional, Carbon::parse($startsAt)) || ! Permission::OwnAppointmentsOverbook->allows($actor)) {
             return [
                 'appointment' => $this->insertReservation($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId),
                 'overbook' => false,
@@ -135,19 +135,19 @@ class AppointmentService
 
     /**
      * Staff books a slot for any patient. If `$startsAt` is already a free calculated slot, only inserts the
-     * appointment. Otherwise creates a short window of `slot_duration_minutes` (sobreturno) and then inserts.
-     * The professional_patient link is created if missing.
+     * appointment. Otherwise, with `$allowOverbook` (`appointments.overbook`, d65), creates a short window of
+     * `slot_duration_minutes` (sobreturno) and then inserts. The professional_patient link is created if missing.
      *
      * @return array{appointment: Appointment, overbook: bool}
      */
-    public function assignAsStaff(Professional $professional, int $patientId, string $startsAt, int $specialtyId, ?int $healthInsuranceId = null): array
+    public function assignAsStaff(Professional $professional, int $patientId, string $startsAt, int $specialtyId, ?int $healthInsuranceId = null, bool $allowOverbook = true): array
     {
         $patient = Patient::query()->findOrFail($patientId);
         $this->assertSpecialtyOfProfessional($professional, $specialtyId);
 
         $start = Carbon::parse($startsAt);
 
-        if ($this->availability->isBookableSlot($professional, $start)) {
+        if ($this->availability->isBookableSlot($professional, $start) || ! $allowOverbook) {
             return [
                 'appointment' => $this->insertReservation($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId),
                 'overbook' => false,
@@ -213,7 +213,8 @@ class AppointmentService
 
     /**
      * Moves a reservation that has not started to another slot of the same professional (d51): UPDATE of the
-     * same row (keeps id, patient, specialty; clears the attendance mark). `$allowOverbook` (staff): a start
+     * same row (keeps id, patient, specialty; clears the attendance mark). `$allowOverbook` (staff, or the
+     * professional of the agenda, d65): a start
      * outside every window becomes a sobreturno (short window + move), same contract as `assignAsStaff`.
      *
      * @return array{appointment: Appointment, overbook: bool}

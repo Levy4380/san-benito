@@ -18,6 +18,7 @@ Matriz v1 (acciones × rol). Los nombres de permiso están en la tabla siguiente
 | Ver huecos calculados de un professional | Sí | Propios (agenda) | Sí | Sí |
 | Reservar (insertar cita en un hueco) | Sí | No | No | No |
 | **Asignar** paciente a un hueco calculado | No | Sí (propios + solo vinculados) | Sí (cualquier professional, cualquier paciente; vincula si falta, d42) | Sí (ídem admin) |
+| **Sobreturno** (asignar fuera de franja, d65) | No | Sí (su agenda, vinculados) | Sí (cualquier professional) | Sí |
 | Cancelar reserva (borrar fila) | Propias | De su agenda | Cualquiera | Cualquiera |
 | Marcar Atendido / Ausente (D7) | No | De su agenda | Cualquiera | Cualquiera |
 | Marcar cirugía Atendida / Ausente (d52) | No | Propias | Cualquiera | Cualquiera |
@@ -53,6 +54,8 @@ Catálogo permiso → rutas actuales → roles v1 (`App\Enums\Permission`):
 | `appointments.attendance` | mismo PATCH (cualquier reserva) | admin, super_admin |
 | `own.appointments.reschedule` | `GET /appointments/{appointment}/reschedule-options` + `PATCH /appointments/{appointment}/reschedule` (reservas de su agenda, solo huecos libres, d51) | professional |
 | `appointments.reschedule` | mismos endpoints (cualquier reserva, + sobreturno) | admin, super_admin |
+| `own.appointments.overbook` | sobreturno (fuera de franja) en su agenda: `POST /appointments` y Reprogramar (d65) | professional |
+| `appointments.overbook` | sobreturno en cualquier agenda: `POST /appointments` y Reprogramar (d65) | admin, super_admin |
 | `own.agenda.view` | `GET /profesional/agenda` (`date`, `panel`, `patient_id`), `GET /profesional/buscar/mis-turnos` | professional |
 | `own.appointments.assign` | `GET /professionals/{professional}/slot-options` (propia), `GET /patients/search` (vinculados), `POST /appointments` (d45) | professional |
 | `appointments.assign` | `POST /appointments`, `GET /patients/search`, `slot-options` con `canOverbook` (d45; modal **Asignar turno** / **Cargar sobreturno** / huecos de la timeline staff del catálogo, d42/d46) | admin, super_admin |

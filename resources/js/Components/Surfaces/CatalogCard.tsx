@@ -5,7 +5,7 @@ import { phoneInteractivePadClass } from '@/lib/mobile-chrome';
 import { cn } from '@/lib/utils';
 import { Slot } from '@radix-ui/react-slot';
 import { Link } from '@inertiajs/react';
-import { CalendarClock, CalendarDays, IdCard, Link2, UserPlus } from 'lucide-react';
+import { CalendarClock, CalendarDays, IdCard, Link2, Stethoscope, UserPlus } from 'lucide-react';
 import { useLayoutEffect, useRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 
 const catalogCardBase = cn(
@@ -16,12 +16,13 @@ const catalogCardBase = cn(
 const catalogCardInteractive = cn('cursor-pointer hover:border-accent', focusVisibleClass);
 
 export type CatalogAction =
-    | { kind: 'info'; href: string; name?: string }
-    | { kind: 'info'; onClick: () => void; name?: string }
+    | { kind: 'info'; href: string; name?: string; label?: string }
+    | { kind: 'info'; onClick: () => void; name?: string; label?: string }
     | { kind: 'slots'; href: string }
     | { kind: 'agenda'; href: string; name?: string }
     | { kind: 'agenda'; onClick: () => void; name?: string }
-    | { kind: 'assign'; onClick: () => void }
+    | { kind: 'assign'; onClick: () => void; short?: boolean }
+    | { kind: 'surgery'; onClick: () => void; name?: string }
     | { kind: 'link'; onClick: () => void; pending?: boolean };
 
 export type CatalogLayout = 'grid' | 'list';
@@ -62,6 +63,7 @@ function CatalogActionButtons({ actions, className }: { actions: CatalogAction[]
             {actions.map((action) => {
                 if (action.kind === 'info') {
                     const aria = action.name ? `Abrir ficha de ${action.name}` : 'Abrir ficha';
+                    const label = action.label ?? 'Abrir ficha';
                     const icon = <IdCard className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />;
 
                     if ('onClick' in action) {
@@ -77,7 +79,7 @@ function CatalogActionButtons({ actions, className }: { actions: CatalogAction[]
                                 onClick={action.onClick}
                             >
                                 {icon}
-                                <span className="max-md:sr-only">Abrir ficha</span>
+                                <span className="max-md:sr-only">{label}</span>
                             </Btn>
                         );
                     }
@@ -86,7 +88,7 @@ function CatalogActionButtons({ actions, className }: { actions: CatalogAction[]
                         <Btn key={`info-${action.href}`} size="sm" variant="outline" className={infoPhoneClass} asChild>
                             <Link href={action.href} aria-label={aria} title={aria}>
                                 {icon}
-                                <span className="max-md:sr-only">Abrir ficha</span>
+                                <span className="max-md:sr-only">{label}</span>
                             </Link>
                         </Btn>
                     );
@@ -128,9 +130,20 @@ function CatalogActionButtons({ actions, className }: { actions: CatalogAction[]
 
                 if (action.kind === 'assign') {
                     return (
-                        <Btn key="assign" type="button" size="sm" aria-label="Asignar turno" onClick={action.onClick}>
+                        <Btn key="assign" type="button" size="sm" aria-label="Asignar turno" title="Asignar turno" onClick={action.onClick}>
                             <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                            Asignar<span className="max-md:hidden">&nbsp;turno</span>
+                            Asignar{action.short ? null : <span className="max-md:hidden">&nbsp;turno</span>}
+                        </Btn>
+                    );
+                }
+
+                if (action.kind === 'surgery') {
+                    const aria = action.name ? `Solicitar cirugía para ${action.name}` : 'Solicitar cirugía';
+
+                    return (
+                        <Btn key="surgery" type="button" size="sm" variant="outline" aria-label={aria} title={aria} onClick={action.onClick}>
+                            <Stethoscope className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                            Solicitar
                         </Btn>
                     );
                 }

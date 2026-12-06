@@ -232,9 +232,9 @@ class AgendaService
     }
 
     /**
-     * Windows overlapping the day, bookings of the day (patient + specialty) and the server wall clock.
+     * Windows overlapping the day, bookings of the day (patient + specialty), scheduled surgeries (d61) and the server wall clock.
      *
-     * @return array{windows: Collection<int, AvailabilityWindow>, appointments: Collection<int, Appointment>, now: string}
+     * @return array{windows: Collection<int, AvailabilityWindow>, appointments: Collection<int, Appointment>, surgeries: Collection<int, Surgery>, now: string}
      */
     public function dayTimeline(Professional $professional, Carbon $day): array
     {
@@ -249,6 +249,12 @@ class AgendaService
                 ->with(['patient', 'specialty', 'professional.specialties'])
                 ->orderBy('starts_at')
                 ->get(),
+            /* d61/d65: the professional's scheduled surgeries block the day (no sobreturno over them). */
+            'surgeries' => Surgery::query()
+                ->with(['patient'])
+                ->scheduledForProfessionalOverlapping($professional->id, $dayStart, $dayEnd)
+                ->orderBy('starts_at')
+                ->get(['id', 'patient_id', 'professional_id', 'starts_at', 'ends_at', 'status', 'note']),
             'now' => now()->format('Y-m-d H:i:s'),
         ];
     }

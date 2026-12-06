@@ -27,7 +27,8 @@ type Props<T> = {
     className?: string;
 };
 
-const cellPad = 'px-[var(--space-sm)] py-[0.6rem]';
+/* Phones: tighter cells; the table scrolls sideways inside its surface. */
+const cellPad = 'px-[0.6rem] py-[0.5rem] md:px-[var(--space-sm)] md:py-[0.6rem]';
 
 /** Reusable table: hairline surface, sticky header, columns configured per listing. */
 export default function DataTable<T>({ columns, rows, rowKey, label, className }: Props<T>) {
@@ -66,7 +67,7 @@ export default function DataTable<T>({ columns, rows, rowKey, label, className }
                                         'border-rule border-b align-middle',
                                         column.mono && 'font-mono',
                                         column.fit && 'w-px whitespace-nowrap',
-                                        column.primary && 'font-display text-[length:var(--text-md)] font-semibold',
+                                        column.primary && 'font-display text-[length:var(--text-md)] font-semibold max-md:min-w-[9rem]',
                                         column.className,
                                     )}
                                 >

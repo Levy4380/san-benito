@@ -327,6 +327,21 @@ class ProfessionalSurgeriesTest extends TestCase
             ->get('/profesional/cirugias/calendario?date=2026-10-01')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('scheduling', false)->where('date', '2026-10-01'));
+
+        // d68: the week from `start` paints only own surgeries; a week that leaves the 20th out has none.
+        $this->actingAs($mine->user)
+            ->get('/profesional/cirugias/calendario?date=2026-10-20&start=2026-10-18')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('weekStart', '2026-10-18')
+                ->has('weekSurgeries', 1)
+                ->where('weekSurgeries.0.id', $own->id)
+                ->has('weekDoctorAppointments', 0));
+
+        $this->actingAs($mine->user)
+            ->get('/profesional/cirugias/calendario?date=2026-10-21&start=2026-10-21')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('weekStart', '2026-10-21')->has('weekSurgeries', 0));
     }
 
     public function test_portal_schedule_defaults_to_tomorrow_and_uses_institutional_busy(): void

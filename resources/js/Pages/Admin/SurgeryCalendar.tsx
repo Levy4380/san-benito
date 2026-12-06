@@ -1,4 +1,5 @@
 import Agenda from '@/Components/Agenda/Agenda';
+import WeekAgenda, { type WeekAgendaBlock, type WeekFreeSlot } from '@/Components/Agenda/WeekAgenda';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import { DialogActions, useConfirm } from '@/Components/Feedback/ConfirmModal';
@@ -8,7 +9,7 @@ import Time24 from '@/Components/Form/Time24';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import SurgeryDetailDialog from '@/Components/Surgeries/SurgeryDetailDialog';
 import { clinicHours, clockMinutes, useClinic } from '@/lib/clinic';
-import { formatDateLabel, pad2 } from '@/lib/datetime';
+import { addDays, formatDateLabel, pad2, wallDate } from '@/lib/datetime';
 import { hasPermission, Permission, type PermissionName } from '@/lib/permissions';
 import { surgeryRange } from '@/lib/surgery';
 import { cn } from '@/lib/utils';
@@ -35,6 +36,14 @@ export type SurgeryCalendarProps = {
     busySurgeries?: SurgeryRecord[];
     /** d61: while scheduling, the requesting professional's reservations of the day (they also block). */
     doctorAppointments?: AppointmentRecord[];
+    /** d68: first day of the week shown when the calendar has room. */
+    weekStart?: string;
+    /** d68: scheduled surgeries of that week (painted). */
+    weekSurgeries?: SurgeryRecord[];
+    /** d68: institutional busy of the week for free cells while scheduling; defaults to weekSurgeries. */
+    weekBusySurgeries?: SurgeryRecord[];
+    /** d68: while scheduling, the requesting professional's reservations of the week. */
+    weekDoctorAppointments?: AppointmentRecord[];
     basePath?: string;
     createPermission?: PermissionName;
     hideProfessional?: boolean;
@@ -57,6 +66,10 @@ export default function AdminSurgeryCalendar({
     daySurgeries,
     busySurgeries,
     doctorAppointments = [],
+    weekStart = date,
+    weekSurgeries = [],
+    weekBusySurgeries,
+    weekDoctorAppointments = [],
     basePath = '/admin/cirugias',
     createPermission = Permission.SurgeriesCreate,
     hideProfessional = false,
@@ -70,25 +83,34 @@ export default function AdminSurgeryCalendar({
     const [start, setStart] = useState(suggestion?.starts_at ?? '');
     const [end, setEnd] = useState(suggestion?.ends_at ?? '');
     const seenDate = useRef(date);
+    /* A free cell picked on another day of the week: applied once that day arrives (instead of the suggestion). */
+    const pendingPick = useRef<{ date: string; start: string; end: string } | null>(null);
     const { ask, dialog } = useConfirm();
     const canCreate = !scheduling && hasPermission(page.props.auth.user?.permissions, createPermission);
     const clashBusy = busySurgeries ?? daySurgeries;
+    const clinic = useClinic();
 
     if (seenDate.current !== date) {
         seenDate.current = date;
-        setStart(suggestion?.starts_at ?? '');
-        setEnd(suggestion?.ends_at ?? '');
+        const pick = pendingPick.current?.date === date ? pendingPick.current : null;
+        pendingPick.current = null;
+        setStart(pick?.start ?? suggestion?.starts_at ?? '');
+        setEnd(pick?.end ?? suggestion?.ends_at ?? '');
     }
 
-    const visit = (next: { date?: string; month?: string }) => {
+    const visit = (next: { date?: string; month?: string; start?: string }) => {
         const path = scheduling && surgery ? `${basePath}/${surgery.id}/programar` : `${basePath}/calendario`;
-        router.get(path, { date: next.date ?? date, month: next.month ?? month, from }, { preserveState: true, preserveScroll: true });
+        router.get(
+            path,
+            { date: next.date ?? date, month: next.month ?? month, start: next.start ?? weekStart, from },
+            { preserveState: true, preserveScroll: true },
+        );
     };
 
     /** d51: moving a surgery that is already scheduled (same screen and rules). */
     const rescheduling = scheduling && surgery?.status === 'scheduled';
     const check = scheduling ? scheduleCheck(date, start, end, now, clashBusy, doctorAppointments, surgery?.professional?.display_name) : null;
-    const openSurgery = daySurgeries.find((item) => item.id === openId) ?? null;
+    const openSurgery = [...daySurgeries, ...weekSurgeries].find((item) => item.id === openId) ?? null;
     const subtitle =
         scheduling && surgery ? (
             <>
@@ -105,6 +127,7 @@ export default function AdminSurgeryCalendar({
     const controls =
         scheduling && surgery && check ? (
             <ScheduleControls
+                date={date}
                 start={start}
                 submitLabel={rescheduling ? 'Reprogramar' : 'Programar'}
                 end={end}
@@ -135,7 +158,124 @@ export default function AdminSurgeryCalendar({
             />
         ) : null;
 
-    /* The shared agenda (« [fecha ▾] », the week strip and the day); today is selected on arrival. */
+    const legend = [
+        { tone: 'empty' as const, label: 'Sin cirugías' },
+        { tone: 'has' as const, label: 'Con cirugías' },
+        { tone: 'full' as const, label: '3 o más' },
+    ];
+
+    /* d68: the week. Surgeries as blocks; while scheduling, the doctor's turnos, the preview and free cells too. */
+    const weekBlocks: WeekAgendaBlock[] = [
+        ...weekSurgeries.flatMap((item) =>
+            item.starts_at && item.ends_at
+                ? [
+                      {
+                          key: `surgery-${item.id}`,
+                          starts_at: item.starts_at,
+                          ends_at: item.ends_at,
+                          title: item.patient?.name ?? 'Cirugía',
+                          subtitle: hideProfessional ? null : item.professional?.display_name,
+                      },
+                  ]
+                : [],
+        ),
+        ...(scheduling
+            ? weekDoctorAppointments.map((appointment) => ({
+                  key: `appointment-${appointment.id}`,
+                  starts_at: appointment.starts_at,
+                  ends_at: appointment.ends_at,
+                  title: `Turno · ${appointment.patient?.name ?? 'paciente'}`,
+                  tone: 'appointment' as const,
+              }))
+            : []),
+        ...(scheduling && check && start !== '' && end !== '' && toMinutes(end) > toMinutes(start)
+            ? [
+                  {
+                      key: 'preview',
+                      starts_at: `${date} ${start}:00`,
+                      ends_at: `${date} ${end}:00`,
+                      title: 'Esta cirugía',
+                      tone: check.ok ? ('ok' as const) : ('danger' as const),
+                  },
+              ]
+            : []),
+    ];
+    const weekFree: WeekFreeSlot[] = scheduling
+        ? Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)).flatMap((day) => {
+              const hours = clinicHours(day, clinic);
+              if (!hours || day < today) {
+                  return [];
+              }
+              const busy = [...(weekBusySurgeries ?? weekSurgeries), ...weekDoctorAppointments].filter(
+                  (item) => item.starts_at && item.ends_at && wallDate(item.starts_at) <= day && wallDate(item.ends_at) >= day,
+              );
+              const cells: WeekFreeSlot[] = [];
+              for (let minute = clockMinutes(hours.opensAt); minute + 30 <= clockMinutes(hours.closesAt); minute += 30) {
+                  const from = `${day} ${fromMinutes(minute)}:00`;
+                  const to = `${day} ${fromMinutes(minute + 30)}:00`;
+                  if (from <= now || busy.some((item) => (item.starts_at as string) < to && from < (item.ends_at as string))) {
+                      continue;
+                  }
+                  cells.push({ starts_at: from, ends_at: to, label: '+ Programar' });
+              }
+
+              return cells;
+          })
+        : [];
+
+    /* A free cell: 1 h from there, cut at the next busy block or the closing hour. */
+    const pickCell = (startsAt: string) => {
+        const day = startsAt.slice(0, 10);
+        const from = toMinutes(startsAt.slice(11, 16));
+        const hours = clinicHours(day, clinic);
+        const limits = [
+            from + 60,
+            hours ? clockMinutes(hours.closesAt) : from + 60,
+            ...[...(weekBusySurgeries ?? weekSurgeries), ...weekDoctorAppointments]
+                .filter((item) => item.starts_at && wallDate(item.starts_at) === day && toMinutes(item.starts_at.slice(11, 16)) > from)
+                .map((item) => toMinutes((item.starts_at as string).slice(11, 16))),
+        ];
+        const next = { date: day, start: fromMinutes(from), end: fromMinutes(Math.min(...limits)) };
+
+        if (day === date) {
+            setStart(next.start);
+            setEnd(next.end);
+
+            return;
+        }
+        pendingPick.current = next;
+        visit({ date: day, month: `${day.slice(0, 7)}-01` });
+    };
+
+    const week = (
+        <WeekAgenda
+            start={weekStart}
+            days={7}
+            now={now}
+            stepMinutes={30}
+            bands={[]}
+            blocks={weekBlocks}
+            freeSlots={weekFree}
+            onFreeSelect={scheduling ? pickCell : undefined}
+            onBlockSelect={
+                scheduling
+                    ? undefined
+                    : (block) => {
+                          if (typeof block.key === 'string' && block.key.startsWith('surgery-')) {
+                              setOpenId(Number(block.key.slice('surgery-'.length)));
+                          }
+                      }
+            }
+            onStartChange={(next) => visit({ date: next, start: next, month: `${next.slice(0, 7)}-01` })}
+            month={month}
+            tones={tones}
+            legend={legend}
+            onMonthChange={(next) => visit({ month: next })}
+            minDate={scheduling ? today : undefined}
+        />
+    );
+
+    /* The shared agenda (« [fecha ▾] », the week strip and the day; the week with room, d68). Today on arrival. */
     const agenda = (
         <Agenda
             month={month}
@@ -143,13 +283,12 @@ export default function AdminSurgeryCalendar({
             tones={tones}
             today={today}
             minDate={scheduling ? today : undefined}
-            onSelect={(next) => visit({ date: next, month: `${next.slice(0, 7)}-01` })}
+            weekStart={weekStart}
+            onSelect={(next, stripStart) => visit({ date: next, start: stripStart, month: `${next.slice(0, 7)}-01` })}
             onMonthChange={(next) => visit({ month: next })}
-            legend={[
-                { tone: 'empty', label: 'Sin cirugías' },
-                { tone: 'has', label: 'Con cirugías' },
-                { tone: 'full', label: '3 o más' },
-            ]}
+            legend={legend}
+            week={week}
+            dayClassName={controls ? undefined : 'mx-auto max-w-[48rem]'}
         >
             <SurgeryTimeline
                 date={date}
@@ -190,7 +329,7 @@ export default function AdminSurgeryCalendar({
                         <div className="shrink-0 lg:overflow-y-auto">{controls}</div>
                     </div>
                 ) : (
-                    <div className="mx-auto flex min-h-0 w-full max-w-[48rem] flex-1 flex-col">{agenda}</div>
+                    <div className="flex min-h-0 w-full flex-1 flex-col">{agenda}</div>
                 )}
             </PageScreen>
             {openSurgery ? (
@@ -224,6 +363,7 @@ export default function AdminSurgeryCalendar({
 }
 
 function ScheduleControls({
+    date,
     start,
     end,
     check,
@@ -236,6 +376,7 @@ function ScheduleControls({
     submitLabel,
 }: {
     submitLabel: string;
+    date: string;
     start: string;
     end: string;
     check: { ok: boolean; message: string };
@@ -248,6 +389,7 @@ function ScheduleControls({
 }) {
     return (
         <div className="grid gap-[var(--space-sm)]">
+            <p className="text-ink m-0 text-sm font-medium first-letter:uppercase">{formatDateLabel(date)}</p>
             <div className="flex flex-wrap gap-[var(--space-sm)]">
                 <Field label="Hora de inicio" htmlFor="schedule-start-h" flush>
                     <Time24 id="schedule-start" value={start} onChange={onStart} blank={start === ''} />

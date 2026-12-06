@@ -172,11 +172,8 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($patient->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start))
-            ->assertRedirect('/paciente/mis-turnos')
-            ->assertSessionHas('toast', function (array $toast) use ($start): bool {
-                return ($toast['variant'] ?? null) === 'ok'
-                    && $toast['message'] === 'Reservaste el turno. '.$start->format('Y-m-d').' · '.$start->format('H:i');
-            });
+            ->assertRedirect(route('patient.book.done', Appointment::query()->where('starts_at', $start->format('Y-m-d H:i:s'))->firstOrFail()))
+            ->assertSessionMissing('toast');
 
         $this->assertDatabaseCount('appointments', 1);
         $this->assertDatabaseHas('appointments', [
@@ -214,17 +211,14 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($patientA->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start, $cardio->id))
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $overflow = $start->copy()->addMinutes(20);
 
         $this->actingAs($patientB->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start, $derm->id))
-            ->assertRedirect('/paciente/mis-turnos')
-            ->assertSessionHas('toast', function (array $toast) use ($overflow): bool {
-                return ($toast['variant'] ?? null) === 'ok'
-                    && $toast['message'] === 'Reservaste el turno. '.$overflow->format('Y-m-d').' · '.$overflow->format('H:i');
-            });
+            ->assertRedirect(route('patient.book.done', Appointment::query()->where('starts_at', $overflow->format('Y-m-d H:i:s'))->firstOrFail()))
+            ->assertSessionMissing('toast');
 
         $this->assertDatabaseCount('appointments', 2);
         $this->assertDatabaseHas('appointments', [
@@ -287,11 +281,11 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($patientA->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start))
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $this->actingAs($patientB->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start))
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $this->assertDatabaseCount('appointments', 2);
         $this->assertDatabaseHas('appointments', [
@@ -324,7 +318,7 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($patientA->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start))
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $this->actingAs($patientB->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start))
@@ -946,7 +940,7 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($patient->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start, $cardio->id))
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $this->assertDatabaseCount('appointments', 1);
         $this->assertTrue(Schema::hasColumn('appointments', 'specialty_id'));
@@ -1000,7 +994,7 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($patient->user)
             ->post('/professionals/'.$sooner->id.'/appointments', $this->reservationPayload($sooner, $soon, $cardio->id))
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $this->actingAs($patient->user)
             ->get('/paciente/reserva?coverage=particular&specialty_id='.$cardio->id)

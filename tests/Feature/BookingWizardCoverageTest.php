@@ -132,7 +132,7 @@ class BookingWizardCoverageTest extends TestCase
                 'starts_at' => $start->format('Y-m-d H:i:s'),
                 'specialty_id' => $cardio->id,
             ])
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $this->assertDatabaseHas('appointments', [
             'professional_id' => $unlinked->id,

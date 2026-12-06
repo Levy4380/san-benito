@@ -26,6 +26,7 @@ use App\Http\Controllers\BookingWizardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MyAppointmentsController;
 use App\Http\Controllers\MyPatientsController;
+use App\Http\Controllers\PatientBookingDoneController;
 use App\Http\Controllers\PatientHomeController;
 use App\Http\Controllers\PatientProfileController;
 use App\Http\Controllers\PatientSearchController;
@@ -198,11 +199,17 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware(Permission::middleware(Permission::AppointmentsBook))->group(function () {
             Route::get('/reserva', [BookingWizardController::class, 'index'])->name('book');
+            Route::get('/reserva/listo/{appointment}', [PatientBookingDoneController::class, 'show'])
+                ->whereNumber('appointment')
+                ->name('book.done');
         });
 
         Route::middleware(Permission::middleware(Permission::OwnAppointmentsView))->group(function () {
             Route::get('/mis-turnos', [MyAppointmentsController::class, 'index'])->name('my-appointments');
             Route::get('/mis-turnos/historial', [MyAppointmentsController::class, 'history'])->name('my-appointments.history');
+            Route::get('/mis-turnos/{appointment}/calendario.ics', [PatientBookingDoneController::class, 'calendar'])
+                ->whereNumber('appointment')
+                ->name('my-appointments.calendar');
         });
 
         Route::middleware(Permission::middleware(Permission::ProfessionalsBrowse))->group(function () {

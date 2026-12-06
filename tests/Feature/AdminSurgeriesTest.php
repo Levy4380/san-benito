@@ -441,7 +441,12 @@ class AdminSurgeriesTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin/cirugias/calendario?date=2026-10-01')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->where('scheduling', false)->where('date', '2026-10-01'));
+            ->assertInertia(fn ($page) => $page
+                ->where('scheduling', false)
+                ->where('date', '2026-10-01')
+                // d68: without `start` the week starts on the selected day.
+                ->where('weekStart', '2026-10-01')
+                ->has('weekSurgeries', 0));
 
         $this->actingAs($admin)
             ->getJson('/admin/cirugias/'.$surgery->id.'/solicitar')

@@ -1,4 +1,4 @@
-import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal';
+import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import AssociateHealthInsurancesForm from '@/Components/Professionals/AssociateHealthInsurancesForm';
 import AssociateSpecialtiesForm from '@/Components/Professionals/AssociateSpecialtiesForm';
@@ -15,10 +15,9 @@ type Props = {
     professional: ProfessionalRecord;
     specialties: Specialty[];
     onDismiss: () => void;
-    onOpenAgenda: () => void;
 };
 
-export default function ProfessionalInfoModal({ professional, specialties, onDismiss, onOpenAgenda }: Props) {
+export default function ProfessionalInfoModal({ professional, specialties, onDismiss }: Props) {
     const { auth } = usePage<SharedData>().props;
     const canAssociateSpecialties = hasPermission(auth.user?.permissions, Permission.SpecialtiesManage);
     const canAssociateHealthInsurances = hasPermission(auth.user?.permissions, Permission.HealthInsurancesManage);
@@ -32,7 +31,7 @@ export default function ProfessionalInfoModal({ professional, specialties, onDis
 
     return (
         <>
-            <ConfirmDialog title={professional.display_name} message="Datos del profesional." onDismiss={onDismiss} kind="info">
+            <ConfirmDialog title={professional.display_name} onDismiss={onDismiss} kind="info">
                 <div className="max-h-[min(60dvh,calc(100dvh-10rem))] overflow-y-auto">
                     <ProfessionalProfileFields
                         professional={professional}
@@ -40,20 +39,13 @@ export default function ProfessionalInfoModal({ professional, specialties, onDis
                         healthInsuranceAction={canAssociateHealthInsurances ? editButton('insurances') : undefined}
                     />
                 </div>
-                <DialogActions>
-                    <Btn type="button" onClick={onOpenAgenda}>
-                        Ver agenda
-                    </Btn>
-                </DialogActions>
             </ConfirmDialog>
             {editing === 'specialties' ? (
                 <ConfirmDialog title="Especialidades" message={professional.display_name} onDismiss={() => setEditing(null)} kind="info">
                     <AssociateSpecialtiesForm professional={professional} specialties={specialties} onSaved={() => setEditing(null)} />
                 </ConfirmDialog>
             ) : null}
-            {editing === 'insurances' ? (
-                <HealthInsuranceEditor professional={professional} onDismiss={() => setEditing(null)} />
-            ) : null}
+            {editing === 'insurances' ? <HealthInsuranceEditor professional={professional} onDismiss={() => setEditing(null)} /> : null}
         </>
     );
 }

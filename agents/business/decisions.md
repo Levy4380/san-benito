@@ -74,4 +74,10 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d66 | Turno vs sobreturno y permisos (asignar desde Mis pacientes) | [appointments.md](appointments.md) |
 | d67 | Listados de personas: vistas Lista y Tabla | [pages.md](pages.md) |
 | d68 | La agenda muestra la semana si tiene espacio, el día si no | [availability.md](availability.md) |
+| d71 | Todos los listados son tablas con Ver y Acciones | [pages.md](pages.md) |
+| d72 | Todos los listados paginados en el servidor (25 por página) | [pages.md](pages.md) |
+| d73 | Buscadores: X para limpiar dentro del campo y «Refinar búsqueda» en drawer | [pages.md](pages.md) |
+| d74 | Mis pacientes busca solo vinculados; Vincular paciente en modal | [patients.md](patients.md) |
+| d75 | Tablas: «Info» en vez de «Ver» y Acciones en drawer | [pages.md](pages.md) |
+| d76 | Fichas de paciente y profesional en bloques compactos | [pages.md](pages.md) |
 | d77 | Flujo de reserva del paciente: inicio, Confirmar y Listo | [appointments.md](appointments.md) |

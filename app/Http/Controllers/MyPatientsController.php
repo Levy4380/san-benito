@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\LinkPatientRequest;
 use App\Services\ProfessionalPatientService;
 use App\Services\ProfessionalService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -30,10 +31,7 @@ class MyPatientsController extends Controller
         );
 
         return Inertia::render('Professional/MyPatients', [
-            'patients' => $links->patientsFor($professional, $insurance['id'], $specialty['id']),
-            'candidates' => $term !== ''
-                ? $links->searchRegisteredPatients($term, $professional, $insurance['id'], $specialty['id'])
-                : collect(),
+            'patients' => $links->patientsFor($professional, $insurance['id'], $specialty['id'], $term),
             'healthInsurances' => $professional->healthInsurances->map(fn ($insurance) => [
                 'id' => $insurance->id,
                 'name' => $insurance->name,
@@ -47,6 +45,22 @@ class MyPatientsController extends Controller
                 'health_insurance_id' => $insurance['value'],
                 'specialty_id' => $specialty['value'],
             ],
+        ]);
+    }
+
+    /**
+     * «Vincular paciente» (d74): patients not linked to this professional yet, by name, DNI or email (2+ chars, up to 25).
+     */
+    public function candidates(
+        Request $request,
+        ProfessionalService $professionals,
+        ProfessionalPatientService $links,
+    ): JsonResponse {
+        $professional = $professionals->forUser($request->user());
+        $term = $request->string('q')->toString();
+
+        return response()->json([
+            'candidates' => $links->searchRegisteredPatients($term, $professional),
         ]);
     }
 

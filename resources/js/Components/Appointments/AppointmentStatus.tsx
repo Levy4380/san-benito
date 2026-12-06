@@ -27,10 +27,7 @@ export function AppointmentStatusBadge({ status, className }: { status: Appointm
 export function useCanMarkAttendance(): boolean {
     const permissions = usePage<SharedData>().props.auth.user?.permissions;
 
-    return (
-        hasPermission(permissions, Permission.AppointmentsAttendance) ||
-        hasPermission(permissions, Permission.OwnAppointmentsAttendance)
-    );
+    return hasPermission(permissions, Permission.AppointmentsAttendance) || hasPermission(permissions, Permission.OwnAppointmentsAttendance);
 }
 
 /**

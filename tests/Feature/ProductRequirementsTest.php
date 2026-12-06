@@ -67,26 +67,26 @@ class ProductRequirementsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Professionals/Index')
-                ->has('professionals', 2)
+                ->has('professionals.data', 2)
                 ->where('filters.specialty_id', 'all')
                 ->where('filters.q', '')
-                ->where('professionals.0.name', 'Ana Pérez')
-                ->where('professionals.1.name', 'Luis Gómez'));
+                ->where('professionals.data.0.name', 'Ana Pérez')
+                ->where('professionals.data.1.name', 'Luis Gómez'));
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales?specialty_id='.$specialty->id)
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('professionals', 1));
+            ->assertInertia(fn ($page) => $page->has('professionals.data', 1));
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales?q=Ana')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('professionals', 1));
+            ->assertInertia(fn ($page) => $page->has('professionals.data', 1));
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales?q=Sin')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('professionals', 0));
+            ->assertInertia(fn ($page) => $page->has('professionals.data', 0));
 
         $derm = Specialty::query()->where('name', 'Dermatología')->firstOrFail();
         $pedia = Specialty::query()->where('name', 'Pediatría')->firstOrFail();
@@ -96,21 +96,21 @@ class ProductRequirementsTest extends TestCase
             ->get('/paciente/profesionales?specialty_id='.$specialty->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('professionals', 2)
-                ->where('professionals.0.name', 'Ana Pérez')
-                ->where('professionals.1.name', 'Ana Dual'));
+                ->has('professionals.data', 2)
+                ->where('professionals.data.0.name', 'Ana Pérez')
+                ->where('professionals.data.1.name', 'Ana Dual'));
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales?specialty_id='.$derm->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('professionals', 1)
-                ->where('professionals.0.name', 'Ana Dual'));
+                ->has('professionals.data', 1)
+                ->where('professionals.data.0.name', 'Ana Dual'));
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales?specialty_id='.$pedia->id)
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('professionals', 0));
+            ->assertInertia(fn ($page) => $page->has('professionals.data', 0));
     }
 
     public function test_professionals_belong_to_specialties_via_pivot_not_foreign_key(): void
@@ -765,26 +765,35 @@ class ProductRequirementsTest extends TestCase
         $this->actingAs($professional->user)
             ->get('/profesional/mis-pacientes')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('patients', 1));
+            ->assertInertia(fn ($page) => $page->has('patients.data', 1));
 
         $this->actingAs($professional->user)
             ->get('/profesional/mis-pacientes?q=3399')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('candidates', 1)->has('patients', 1));
+            /* d74: the search of «Mis pacientes» only looks among the linked patients. */
+            ->assertInertia(fn ($page) => $page->has('patients.data', 1)->where('patients.data.0.id', $own->id));
 
         $this->actingAs($professional->user)
-            ->get('/profesional/mis-pacientes?q=Ot')
+            ->get('/profesional/mis-pacientes?q=Otro')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('candidates', 1)->has('patients', 1));
+            ->assertInertia(fn ($page) => $page->has('patients.data', 0));
+
+        /* d74: unlinked patients are found from «Vincular paciente». */
+        $this->actingAs($professional->user)
+            ->getJson('/my-patients/candidates?q=3399')
+            ->assertOk()
+            ->assertJsonCount(0, 'candidates');
 
         $this->actingAs($professional->user)
-            ->get('/profesional/mis-pacientes?q=otro.unico')
+            ->getJson('/my-patients/candidates?q=otro.unico')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->has('candidates', 1)
-                ->where('candidates.0.user.email', 'otro.unico@example.com')
-                ->has('patients', 1)
-                ->where('patients.0.id', $own->id));
+            ->assertJsonCount(1, 'candidates')
+            ->assertJsonPath('candidates.0.user.email', 'otro.unico@example.com');
+
+        $patientUser = $this->makePatient(['name' => 'Sin Permiso']);
+        $this->actingAs($patientUser->user)
+            ->getJson('/my-patients/candidates?q=Otro')
+            ->assertForbidden();
     }
 
     public function test_17_post_login_and_register_go_to_portal_homes(): void
@@ -1234,8 +1243,8 @@ class ProductRequirementsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Appointments/History')
-                ->has('appointments', 1)
-                ->where('appointments.0.starts_at', $past->format('Y-m-d H:i:s')));
+                ->has('appointments.data', 1)
+                ->where('appointments.data.0.starts_at', $past->format('Y-m-d H:i:s')));
 
         $this->actingAs($this->makeProfessional()->user)
             ->get('/paciente/mis-turnos/historial')

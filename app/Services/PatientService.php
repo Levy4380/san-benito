@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Enums\Permission;
 use App\Models\Patient;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
@@ -171,9 +171,11 @@ class PatientService
     }
 
     /**
-     * @return Collection<int, Patient>
+     * Admin Pacientes, 25 per page (d72).
+     *
+     * @return LengthAwarePaginator<int, Patient>
      */
-    public function list(?string $term = null, ?int $healthInsuranceId = null)
+    public function list(?string $term = null, ?int $healthInsuranceId = null): LengthAwarePaginator
     {
         $query = Patient::query()
             ->with(['user', 'healthInsurances'])
@@ -195,7 +197,7 @@ class PatientService
             });
         }
 
-        return $query->get();
+        return $query->paginate(25)->withQueryString();
     }
 
     /**

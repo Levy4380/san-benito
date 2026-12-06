@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Professional;
 use App\Models\Specialty;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class ProfessionalSearchService
@@ -31,6 +33,24 @@ class ProfessionalSearchService
             return new Collection;
         }
 
+        return $this->query($specialtyId, $name, $onlyWithSpecialties)->get();
+    }
+
+    /**
+     * Professional listings (staff and portal), 25 per page (d72).
+     *
+     * @return LengthAwarePaginator<int, Professional>
+     */
+    public function paginate(?int $specialtyId, ?string $name, bool $onlyWithSpecialties = false): LengthAwarePaginator
+    {
+        return $this->query($specialtyId, $name, $onlyWithSpecialties)->paginate(25)->withQueryString();
+    }
+
+    /**
+     * @return Builder<Professional>
+     */
+    private function query(?int $specialtyId, ?string $name, bool $onlyWithSpecialties): Builder
+    {
         $query = Professional::query()->with(['specialties']);
 
         if ($onlyWithSpecialties) {
@@ -47,7 +67,7 @@ class ProfessionalSearchService
             $query->nameLike($name);
         }
 
-        return $query->orderBy('professionals.id')->get();
+        return $query->orderBy('professionals.id');
     }
 
     public function profile(Professional $professional): Professional

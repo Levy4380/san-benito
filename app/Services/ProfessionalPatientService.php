@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Patient;
 use App\Models\Professional;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
 
@@ -51,15 +52,23 @@ class ProfessionalPatientService
     }
 
     /**
-     * @return Collection<int, Patient>
+     * Linked patients of «Mis pacientes», 25 per page (d72).
+     *
+     * @return LengthAwarePaginator<int, Patient>
      */
-    public function patientsFor(Professional $professional, ?int $healthInsuranceId = null, ?int $specialtyId = null): Collection
+    public function patientsFor(Professional $professional, ?int $healthInsuranceId = null, ?int $specialtyId = null, string $term = ''): LengthAwarePaginator
     {
         $query = $professional->patients()->with(['user', 'healthInsurances'])->orderBy('patients.id');
+        $term = trim($term);
+
+        /* d74: the search of «Mis pacientes» only looks among the linked patients. */
+        if ($term !== '') {
+            $query->where(fn ($patients) => $this->matchTerm($patients, $term));
+        }
 
         $this->constrainPatients($query->getQuery(), $professional, $healthInsuranceId, $specialtyId);
 
-        return $query->get();
+        return $query->paginate(25)->withQueryString();
     }
 
     /**
@@ -75,17 +84,22 @@ class ProfessionalPatientService
 
         $query = Patient::query()
             ->with(['user', 'healthInsurances'])
-            ->where(function ($patients) use ($term) {
-                $patients->where('dni', 'like', '%'.$term.'%')
-                    ->orWhere('name', 'like', '%'.$term.'%')
-                    ->orWhere('email', 'like', '%'.$term.'%');
-            })
+            ->where(fn ($patients) => $this->matchTerm($patients, $term))
+            /* d72/d74: only patients not linked yet (the «Vincular paciente» modal). */
+            ->whereDoesntHave('professionals', fn ($professionals) => $professionals->whereKey($professional->id))
             ->orderBy('id')
             ->limit(25);
 
         $this->constrainPatients($query, $professional, $healthInsuranceId, $specialtyId);
 
         return $query->get();
+    }
+
+    private function matchTerm(mixed $patients, string $term): void
+    {
+        $patients->where('patients.dni', 'like', '%'.$term.'%')
+            ->orWhere('patients.name', 'like', '%'.$term.'%')
+            ->orWhere('patients.email', 'like', '%'.$term.'%');
     }
 
     private function constrainPatients(mixed $query, Professional $professional, ?int $healthInsuranceId, ?int $specialtyId): void

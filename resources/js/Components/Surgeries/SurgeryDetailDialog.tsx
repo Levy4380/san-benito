@@ -52,6 +52,33 @@ export function SurgeryStatusBadge({
     );
 }
 
+export type SurgeryActionOverrides = Pick<Props, 'canMarkRequested' | 'canApprove' | 'canSchedule'>;
+
+/**
+ * What the viewer may do with a surgery (detail footer and the table's «Acciones», d71): one place for the rules.
+ * Overrides: the professional's portal passes its own `own.*` capabilities.
+ */
+export function useSurgeryActionFlags(surgery: SurgeryRecord, { canMarkRequested, canApprove, canSchedule }: SurgeryActionOverrides = {}) {
+    const permissions = usePage<SharedData>().props.auth.user?.permissions;
+    const allowMarkRequested = canMarkRequested ?? hasPermission(permissions, Permission.SurgeriesRequest);
+    const allowApprove = canApprove ?? hasPermission(permissions, Permission.SurgeriesApprove);
+    const allowSchedule = canSchedule ?? hasPermission(permissions, Permission.SurgeriesSchedule);
+    /** d52: staff (`surgeries.attendance`) or the requesting professional (`own.surgeries.attendance`; server checks ownership). */
+    const allowAttendance =
+        hasPermission(permissions, Permission.SurgeriesAttendance) || hasPermission(permissions, Permission.OwnSurgeriesAttendance);
+    const started = surgery.status === 'scheduled' && surgery.starts_at !== null && appointmentStarted(surgery.starts_at);
+
+    return {
+        showMarkRequested: allowMarkRequested && surgery.status === 'pending',
+        showApprove: allowApprove && surgery.status === 'requested',
+        showSchedule: allowSchedule && surgery.status === 'to_schedule',
+        /** d51: a scheduled surgery that has not started can be moved (same screen and rules as Programar). */
+        showReschedule: allowSchedule && surgery.status === 'scheduled' && surgery.starts_at !== null && !appointmentStarted(surgery.starts_at),
+        showAttendance: allowAttendance && started,
+        started,
+    };
+}
+
 export default function SurgeryDetailDialog({
     surgery,
     section,
@@ -63,25 +90,16 @@ export default function SurgeryDetailDialog({
     canSchedule,
 }: Props) {
     const { auth } = usePage<SharedData>().props;
-    const permissions = auth.user?.permissions;
-    const allowMarkRequested = canMarkRequested ?? hasPermission(permissions, Permission.SurgeriesRequest);
-    const allowApprove = canApprove ?? hasPermission(permissions, Permission.SurgeriesApprove);
-    const allowSchedule = canSchedule ?? hasPermission(permissions, Permission.SurgeriesSchedule);
-    const showMarkRequested = allowMarkRequested && surgery.status === 'pending';
-    const showApprove = allowApprove && surgery.status === 'requested';
-    const showSchedule = allowSchedule && surgery.status === 'to_schedule';
-    /** d51: a scheduled surgery that has not started can be moved (same screen and rules as Programar). */
-    const showReschedule =
-        allowSchedule && surgery.status === 'scheduled' && surgery.starts_at !== null && !appointmentStarted(surgery.starts_at);
-    /** d52: staff (`surgeries.attendance`) or the requesting professional (`own.surgeries.attendance`; server checks ownership). */
-    const allowAttendance =
-        hasPermission(permissions, Permission.SurgeriesAttendance) || hasPermission(permissions, Permission.OwnSurgeriesAttendance);
-    const started = surgery.status === 'scheduled' && surgery.starts_at !== null && appointmentStarted(surgery.starts_at);
-    const showAttendance = allowAttendance && started;
-    const { attendance: surgeryAttendance, saving: attendanceSaving, mark: markAttendance } = useAttendance(
-        `/surgeries/${surgery.id}/attendance`,
-        surgery.attendance,
-    );
+    const { showMarkRequested, showApprove, showSchedule, showReschedule, showAttendance, started } = useSurgeryActionFlags(surgery, {
+        canMarkRequested,
+        canApprove,
+        canSchedule,
+    });
+    const {
+        attendance: surgeryAttendance,
+        saving: attendanceSaving,
+        mark: markAttendance,
+    } = useAttendance(`/surgeries/${surgery.id}/attendance`, surgery.attendance);
     const [saving, setSaving] = useState(false);
     const patient = surgery.patient;
     const professional = surgery.professional;
@@ -96,7 +114,14 @@ export default function SurgeryDetailDialog({
                     rows={[
                         ['Fecha', scheduled ? formatDateLabel(scheduled.starts.slice(0, 10)) : 'Sin horario'],
                         ...(scheduled
-                            ? ([['Horario', <span key="time" className="font-mono">{surgeryRange(scheduled.starts, scheduled.ends)}</span>]] as DetailRow[])
+                            ? ([
+                                  [
+                                      'Horario',
+                                      <span key="time" className="font-mono">
+                                          {surgeryRange(scheduled.starts, scheduled.ends)}
+                                      </span>,
+                                  ],
+                              ] as DetailRow[])
                             : []),
                         ['Obra social', surgery.health_insurance?.name ?? 'Particular'],
                         [
@@ -128,7 +153,7 @@ export default function SurgeryDetailDialog({
                     />
                 ) : null}
                 <DetailBlock title="Nota">
-                    <p className="m-0 whitespace-pre-wrap text-ink-2">{surgery.note}</p>
+                    <p className="text-ink-2 m-0 whitespace-pre-wrap">{surgery.note}</p>
                 </DetailBlock>
             </DetailBlocks>
             <DialogActions>

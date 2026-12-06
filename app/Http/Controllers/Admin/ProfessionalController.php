@@ -25,8 +25,8 @@ class ProfessionalController extends Controller
         $specialty = $search->parseSpecialtyFilter($request->input('specialty_id'));
         $name = $request->input('q');
 
-        $professionals = $search->search($specialty['id'], is_string($name) ? $name : null, true);
-        $professionals->load('healthInsurances')->makeVisible('dni');
+        $professionals = $search->paginate($specialty['id'], is_string($name) ? $name : null);
+        $professionals->getCollection()->load('healthInsurances')->makeVisible('dni');
 
         return Inertia::render('Admin/Professionals', [
             'professionals' => $professionals,

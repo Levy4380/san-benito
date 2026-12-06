@@ -11,23 +11,24 @@ import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import Catalog from '@/Components/Surfaces/Catalog';
-import { TableActionGrid } from '@/Components/Surfaces/DataTable';
+import { TableRowActions } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
-import type { HealthInsurance, PatientRecord, SharedData } from '@/types';
+import type { HealthInsurance, Paginated, PatientRecord, SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { UserPlus } from 'lucide-react';
+import { CalendarDays, Stethoscope, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
-    patients: PatientRecord[];
+    patients: Paginated<PatientRecord>;
     healthInsurances: HealthInsurance[];
     professionals: ProfessionalOption[];
     filters: { q: string; health_insurance_id: string };
 };
 
-export default function AdminPatients({ patients, healthInsurances, professionals, filters }: Props) {
+export default function AdminPatients({ patients: page, healthInsurances, professionals, filters }: Props) {
+    const patients = page.data;
     const [creating, setCreating] = useState(false);
     const [infoId, setInfoId] = useState<number | null>(null);
     const [agendaId, setAgendaId] = useState<number | null>(null);
@@ -65,47 +66,52 @@ export default function AdminPatients({ patients, healthInsurances, professional
                     <Catalog
                         applied={{ health_insurance_id: filters.health_insurance_id || 'all' }}
                         onApply={apply}
+                        page={page}
+                        pageLabel="pacientes"
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no hay pacientes.'}
-                        items={patients.map((patient) => ({
-                            key: patient.id,
-                            title: patient.name,
-                            chip: { label: patient.health_insurance ?? 'Particular' },
-                            meta: `DNI ${patient.dni}`,
-                            metaMono: true,
-                            actions: [
-                                { kind: 'info', name: patient.name, onClick: () => setInfoId(patient.id) },
-                                { kind: 'agenda', name: patient.name, onClick: () => setAgendaId(patient.id) },
-                            ],
-                        }))}
                         table={{
                             label: 'Pacientes',
                             rows: patients,
                             rowKey: (patient) => patient.id,
                             columns: [
+                                { key: 'name', header: 'Nombre', primary: true, cell: (patient) => patient.name },
+                                { key: 'dni', header: 'DNI', mono: true, fit: true, cell: (patient) => patient.dni },
+                                { key: 'health_insurance', header: 'Obra social', cell: (patient) => patient.health_insurance ?? 'Particular' },
                                 {
                                     key: 'actions',
                                     header: 'Acciones',
                                     fit: true,
+                                    /* d71: Ver = ficha; Acciones = agenda, asignar turno, solicitar cirugía (by permissions). */
                                     cell: (patient) => (
-                                        <TableActionGrid
-                                            columns={[
-                                                [
-                                                    { kind: 'info', name: patient.name, label: 'Ver ficha', onClick: () => setInfoId(patient.id) },
-                                                    { kind: 'agenda', name: patient.name, onClick: () => setAgendaId(patient.id) },
-                                                ],
-                                                [
-                                                    ...(canAssign ? [{ kind: 'assign' as const, onClick: () => setAssigning(patient) }] : []),
-                                                    ...(canRequestSurgery
-                                                        ? [{ kind: 'surgery' as const, name: patient.name, onClick: () => setRequesting(patient) }]
-                                                        : []),
-                                                ],
+                                        <TableRowActions
+                                            name={patient.name}
+                                            view={{ onClick: () => setInfoId(patient.id) }}
+                                            actions={[
+                                                { key: 'agenda', label: 'Ver agenda', icon: CalendarDays, onSelect: () => setAgendaId(patient.id) },
+                                                ...(canAssign
+                                                    ? [
+                                                          {
+                                                              key: 'assign',
+                                                              label: 'Asignar turno',
+                                                              icon: UserPlus,
+                                                              onSelect: () => setAssigning(patient),
+                                                          },
+                                                      ]
+                                                    : []),
+                                                ...(canRequestSurgery
+                                                    ? [
+                                                          {
+                                                              key: 'surgery',
+                                                              label: 'Solicitar cirugía',
+                                                              icon: Stethoscope,
+                                                              onSelect: () => setRequesting(patient),
+                                                          },
+                                                      ]
+                                                    : []),
                                             ]}
                                         />
                                     ),
                                 },
-                                { key: 'name', header: 'Nombre', primary: true, cell: (patient) => patient.name },
-                                { key: 'dni', header: 'DNI', mono: true, fit: true, cell: (patient) => patient.dni },
-                                { key: 'health_insurance', header: 'Obra social', cell: (patient) => patient.health_insurance ?? 'Particular' },
                             ],
                         }}
                         primary={<SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />}
@@ -129,16 +135,7 @@ export default function AdminPatients({ patients, healthInsurances, professional
                 </StageCard>
             </PageScreen>
             {creating ? <CreatePatientModal onDismiss={() => setCreating(false)} /> : null}
-            {infoId !== null ? (
-                <PatientInfoModal
-                    patientId={infoId}
-                    onDismiss={() => setInfoId(null)}
-                    onOpenAgenda={() => {
-                        setAgendaId(infoId);
-                        setInfoId(null);
-                    }}
-                />
-            ) : null}
+            {infoId !== null ? <PatientInfoModal patientId={infoId} onDismiss={() => setInfoId(null)} /> : null}
             {assigning && bookingWith === null ? (
                 <PickProfessionalDialog
                     patientName={assigning.name}

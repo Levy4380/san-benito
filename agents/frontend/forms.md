@@ -22,7 +22,9 @@ Every search field uses `SearchInput` (`Components/Form/SearchInput.tsx`): magni
 
 - Inside a form the magnifier is the submit button and **Enter** searches.
 - In fields that filter while typing (e.g. the internal search of `Combobox`) the magnifier is decorative.
-- No separate **Buscar** button in toolbars (`Filters`). Toolbar and **Filtros** button: [lists.md](lists.md).
+- While the field has text, the magnifier gives way to an **X** («Limpiar búsqueda», same spot): it empties the field and, inside a form, searches again without the text. Emptying the field by hand also brings the magnifier back.
+- Fixed-criterion field: `LockedSearchInput` (read-only, X always inside; the X drops the criterion).
+- No separate **Buscar** button in toolbars (`Filters`). Toolbar and **Refinar búsqueda** button: [lists.md](lists.md).
 
 ## Errors and validation feedback
 

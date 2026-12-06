@@ -61,25 +61,24 @@ class PatientChartWithoutAccountTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Patients')
-                ->has('patients', 1)
-                ->where('patients.0.name', 'Nora Sin Cuenta')
-                ->where('patients.0.email', 'nora.sin@example.com')
-                ->where('patients.0.dni', '50111222')
-                ->where('patients.0.user', null));
+                ->has('patients.data', 1)
+                ->where('patients.data.0.name', 'Nora Sin Cuenta')
+                ->where('patients.data.0.email', 'nora.sin@example.com')
+                ->where('patients.data.0.dni', '50111222')
+                ->where('patients.data.0.user', null));
 
         $this->actingAs($super)
             ->get('/admin/pacientes?q=nora.sin')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('patients', 1)->where('patients.0.id', $chart->id));
+            ->assertInertia(fn ($page) => $page->has('patients.data', 1)->where('patients.data.0.id', $chart->id));
 
         $this->actingAs($professional->user)
-            ->get('/profesional/mis-pacientes?q=Nora')
+            ->getJson('/my-patients/candidates?q=Nora')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->has('candidates', 1)
-                ->where('candidates.0.id', $chart->id)
-                ->where('candidates.0.name', 'Nora Sin Cuenta')
-                ->where('candidates.0.user', null));
+            ->assertJsonCount(1, 'candidates')
+            ->assertJsonPath('candidates.0.id', $chart->id)
+            ->assertJsonPath('candidates.0.name', 'Nora Sin Cuenta')
+            ->assertJsonPath('candidates.0.user', null);
 
         $this->actingAs($professional->user)
             ->post('/my-patients', ['patient_id' => $chart->id])

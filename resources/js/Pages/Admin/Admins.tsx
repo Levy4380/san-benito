@@ -6,7 +6,7 @@ import { Btn } from '@/Components/Form/Btn';
 import SearchInput from '@/Components/Form/SearchInput';
 import Catalog from '@/Components/Surfaces/Catalog';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
-import type { RoleName } from '@/types';
+import type { Paginated, RoleName } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
@@ -21,7 +21,7 @@ type StaffUser = {
 };
 
 type Props = {
-    users: StaffUser[];
+    users: Paginated<StaffUser>;
     filters: { q: string };
     /** `GET /admin/administradores/crear`: open the create modal on load. */
     creating?: boolean;
@@ -45,7 +45,8 @@ function staffRoleLabel(roles: StaffRole[] | undefined): string {
     return 'Staff';
 }
 
-export default function AdminAdmins({ users, filters, creating: openOnLoad = false }: Props) {
+export default function AdminAdmins({ users: page, filters, creating: openOnLoad = false }: Props) {
+    const users = page.data;
     const [creating, setCreating] = useState(openOnLoad);
     const closeCreate = () => {
         setCreating(false);
@@ -78,13 +79,9 @@ export default function AdminAdmins({ users, filters, creating: openOnLoad = fal
                 <StageCard>
                     <Catalog
                         onApply={apply}
+                        page={page}
+                        pageLabel="administradores"
                         empty={hasFilters ? 'No hay administradores con esos filtros.' : 'Todavía no hay administradores.'}
-                        items={users.map((user) => ({
-                            key: user.id,
-                            title: user.name,
-                            chip: { label: staffRoleLabel(user.roles) },
-                            meta: user.email,
-                        }))}
                         table={{
                             label: 'Administradores',
                             rows: users,

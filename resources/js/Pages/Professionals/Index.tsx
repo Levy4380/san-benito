@@ -8,21 +8,22 @@ import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import ProfessionalProfileFields from '@/Components/Professionals/ProfessionalProfileFields';
 import Catalog from '@/Components/Surfaces/Catalog';
-import { TableActionGrid } from '@/Components/Surfaces/DataTable';
+import { TableRowActions } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
-import { specialtyChip, specialtyNames } from '@/lib/specialties';
-import type { ProfessionalRecord, Specialty } from '@/types';
+import { specialtyNames } from '@/lib/specialties';
+import type { Paginated, ProfessionalRecord, Specialty } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { CalendarClock } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
-    professionals: ProfessionalRecord[];
+    professionals: Paginated<ProfessionalRecord>;
     specialties: Specialty[];
     filters: { specialty_id: string; q: string };
 };
 
-export default function ProfessionalsIndex({ professionals, specialties, filters }: Props) {
+export default function ProfessionalsIndex({ professionals: page, specialties, filters }: Props) {
+    const professionals = page.data;
     const [info, setInfo] = useState<ProfessionalRecord | null>(null);
     const hasFilters = filters.q.trim() !== '' || (filters.specialty_id !== '' && filters.specialty_id !== 'all');
 
@@ -38,43 +39,36 @@ export default function ProfessionalsIndex({ professionals, specialties, filters
                     <Catalog
                         applied={{ specialty_id: filters.specialty_id || 'all' }}
                         onApply={apply}
+                        page={page}
+                        pageLabel="profesionales"
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}
-                        items={professionals.map((professional) => ({
-                            key: professional.id,
-                            title: professional.display_name,
-                            chip: specialtyChip(professional.specialties),
-                            actions: [
-                                { kind: 'info', name: professional.display_name, onClick: () => setInfo(professional) },
-                                { kind: 'slots', href: `/paciente/profesionales/${professional.id}/horarios` },
-                            ],
-                        }))}
                         table={{
                             label: 'Profesionales',
                             rows: professionals,
                             rowKey: (professional) => professional.id,
                             columns: [
+                                { key: 'name', header: 'Nombre', primary: true, cell: (professional) => professional.display_name },
+                                { key: 'specialties', header: 'Especialidades', cell: (professional) => specialtyNames(professional.specialties) },
                                 {
                                     key: 'actions',
                                     header: 'Acciones',
                                     fit: true,
+                                    /* d71: Ver = ficha; Acciones = ver turnos libres. */
                                     cell: (professional) => (
-                                        <TableActionGrid
-                                            columns={[
-                                                [
-                                                    {
-                                                        kind: 'info',
-                                                        name: professional.display_name,
-                                                        label: 'Ver ficha',
-                                                        onClick: () => setInfo(professional),
-                                                    },
-                                                ],
-                                                [{ kind: 'slots', href: `/paciente/profesionales/${professional.id}/horarios` }],
+                                        <TableRowActions
+                                            name={professional.display_name}
+                                            view={{ onClick: () => setInfo(professional) }}
+                                            actions={[
+                                                {
+                                                    key: 'slots',
+                                                    label: 'Ver turnos',
+                                                    icon: CalendarClock,
+                                                    onSelect: () => router.visit(`/paciente/profesionales/${professional.id}/horarios`),
+                                                },
                                             ]}
                                         />
                                     ),
                                 },
-                                { key: 'name', header: 'Nombre', primary: true, cell: (professional) => professional.display_name },
-                                { key: 'specialties', header: 'Especialidades', cell: (professional) => specialtyNames(professional.specialties) },
                             ],
                         }}
                         primary={<SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />}
@@ -95,7 +89,7 @@ export default function ProfessionalsIndex({ professionals, specialties, filters
                 </StageCard>
             </PageScreen>
             {info ? (
-                <ConfirmDialog title={info.display_name} message="Datos del profesional." onDismiss={() => setInfo(null)} kind="info">
+                <ConfirmDialog title={info.display_name} onDismiss={() => setInfo(null)} kind="info">
                     <ProfessionalProfileFields professional={info} />
                     <DialogActions>
                         <Btn asChild>

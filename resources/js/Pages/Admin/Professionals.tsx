@@ -9,18 +9,18 @@ import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import Catalog from '@/Components/Surfaces/Catalog';
-import { TableActionGrid } from '@/Components/Surfaces/DataTable';
+import { TableRowActions } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
-import { specialtyChip, specialtyNames } from '@/lib/specialties';
-import type { ProfessionalRecord, SharedData, Specialty } from '@/types';
+import { specialtyNames } from '@/lib/specialties';
+import type { Paginated, ProfessionalRecord, SharedData, Specialty } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { UserPlus } from 'lucide-react';
+import { CalendarDays, Stethoscope, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
-    professionals: ProfessionalRecord[];
+    professionals: Paginated<ProfessionalRecord>;
     specialties: Specialty[];
     filters: { specialty_id: string; q: string };
 };
@@ -34,7 +34,8 @@ function queryId(key: string, url: string): number | null {
     return Number(value);
 }
 
-export default function AdminProfessionals({ professionals, specialties, filters }: Props) {
+export default function AdminProfessionals({ professionals: professionalPage, specialties, filters }: Props) {
+    const professionals = professionalPage.data;
     const page = usePage<SharedData>();
     const permissions = page.props.auth.user?.permissions;
     const canAssign = hasPermission(permissions, Permission.AppointmentsAssign);
@@ -91,61 +92,57 @@ export default function AdminProfessionals({ professionals, specialties, filters
                     <Catalog
                         applied={{ specialty_id: filters.specialty_id || 'all' }}
                         onApply={apply}
+                        page={professionalPage}
+                        pageLabel="profesionales"
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}
-                        items={professionals.map((professional) => ({
-                            key: professional.id,
-                            title: professional.display_name,
-                            chip: specialtyChip(professional.specialties),
-                            meta: professional.license_number,
-                            metaMono: true,
-                            actions: [
-                                { kind: 'info', name: professional.display_name, onClick: () => setInfoId(professional.id) },
-                                { kind: 'agenda', name: professional.display_name, onClick: () => openAgenda(professional.id) },
-                            ],
-                        }))}
                         table={{
                             label: 'Profesionales',
                             rows: professionals,
                             rowKey: (professional) => professional.id,
                             columns: [
+                                { key: 'name', header: 'Nombre', primary: true, cell: (professional) => professional.display_name },
+                                { key: 'license', header: 'Matrícula', mono: true, fit: true, cell: (professional) => professional.license_number },
+                                { key: 'specialties', header: 'Especialidades', cell: (professional) => specialtyNames(professional.specialties) },
                                 {
                                     key: 'actions',
                                     header: 'Acciones',
                                     fit: true,
-                                    /* d67: the patient is picked inside the assign / surgery dialogs. */
+                                    /* d71: Ver = ficha; Acciones = agenda, asignar turno, solicitar cirugía (patient picked inside, d67). */
                                     cell: (professional) => (
-                                        <TableActionGrid
-                                            columns={[
-                                                [
-                                                    {
-                                                        kind: 'info',
-                                                        name: professional.display_name,
-                                                        label: 'Ver ficha',
-                                                        onClick: () => setInfoId(professional.id),
-                                                    },
-                                                    { kind: 'agenda', name: professional.display_name, onClick: () => openAgenda(professional.id) },
-                                                ],
-                                                [
-                                                    ...(canAssign
-                                                        ? [{ kind: 'assign' as const, onClick: () => setAssigningId(professional.id) }]
-                                                        : []),
-                                                    ...(canRequestSurgery
-                                                        ? [
-                                                              {
-                                                                  kind: 'surgery' as const,
-                                                                  name: professional.display_name,
-                                                                  onClick: () => setRequestingId(professional.id),
-                                                              },
-                                                          ]
-                                                        : []),
-                                                ],
+                                        <TableRowActions
+                                            name={professional.display_name}
+                                            view={{ onClick: () => setInfoId(professional.id) }}
+                                            actions={[
+                                                {
+                                                    key: 'agenda',
+                                                    label: 'Ver agenda',
+                                                    icon: CalendarDays,
+                                                    onSelect: () => openAgenda(professional.id),
+                                                },
+                                                ...(canAssign
+                                                    ? [
+                                                          {
+                                                              key: 'assign',
+                                                              label: 'Asignar turno',
+                                                              icon: UserPlus,
+                                                              onSelect: () => setAssigningId(professional.id),
+                                                          },
+                                                      ]
+                                                    : []),
+                                                ...(canRequestSurgery
+                                                    ? [
+                                                          {
+                                                              key: 'surgery',
+                                                              label: 'Solicitar cirugía',
+                                                              icon: Stethoscope,
+                                                              onSelect: () => setRequestingId(professional.id),
+                                                          },
+                                                      ]
+                                                    : []),
                                             ]}
                                         />
                                     ),
                                 },
-                                { key: 'name', header: 'Nombre', primary: true, cell: (professional) => professional.display_name },
-                                { key: 'license', header: 'Matrícula', mono: true, fit: true, cell: (professional) => professional.license_number },
-                                { key: 'specialties', header: 'Especialidades', cell: (professional) => specialtyNames(professional.specialties) },
                             ],
                         }}
                         primary={<SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />}
@@ -176,7 +173,6 @@ export default function AdminProfessionals({ professionals, specialties, filters
                         setInfoId(null);
                         clearModalQuery();
                     }}
-                    onOpenAgenda={() => openAgenda(info.id)}
                 />
             ) : null}
         </>

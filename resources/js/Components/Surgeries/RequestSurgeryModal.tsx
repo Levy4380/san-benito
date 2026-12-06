@@ -160,7 +160,7 @@ export default function RequestSurgeryModal({
                                     onChange={(event) => setQuery(event.target.value)}
                                 />
                             </Field>
-                            <p className="m-0 text-sm text-ink-2">
+                            <p className="text-ink-2 m-0 text-sm">
                                 {tooShort
                                     ? 'Mínimo 2 caracteres.'
                                     : searched === needle && results.length === 0
@@ -173,11 +173,11 @@ export default function RequestSurgeryModal({
                                         <button
                                             key={patient.id}
                                             type="button"
-                                            className="rounded-md border border-rule bg-paper px-[0.7rem] py-[0.45rem] text-left hover:border-accent"
+                                            className="border-rule bg-paper hover:border-accent rounded-md border px-[0.7rem] py-[0.45rem] text-left"
                                             onClick={() => choose(patient)}
                                         >
-                                            <strong className="block text-sm text-ink">{patient.name}</strong>
-                                            <span className="text-sm text-ink-2">
+                                            <strong className="text-ink block text-sm">{patient.name}</strong>
+                                            <span className="text-ink-2 text-sm">
                                                 DNI {patient.dni} · {patient.email}
                                             </span>
                                         </button>
@@ -186,7 +186,7 @@ export default function RequestSurgeryModal({
                             ) : null}
                         </>
                     )}
-                    {picked ? <p className="m-0 text-sm text-ink">Paciente elegido: {picked.name}</p> : null}
+                    {picked ? <p className="text-ink m-0 text-sm">Paciente elegido: {picked.name}</p> : null}
                     <Field label="Obra social" htmlFor="health-insurance-id" error={form.errors.health_insurance_id}>
                         <Combobox
                             id="health-insurance-id"
@@ -222,7 +222,7 @@ export default function RequestSurgeryModal({
                             />
                         </Field>
                     )}
-                    {hideProfessional && loadFailed ? <p className="m-0 text-sm text-danger">No se pudieron cargar los datos.</p> : null}
+                    {hideProfessional && loadFailed ? <p className="text-danger m-0 text-sm">No se pudieron cargar los datos.</p> : null}
                     <Field label="Nota" htmlFor="surgery-note" error={form.errors.note}>
                         <textarea
                             id="surgery-note"

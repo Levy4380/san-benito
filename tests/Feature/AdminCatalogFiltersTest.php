@@ -32,8 +32,8 @@ class AdminCatalogFiltersTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Professionals')
-                ->has('professionals', 3)
-                ->where('professionals.0.health_insurances', [])
+                ->has('professionals.data', 3)
+                ->where('professionals.data.0.health_insurances', [])
                 ->where('filters.specialty_id', 'all')
                 ->where('filters.q', ''))
             ->assertDontSee('Matrícula');
@@ -46,17 +46,17 @@ class AdminCatalogFiltersTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin/profesionales?specialty_id='.$specialty->id)
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('professionals', 1)->where('professionals.0.name', 'Ana Pérez'));
+            ->assertInertia(fn ($page) => $page->has('professionals.data', 1)->where('professionals.data.0.name', 'Ana Pérez'));
 
         $this->actingAs($admin)
             ->get('/admin/profesionales?q=Ana')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('professionals', 1)->where('professionals.0.name', 'Ana Pérez'));
+            ->assertInertia(fn ($page) => $page->has('professionals.data', 1)->where('professionals.data.0.name', 'Ana Pérez'));
 
         $this->actingAs($admin)
             ->get('/admin/profesionales?specialty_id=all')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('professionals', 3));
+            ->assertInertia(fn ($page) => $page->has('professionals.data', 3));
     }
 
     public function test_super_admin_admins_list_all_without_filters_and_filter_by_name_and_email(): void
@@ -72,23 +72,23 @@ class AdminCatalogFiltersTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Admins')
-                ->has('users', 3)
+                ->has('users.data', 3)
                 ->where('filters.q', ''));
 
         $this->actingAs($super)
             ->get('/admin/administradores?q=Ana')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('users', 1)
-                ->where('users.0.name', 'Ana Admin')
+                ->has('users.data', 1)
+                ->where('users.data.0.name', 'Ana Admin')
                 ->where('filters.q', 'Ana'));
 
         $this->actingAs($super)
             ->get('/admin/administradores?q=luis@')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('users', 1)
-                ->where('users.0.email', 'luis@example.com')
+                ->has('users.data', 1)
+                ->where('users.data.0.email', 'luis@example.com')
                 ->where('filters.q', 'luis@'));
     }
 
@@ -109,10 +109,10 @@ class AdminCatalogFiltersTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Patients')
-                ->has('patients', 2)
+                ->has('patients.data', 2)
                 ->has('healthInsurances', 2)
-                ->where('patients.0.user.name', 'Luis Paciente')
-                ->where('patients.1.user.name', 'Ana Paciente')
+                ->where('patients.data.0.user.name', 'Luis Paciente')
+                ->where('patients.data.1.user.name', 'Ana Paciente')
                 ->where('filters.q', '')
                 ->where('filters.health_insurance_id', 'all'));
 
@@ -120,38 +120,38 @@ class AdminCatalogFiltersTest extends TestCase
             ->get('/admin/pacientes?q=Ana')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('patients', 1)
-                ->where('patients.0.user.name', 'Ana Paciente')
+                ->has('patients.data', 1)
+                ->where('patients.data.0.user.name', 'Ana Paciente')
                 ->where('filters.q', 'Ana'));
 
         $this->actingAs($super)
             ->get('/admin/pacientes?q=luis@')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('patients', 1)
-                ->where('patients.0.user.name', 'Luis Paciente')
-                ->where('patients.0.user.email', 'luis@example.com')
+                ->has('patients.data', 1)
+                ->where('patients.data.0.user.name', 'Luis Paciente')
+                ->where('patients.data.0.user.email', 'luis@example.com')
                 ->where('filters.q', 'luis@'));
 
         $this->actingAs($super)
             ->get('/admin/pacientes?q=44556')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('patients', 1)
-                ->where('patients.0.user.name', 'Luis Paciente')
+                ->has('patients.data', 1)
+                ->where('patients.data.0.user.name', 'Luis Paciente')
                 ->where('filters.q', '44556'));
 
         $this->actingAs($super)
             ->get('/admin/pacientes?health_insurance_id='.$osde->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('patients', 1)
-                ->where('patients.0.user.name', 'Luis Paciente')
+                ->has('patients.data', 1)
+                ->where('patients.data.0.user.name', 'Luis Paciente')
                 ->where('filters.health_insurance_id', (string) $osde->id));
 
         $this->actingAs($super)
             ->get('/admin/pacientes?health_insurance_id=all')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('patients', 2));
+            ->assertInertia(fn ($page) => $page->has('patients.data', 2));
     }
 }

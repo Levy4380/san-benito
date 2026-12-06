@@ -1,15 +1,11 @@
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
+import AppointmentTable from '@/Components/Appointments/AppointmentTable';
 import StageCard from '@/Components/Common/StageCard';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
+import { LockedSearchInput } from '@/Components/Form/SearchInput';
 import TextInput from '@/Components/Form/TextInput';
-import {
-    appointmentCriteria,
-    SearchCriterionForm,
-    SearchHub,
-    type SearchCriterion,
-} from '@/Components/Search/SearchCriteria';
-import BookingCard, { BookingCardFields, BookingCardRow, BookingList } from '@/Components/Surfaces/BookingCard';
+import { appointmentCriteria, SearchCriterionForm, SearchHub, type SearchCriterion } from '@/Components/Search/SearchCriteria';
 import Empty from '@/Components/Surfaces/Empty';
 import Filters, { type FilterValues } from '@/Components/Surfaces/Filters';
 import Pagination from '@/Components/Surfaces/Pagination';
@@ -161,180 +157,162 @@ export default function AppointmentSearchPanel({
 
     return (
         <>
-                <StageCard>
-                    {!searched && draft == null ? <SearchHub options={CRITERIA} onSelect={openDraft} /> : null}
+            <StageCard>
+                {!searched && draft == null ? <SearchHub options={CRITERIA} onSelect={openDraft} /> : null}
 
-                    {!searched && draft != null ? (
-                        <SearchCriterionForm
-                            title={CRITERIA.find((item) => item.key === draft)?.label ?? ''}
-                            onBack={() => setDraft(null)}
-                            onSubmit={searchCriterion}
+                {!searched && draft != null ? (
+                    <SearchCriterionForm
+                        title={CRITERIA.find((item) => item.key === draft)?.label ?? ''}
+                        onBack={() => setDraft(null)}
+                        onSubmit={searchCriterion}
+                    >
+                        {draft === 'date' ? (
+                            <Field label="Fecha" htmlFor="draft-date" flush>
+                                <TextInput
+                                    id="draft-date"
+                                    type="date"
+                                    value={draftDate}
+                                    onChange={(event) => setDraftDate(event.target.value)}
+                                    required
+                                />
+                            </Field>
+                        ) : null}
+                        {draft === 'professional' ? (
+                            <Field label="Doctor" htmlFor="draft-professional" flush>
+                                <Combobox
+                                    id="draft-professional"
+                                    value={draftProfessional}
+                                    onChange={setDraftProfessional}
+                                    options={[
+                                        { value: '', label: 'Elegí un doctor…' },
+                                        ...(professionals ?? []).map((professional) => ({
+                                            value: String(professional.id),
+                                            label: professional.display_name,
+                                        })),
+                                    ]}
+                                />
+                            </Field>
+                        ) : null}
+                        {draft === 'patient' ? (
+                            <Field label="Paciente" htmlFor="draft-patient" flush>
+                                <Combobox
+                                    id="draft-patient"
+                                    value={draftPatient}
+                                    onChange={setDraftPatient}
+                                    options={[
+                                        { value: '', label: 'Elegí un paciente…' },
+                                        ...patients.map((patient) => ({ value: String(patient.id), label: patient.name })),
+                                    ]}
+                                />
+                            </Field>
+                        ) : null}
+                        {draft === 'specialty' ? (
+                            <Field label="Especialidad" htmlFor="draft-specialty" flush>
+                                <Combobox
+                                    id="draft-specialty"
+                                    value={draftSpecialty}
+                                    onChange={setDraftSpecialty}
+                                    options={[
+                                        { value: '', label: 'Elegí una especialidad…' },
+                                        ...specialties.map((specialty) => ({ value: String(specialty.id), label: specialty.name })),
+                                    ]}
+                                />
+                            </Field>
+                        ) : null}
+                    </SearchCriterionForm>
+                ) : null}
+
+                {searched && by ? (
+                    <Results>
+                        <Filters
+                            locked
+                            applied={applied}
+                            onApply={apply}
+                            primary={
+                                <Field
+                                    label={CRITERIA.find((item) => item.key === by)?.label ?? ''}
+                                    htmlFor="locked-primary"
+                                    flush
+                                    className="min-w-0"
+                                >
+                                    <LockedSearchInput id="locked-primary" value={display} onClear={clear} />
+                                    <input type="hidden" name="by" value={by} />
+                                    {by === 'date' ? <input type="hidden" name="date" value={filters.date ?? ''} /> : null}
+                                    {by === 'professional' ? (
+                                        <input type="hidden" name="professional_id" value={String(filters.professional_id ?? '')} />
+                                    ) : null}
+                                    {by === 'patient' ? <input type="hidden" name="patient_id" value={String(filters.patient_id ?? '')} /> : null}
+                                    {by === 'specialty' ? (
+                                        <input type="hidden" name="specialty_id" value={String(filters.specialty_id ?? '')} />
+                                    ) : null}
+                                </Field>
+                            }
+                            advanced={
+                                <>
+                                    {by !== 'date' ? (
+                                        <Field label="Fecha" htmlFor="date" flush className="min-w-0">
+                                            <TextInput id="date" name="date" type="date" defaultValue={filters.date ?? ''} />
+                                        </Field>
+                                    ) : null}
+                                    {by !== 'professional' && professionals ? (
+                                        <Field label="Profesional" htmlFor="professional_id" flush className="min-w-0">
+                                            <Combobox
+                                                id="professional_id"
+                                                name="professional_id"
+                                                defaultValue={filters.professional_id != null ? String(filters.professional_id) : ''}
+                                                options={[
+                                                    { value: '', label: 'Todos' },
+                                                    ...professionals.map((professional) => ({
+                                                        value: String(professional.id),
+                                                        label: professional.display_name,
+                                                    })),
+                                                ]}
+                                            />
+                                        </Field>
+                                    ) : null}
+                                    {by !== 'patient' ? (
+                                        <Field label="Paciente" htmlFor="patient_id" flush className="min-w-0">
+                                            <Combobox
+                                                id="patient_id"
+                                                name="patient_id"
+                                                defaultValue={filters.patient_id != null ? String(filters.patient_id) : ''}
+                                                options={[
+                                                    { value: '', label: 'Todos' },
+                                                    ...patients.map((patient) => ({ value: String(patient.id), label: patient.name })),
+                                                ]}
+                                            />
+                                        </Field>
+                                    ) : null}
+                                    {by !== 'specialty' ? (
+                                        <Field label="Especialidad" htmlFor="specialty_id" flush className="min-w-0">
+                                            <Combobox
+                                                id="specialty_id"
+                                                name="specialty_id"
+                                                defaultValue={filters.specialty_id != null ? String(filters.specialty_id) : 'all'}
+                                                options={[
+                                                    { value: 'all', label: 'Todas' },
+                                                    ...specialties.map((specialty) => ({
+                                                        value: String(specialty.id),
+                                                        label: specialty.name,
+                                                    })),
+                                                ]}
+                                            />
+                                        </Field>
+                                    ) : null}
+                                </>
+                            }
                         >
-                            {draft === 'date' ? (
-                                <Field label="Fecha" htmlFor="draft-date" flush>
-                                    <TextInput
-                                        id="draft-date"
-                                        type="date"
-                                        value={draftDate}
-                                        onChange={(event) => setDraftDate(event.target.value)}
-                                        required
-                                    />
-                                </Field>
-                            ) : null}
-                            {draft === 'professional' ? (
-                                <Field label="Doctor" htmlFor="draft-professional" flush>
-                                    <Combobox
-                                        id="draft-professional"
-                                        value={draftProfessional}
-                                        onChange={setDraftProfessional}
-                                        options={[
-                                            { value: '', label: 'Elegí un doctor…' },
-                                            ...(professionals ?? []).map((professional) => ({
-                                                value: String(professional.id),
-                                                label: professional.display_name,
-                                            })),
-                                        ]}
-                                    />
-                                </Field>
-                            ) : null}
-                            {draft === 'patient' ? (
-                                <Field label="Paciente" htmlFor="draft-patient" flush>
-                                    <Combobox
-                                        id="draft-patient"
-                                        value={draftPatient}
-                                        onChange={setDraftPatient}
-                                        options={[
-                                            { value: '', label: 'Elegí un paciente…' },
-                                            ...patients.map((patient) => ({ value: String(patient.id), label: patient.name })),
-                                        ]}
-                                    />
-                                </Field>
-                            ) : null}
-                            {draft === 'specialty' ? (
-                                <Field label="Especialidad" htmlFor="draft-specialty" flush>
-                                    <Combobox
-                                        id="draft-specialty"
-                                        value={draftSpecialty}
-                                        onChange={setDraftSpecialty}
-                                        options={[
-                                            { value: '', label: 'Elegí una especialidad…' },
-                                            ...specialties.map((specialty) => ({ value: String(specialty.id), label: specialty.name })),
-                                        ]}
-                                    />
-                                </Field>
-                            ) : null}
-                        </SearchCriterionForm>
-                    ) : null}
-
-                    {searched && by ? (
-                        <Results>
-                            <Filters
-                                locked
-                                onClear={clear}
-                                applied={applied}
-                                onApply={apply}
-                                primary={
-                                    <Field
-                                        label={CRITERIA.find((item) => item.key === by)?.label ?? ''}
-                                        htmlFor="locked-primary"
-                                        flush
-                                        className="min-w-0"
-                                    >
-                                        <TextInput id="locked-primary" readOnly value={display} className="bg-paper-2" />
-                                        <input type="hidden" name="by" value={by} />
-                                        {by === 'date' ? <input type="hidden" name="date" value={filters.date ?? ''} /> : null}
-                                        {by === 'professional' ? (
-                                            <input type="hidden" name="professional_id" value={String(filters.professional_id ?? '')} />
-                                        ) : null}
-                                        {by === 'patient' ? (
-                                            <input type="hidden" name="patient_id" value={String(filters.patient_id ?? '')} />
-                                        ) : null}
-                                        {by === 'specialty' ? (
-                                            <input type="hidden" name="specialty_id" value={String(filters.specialty_id ?? '')} />
-                                        ) : null}
-                                    </Field>
-                                }
-                                advanced={
-                                    <>
-                                        {by !== 'date' ? (
-                                            <Field label="Fecha" htmlFor="date" flush className="min-w-0">
-                                                <TextInput id="date" name="date" type="date" defaultValue={filters.date ?? ''} />
-                                            </Field>
-                                        ) : null}
-                                        {by !== 'professional' && professionals ? (
-                                            <Field label="Profesional" htmlFor="professional_id" flush className="min-w-0">
-                                                <Combobox
-                                                    id="professional_id"
-                                                    name="professional_id"
-                                                    defaultValue={filters.professional_id != null ? String(filters.professional_id) : ''}
-                                                    options={[
-                                                        { value: '', label: 'Todos' },
-                                                        ...professionals.map((professional) => ({
-                                                            value: String(professional.id),
-                                                            label: professional.display_name,
-                                                        })),
-                                                    ]}
-                                                />
-                                            </Field>
-                                        ) : null}
-                                        {by !== 'patient' ? (
-                                            <Field label="Paciente" htmlFor="patient_id" flush className="min-w-0">
-                                                <Combobox
-                                                    id="patient_id"
-                                                    name="patient_id"
-                                                    defaultValue={filters.patient_id != null ? String(filters.patient_id) : ''}
-                                                    options={[
-                                                        { value: '', label: 'Todos' },
-                                                        ...patients.map((patient) => ({ value: String(patient.id), label: patient.name })),
-                                                    ]}
-                                                />
-                                            </Field>
-                                        ) : null}
-                                        {by !== 'specialty' ? (
-                                            <Field label="Especialidad" htmlFor="specialty_id" flush className="min-w-0">
-                                                <Combobox
-                                                    id="specialty_id"
-                                                    name="specialty_id"
-                                                    defaultValue={filters.specialty_id != null ? String(filters.specialty_id) : 'all'}
-                                                    options={[
-                                                        { value: 'all', label: 'Todas' },
-                                                        ...specialties.map((specialty) => ({
-                                                            value: String(specialty.id),
-                                                            label: specialty.name,
-                                                        })),
-                                                    ]}
-                                                />
-                                            </Field>
-                                        ) : null}
-                                    </>
-                                }
-                            >
-                                {appointments.data.length === 0 ? (
-                                    <Empty>No hay turnos con esos filtros.</Empty>
-                                ) : (
-                                    <BookingList className="mt-0">
-                                        {appointments.data.map((appointment) => (
-                                            <BookingCard
-                                                key={appointment.id}
-                                                as="button"
-                                                onClick={() => setOpenId(appointment.id)}
-                                                aria-haspopup="dialog"
-                                            >
-                                                <BookingCardRow>
-                                                    <BookingCardFields appointment={appointment} />
-                                                </BookingCardRow>
-                                            </BookingCard>
-                                        ))}
-                                    </BookingList>
-                                )}
-                                <Pagination page={appointments} label="turnos" />
-                            </Filters>
-                        </Results>
-                    ) : null}
-                </StageCard>
-            {open ? (
-                <AppointmentDetailDialog appointment={open} onDismiss={() => setOpenId(null)} />
-            ) : null}
+                            {appointments.data.length === 0 ? (
+                                <Empty>No hay turnos con esos filtros.</Empty>
+                            ) : (
+                                <AppointmentTable appointments={appointments.data} onOpen={setOpenId} />
+                            )}
+                            <Pagination page={appointments} label="turnos" />
+                        </Filters>
+                    </Results>
+                ) : null}
+            </StageCard>
+            {open ? <AppointmentDetailDialog appointment={open} onDismiss={() => setOpenId(null)} /> : null}
         </>
     );
 }

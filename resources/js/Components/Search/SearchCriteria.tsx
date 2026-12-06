@@ -28,28 +28,20 @@ export const surgeryCriteria = (includeProfessional: boolean): SearchCriterionOp
     { key: 'insurance', label: 'Obra social', icon: Shield },
 ];
 
-export function SearchHub({
-    options,
-    onSelect,
-}: {
-    options: SearchCriterionOption[];
-    onSelect: (key: SearchCriterion) => void;
-}) {
+export function SearchHub({ options, onSelect }: { options: SearchCriterionOption[]; onSelect: (key: SearchCriterion) => void }) {
     const three = options.length === 3;
 
     return (
         <Results className="@container [container-type:size]">
-            <h2 className="m-0 shrink-0 font-display text-[length:var(--text-md)] font-semibold tracking-[-0.02em] text-ink">
-                Buscar por:
-            </h2>
+            <h2 className="font-display text-ink m-0 shrink-0 text-[length:var(--text-md)] font-semibold tracking-[-0.02em]">Buscar por:</h2>
             <div className="flex min-h-0 min-w-0 flex-1 items-start justify-center min-[1200px]:items-center">
                 <div
                     className={cn(
                         // <1200: columna petisa compacta. ≥1200: grilla cuadrada sized al shell (cqmin).
-                        'grid w-full min-w-0 max-w-[40rem] grid-cols-1 gap-[var(--space-2xs)]',
+                        'grid w-full max-w-[40rem] min-w-0 grid-cols-1 gap-[var(--space-2xs)]',
                         three
-                            ? 'min-[1200px]:max-w-none min-[1200px]:w-[min(100%,80cqmin)] min-[1200px]:grid-cols-3 min-[1200px]:gap-[var(--space-sm)]'
-                            : 'min-[1200px]:max-w-none min-[1200px]:w-[min(100%,80cqmin)] min-[1200px]:grid-cols-2 min-[1200px]:gap-[var(--space-sm)]',
+                            ? 'min-[1200px]:w-[min(100%,80cqmin)] min-[1200px]:max-w-none min-[1200px]:grid-cols-3 min-[1200px]:gap-[var(--space-sm)]'
+                            : 'min-[1200px]:w-[min(100%,80cqmin)] min-[1200px]:max-w-none min-[1200px]:grid-cols-2 min-[1200px]:gap-[var(--space-sm)]',
                     )}
                 >
                     {options.map((option) => {
@@ -65,10 +57,8 @@ export function SearchHub({
                                 )}
                                 onClick={() => onSelect(option.key)}
                             >
-                                <Icon className="size-[1.15rem] shrink-0 text-accent min-[1200px]:size-[1.75rem]" aria-hidden strokeWidth={1.75} />
-                                <strong className="text-[length:var(--text-sm)] min-[1200px]:text-[length:var(--text-md)]">
-                                    {option.label}
-                                </strong>
+                                <Icon className="text-accent size-[1.15rem] shrink-0 min-[1200px]:size-[1.75rem]" aria-hidden strokeWidth={1.75} />
+                                <strong className="text-[length:var(--text-sm)] min-[1200px]:text-[length:var(--text-md)]">{option.label}</strong>
                             </CatalogCard>
                         );
                     })}
@@ -102,15 +92,13 @@ export function SearchCriterionForm({
                         onSubmit();
                     }}
                 >
-                    <h2 className="m-0 text-center font-display text-[length:var(--text-md)] font-semibold tracking-[-0.02em] text-ink">
-                        {title}
-                    </h2>
+                    <h2 className="font-display text-ink m-0 text-center text-[length:var(--text-md)] font-semibold tracking-[-0.02em]">{title}</h2>
                     {children}
                     <Btn type="submit" block>
                         <Search className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                         Buscar
                     </Btn>
-                    <p className="m-0 text-center text-xs text-ink-2">Ese valor queda fijo. Después podés filtrar por el resto.</p>
+                    <p className="text-ink-2 m-0 text-center text-xs">Ese valor queda fijo. Después podés filtrar por el resto.</p>
                 </form>
             </div>
         </Results>

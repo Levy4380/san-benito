@@ -23,7 +23,7 @@ In listings with `Filters` / `Catalog` the stage card does not stack every filte
 
 `Components/Surfaces/DataTable.tsx`: generic table, columns configured per listing (`header`, `cell`, `mono`, `fit`, `primary`, `srHeader`). Passed to `Catalog` as `table`; then the view switch offers **Lista / Tabla** instead of **Cuadrícula / Lista**.
 
-- Surface: hairline, radius-card, paper; scrolls inside the results recuadro; header row sticky on `paper-2`, `text-xs` ink-2.
+- Surface: hairline, radius-card, paper; scrolls inside the results recuadro (sideways on phones, with tighter cells; the view switch shows on phones when there is a table); header row sticky on `paper-2`, `text-xs` ink-2.
 - Rows: hairline between them, hover `--color-hover-ink`. Primary column (name): Inter Tight 600. Identifiers: mono. Button columns `fit` (shrink to content, no wrap).
 - `TableRecordButtons`: record column, **Ver ficha** on top and **Ver agenda** below, same width. Without agenda: one outline button of double height, icon above the text.
 - `TableActions`: action buttons stacked (one on top of the other, same width), `btn-sm`, full labels (`CatalogActionButton` with `full`).

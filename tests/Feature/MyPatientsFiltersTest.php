@@ -108,7 +108,7 @@ class MyPatientsFiltersTest extends TestCase
                 ->where('patients.data.0.name', 'Ana Osde'));
 
         $this->actingAs($professional->user)
-            ->get('/profesional/mis-pacientes?q=Luis')
+            ->get('/profesional/mis-pacientes?q=Swiss')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->has('patients.data', 1)

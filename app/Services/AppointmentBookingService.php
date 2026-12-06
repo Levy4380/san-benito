@@ -11,9 +11,10 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * One entry point for every booking (D10: decided by capability, never by route or payload shape):
- * - staff (`appointments.assign`): any patient, free slot or sobreturno;
- * - the professional of the agenda (`own.appointments.assign`): linked patients, free slot or sobreturno (d59);
- * - patient (`appointments.book`): themselves, first offerable slot of the day (d39).
+ * - staff (`appointments.assign`): any patient, free slot; sobreturno with `appointments.overbook` (d66);
+ * - the professional of the agenda (`own.appointments.assign`): linked patients, free slot; sobreturno with
+ *   `own.appointments.overbook` (d59, d66);
+ * - patient (`appointments.book`): themselves, first offerable slot of the day (d39). Never outside a franja.
  */
 class AppointmentBookingService
 {
@@ -46,7 +47,14 @@ class AppointmentBookingService
         if (Permission::AppointmentsAssign->allows($actor)) {
             $patientId = $this->requirePatient($patientId);
             $insuranceId = $this->coverage($coverage, Patient::query()->findOrFail($patientId), $professional, false);
-            $result = $this->appointments->assignAsStaff($professional, $patientId, $startsAt, $specialtyId, $insuranceId);
+            $result = $this->appointments->assignAsStaff(
+                $professional,
+                $patientId,
+                $startsAt,
+                $specialtyId,
+                $insuranceId,
+                Permission::AppointmentsOverbook->allows($actor),
+            );
 
             return [...$result, 'mode' => self::MODE_STAFF];
         }
@@ -83,7 +91,12 @@ class AppointmentBookingService
 
         return match ($result['mode']) {
             self::MODE_PATIENT => 'Reservaste el turno. '.$appointment->starts_at->format('Y-m-d').' · '.$time,
-            self::MODE_OWN => sprintf('Asignaste el turno de %s el %s a las %s.', $appointment->patient->name, $appointment->starts_at->format('d/m'), $time),
+            self::MODE_OWN => sprintf(
+                $result['overbook'] ? 'Asignaste el sobreturno de %s el %s a las %s.' : 'Asignaste el turno de %s el %s a las %s.',
+                $appointment->patient->name,
+                $appointment->starts_at->format('d/m'),
+                $time,
+            ),
             default => $result['overbook']
                 ? 'Cargaste el sobreturno de '.$appointment->patient->name.' a las '.$time.'.'
                 : 'Asignaste el turno de '.$appointment->patient->name.' a las '.$time.'.',

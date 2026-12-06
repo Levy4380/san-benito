@@ -106,7 +106,7 @@ export default function Agenda({
     const permissions = usePage<SharedData>().props.auth.user?.permissions;
     const canProgram = hasPermission(permissions, staff ? Permission.AvailabilityProgram : Permission.OwnAvailabilityProgram);
     const canAssign = hasPermission(permissions, staff ? Permission.AppointmentsAssign : Permission.OwnAppointmentsAssign);
-    const canOverbook = staff ? canAssign : hasPermission(permissions, Permission.OwnAvailabilityCreate);
+    const canOverbook = hasPermission(permissions, staff ? Permission.AppointmentsOverbook : Permission.OwnAppointmentsOverbook);
     const clinic = useClinic();
     const step = professional.slot_duration_minutes;
     const basePath = staff ? `/admin/profesionales/${staff.professionalId}/agenda` : '/profesional/agenda';

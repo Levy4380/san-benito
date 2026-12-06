@@ -27,7 +27,7 @@ type Props = {
     coverage?: Coverage | null;
     /** The signed-in patient's own obra social (`patient = self`); null = Particular only. */
     selfInsurance?: InsuranceOption | null;
-    /** Outside the windows (staff only): changes copy, the server decides by capability. */
+    /** Outside the windows (sobreturno, staff or the agenda owner): changes copy, the server decides by capability. */
     overbook?: boolean;
     onDismiss: () => void;
     /** After a successful POST; defaults to `onDismiss`. */
@@ -63,7 +63,7 @@ export default function BookingConfirmDialog({
     const insurance = forSelf ? selfInsurance : (chosenPatient?.health_insurance ?? null);
     const accepted = insurance !== null && (professional.healthInsuranceIds === undefined || professional.healthInsuranceIds.includes(insurance.id));
     const coverage: Coverage = fixedCoverage ?? pickedCoverage ?? (insurance && accepted ? 'health_insurance' : 'particular');
-    const action = forSelf ? 'Reservar turno' : overbook ? 'Cargar sobreturno' : 'Asignar turno';
+    const action = forSelf ? 'Reservar turno' : overbook ? 'Asignar sobreturno' : 'Asignar turno';
     const Icon = forSelf ? NotebookPen : overbook ? Plus : UserPlus;
 
     const submit = () => {

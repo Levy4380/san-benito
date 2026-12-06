@@ -11,7 +11,8 @@ use Illuminate\Support\Carbon;
  * One payload for every slot picker (patient, the agenda owner, staff). What changes per viewer is
  * decided here, by capability (D10), so the client only reads flags:
  * - `offerMode`: `all` (every free slot, d42/d45) or `first-per-day` (patient, d39);
- * - `canOverbook`: staff, or the owner with `own.availability.create` (d59), may book outside windows (sobreturno);
+ * - `canOverbook`: staff with `appointments.overbook`, or the owner with `own.appointments.overbook` (d59, d66), may
+ *   book outside windows (sobreturno); patients never;
  * - `timeline`: windows + bookings of the day, only for staff and the owner.
  */
 class SlotOptionsService
@@ -67,7 +68,8 @@ class SlotOptionsService
             'slots' => $slots,
             'tones' => $tones,
             'offerMode' => $full ? 'all' : 'first-per-day',
-            'canOverbook' => $staff || ($own && Permission::OwnAvailabilityCreate->allows($viewer)),
+            'canOverbook' => ($staff && Permission::AppointmentsOverbook->allows($viewer))
+                || ($own && Permission::OwnAppointmentsOverbook->allows($viewer)),
             'timeline' => $full ? $this->agenda->dayTimeline($professional, $day) : null,
         ];
     }

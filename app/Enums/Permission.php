@@ -16,6 +16,7 @@ enum Permission: string
     case OwnAppointmentsAssign = 'own.appointments.assign';
     case OwnAppointmentsAttendance = 'own.appointments.attendance';
     case OwnAppointmentsReschedule = 'own.appointments.reschedule';
+    case OwnAppointmentsOverbook = 'own.appointments.overbook';
     case OwnAgendaView = 'own.agenda.view';
     case OwnAgendaSettingsUpdate = 'own.agenda.settings.update';
     case OwnPatientsView = 'own.patients.view';
@@ -32,6 +33,7 @@ enum Permission: string
     case AppointmentsAssign = 'appointments.assign';
     case AppointmentsAttendance = 'appointments.attendance';
     case AppointmentsReschedule = 'appointments.reschedule';
+    case AppointmentsOverbook = 'appointments.overbook';
     case AppointmentsCatalogView = 'appointments.catalog.view';
     case PatientsLink = 'patients.link';
     case AvailabilityCreate = 'availability.create';
@@ -86,6 +88,7 @@ enum Permission: string
             self::AppointmentsAssign,
             self::AppointmentsAttendance,
             self::AppointmentsReschedule,
+            self::AppointmentsOverbook,
             self::PatientsLink,
             self::AvailabilityCreate,
             self::AvailabilityProgram,
@@ -118,6 +121,7 @@ enum Permission: string
                 self::OwnAppointmentsAssign,
                 self::OwnAppointmentsAttendance,
                 self::OwnAppointmentsReschedule,
+                self::OwnAppointmentsOverbook,
                 self::OwnPatientsView,
                 self::OwnPatientsLink,
                 self::OwnAgendaSettingsUpdate,

@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Enums\Permission;
 use App\Http\Requests\RescheduleAppointmentRequest;
 use App\Models\Appointment;
+use App\Models\User;
 use App\Services\AgendaService;
 use App\Services\AppointmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** Reprogramar turno (d51): staff any appointment (+ sobreturno), the professional their own agenda. */
+/** Reprogramar turno (d51): staff any appointment, the professional their own agenda; both may overbook (d66). */
 class AppointmentRescheduleController extends Controller
 {
     public function options(Request $request, Appointment $appointment, AgendaService $agenda): JsonResponse
@@ -27,7 +28,7 @@ class AppointmentRescheduleController extends Controller
             $appointment,
             $validated['date'] ?? null,
             $validated['month'] ?? null,
-            Permission::AppointmentsReschedule->allows($request->user()),
+            $this->mayOverbook($request->user(), $appointment),
         ));
     }
 
@@ -36,7 +37,7 @@ class AppointmentRescheduleController extends Controller
         $result = $appointments->reschedule(
             $appointment,
             (string) $request->validated('starts_at'),
-            Permission::AppointmentsReschedule->allows($request->user()),
+            $this->mayOverbook($request->user(), $appointment),
         );
 
         $moved = $result['appointment']->loadMissing('patient');
@@ -50,5 +51,17 @@ class AppointmentRescheduleController extends Controller
             ),
             'variant' => 'ok',
         ]);
+    }
+
+    /** d66: staff with `appointments.overbook`, or the professional of that agenda with `own.appointments.overbook`. */
+    private function mayOverbook(User $user, Appointment $appointment): bool
+    {
+        if (Permission::AppointmentsReschedule->allows($user) && Permission::AppointmentsOverbook->allows($user)) {
+            return true;
+        }
+
+        return Permission::OwnAppointmentsOverbook->allows($user)
+            && $user->professional !== null
+            && (int) $user->professional->id === (int) $appointment->professional_id;
     }
 }

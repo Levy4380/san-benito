@@ -44,23 +44,26 @@ class AppointmentService
                     ->lockForUpdate()
                     ->get();
 
-                $first = $this->availability->nextOfferableSlotPerDay($professional, $dayStart, $dayEnd)->first();
+                /* d91: the patient may take any of the earliest `patient_visible_slots` of the day. */
+                $offered = $this->availability->offerableSlotsPerDay($professional, $dayStart, $dayEnd);
+                $last = $offered->last();
+                $requestedKey = $requested->format('Y-m-d H:i:s');
+                $isOffered = $offered->contains(fn (array $slot): bool => $slot['starts_at'] === $requestedKey);
+                /* Race: someone just took the slot the patient was looking at. */
+                $justTaken = ! $isOffered && Appointment::query()
+                    ->forProfessional($professional)
+                    ->where('starts_at', $requestedKey)
+                    ->exists();
 
-                if (! is_array($first)) {
+                if (! is_array($last) || $requested->gt(Carbon::parse($last['starts_at'])) || (! $isOffered && ! $justTaken)) {
                     throw ValidationException::withMessages([
                         'starts_at' => 'El turno ya no está disponible',
                     ]);
                 }
 
-                $firstStart = Carbon::parse($first['starts_at']);
-
-                if ($requested->gt($firstStart)) {
-                    throw ValidationException::withMessages([
-                        'starts_at' => 'El turno ya no está disponible',
-                    ]);
-                }
-
-                $candidates = $this->availability->calculateSlots($professional, $dayStart, $dayEnd);
+                /* Race: if the chosen slot was just taken, the next free one of the same day. */
+                $candidates = $this->availability->calculateSlots($professional, $dayStart, $dayEnd)
+                    ->filter(fn (array $slot): bool => ! Carbon::parse($slot['starts_at'])->lt($requested));
 
                 foreach ($candidates as $slot) {
                     $start = Carbon::parse($slot['starts_at']);

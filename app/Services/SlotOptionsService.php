@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 /**
  * One payload for every slot picker (patient, the agenda owner, staff). What changes per viewer is
  * decided here, by capability (D10), so the client only reads flags:
- * - `offerMode`: `all` (every free slot, d42/d45) or `first-per-day` (patient, d39);
+ * - `offerMode`: `all` (every free slot, d42/d45) or `earliest-per-day` (patient: the earliest `patient_visible_slots` of the day, d91);
  * - `canOverbook`: staff with `appointments.overbook`, or the owner with `own.appointments.overbook` (d59, d66), may
  *   book outside windows (sobreturno); patients never;
  * - `timeline`: windows + bookings of the day, only for staff and the owner.
@@ -40,7 +40,7 @@ class SlotOptionsService
         $day = Carbon::parse($date ?? $days->first() ?? now()->toDateString());
         $slots = $full
             ? $this->availability->freeSlotsOfDay($professional, $day)
-            : $this->availability->nextOfferableSlotPerDay($professional, $day->copy()->startOfDay(), $day->copy()->endOfDay())->values();
+            : $this->availability->offerableSlotsPerDay($professional, $day->copy()->startOfDay(), $day->copy()->endOfDay());
         $monthStart = Carbon::parse($month ?? $day->toDateString())->startOfMonth();
         $tones = $this->agenda->tonesForMonth($professional, $monthStart);
 
@@ -67,7 +67,7 @@ class SlotOptionsService
             'days' => $days->values(),
             'slots' => $slots,
             'tones' => $tones,
-            'offerMode' => $full ? 'all' : 'first-per-day',
+            'offerMode' => $full ? 'all' : 'earliest-per-day',
             'canOverbook' => ($staff && Permission::AppointmentsOverbook->allows($viewer))
                 || ($own && Permission::OwnAppointmentsOverbook->allows($viewer)),
             'timeline' => $full ? $this->agenda->dayTimeline($professional, $day) : null,

@@ -139,7 +139,8 @@ class ProductRequirementsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Professionals/Slots')
-                ->has('slots', 1)
+                /* d91: the three earliest of the day (default), one hour of 20-minute turnos. */
+                ->has('slots', 3)
                 ->where('slots.0.starts_at', $start->format('Y-m-d H:i:s')));
     }
 
@@ -251,7 +252,8 @@ class ProductRequirementsTest extends TestCase
         ]);
 
         $this->actingAs($patient->user)
-            ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start->copy()->addMinutes(40)))
+            /* d91: 09:00, 09:20 and 09:40 are offered (three per day); 10:00 is not. */
+            ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start->copy()->addMinutes(60)))
             ->assertSessionHasErrors(['starts_at' => 'El turno ya no está disponible']);
 
         $this->actingAs($patient->user)
@@ -330,10 +332,11 @@ class ProductRequirementsTest extends TestCase
         ]);
     }
 
-    public function test_patient_offer_is_one_slot_per_civil_day(): void
+    public function test_patient_offer_with_one_visible_slot_is_one_per_civil_day(): void
     {
         $patient = $this->makePatient();
-        $professional = $this->makeProfessional();
+        /* d91: `patient_visible_slots = 1` keeps the old d39 offer. */
+        $professional = $this->makeProfessional(professional: ['patient_visible_slots' => 1]);
         $start = $this->nextWeekdayNine();
         $afternoon = $start->copy()->setTime(14, 0, 0);
         $nextDay = $start->copy()->addDay();
@@ -441,7 +444,7 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales/'.$professional->id.'/horarios?date='.$start->toDateString())
-            ->assertInertia(fn ($page) => $page->has('slots', 1));
+            ->assertInertia(fn ($page) => $page->has('slots', 3));
     }
 
     public function test_8_patient_cannot_cancel_someone_elses_appointment(): void

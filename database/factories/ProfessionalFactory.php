@@ -34,6 +34,7 @@ class ProfessionalFactory extends Factory
             'degree' => ProfessionalDegree::Doctor,
             'license_number' => fake()->unique()->numerify('MN-#####'),
             'slot_duration_minutes' => 20,
+            'patient_visible_slots' => 3,
         ];
     }
 

@@ -78,6 +78,8 @@ export type ProfessionalRecord = {
     invitation_pending?: boolean;
     license_number: string;
     slot_duration_minutes: number;
+    /** d91: how many of the earliest free slots of each day patients see. */
+    patient_visible_slots: number;
     specialties: Specialty[];
     health_insurances?: HealthInsurance[];
 };

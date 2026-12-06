@@ -26,7 +26,7 @@ export type SlotOptions = {
     days: string[];
     slots: Slot[];
     tones: Record<string, 'empty' | 'has' | 'full'>;
-    offerMode: 'all' | 'first-per-day';
+    offerMode: 'all' | 'earliest-per-day';
     canOverbook: boolean;
     /** Staff and the agenda owner only. `surgeries`: the professional's scheduled surgeries of the day (d61). */
     timeline: { windows: AvailabilityWindowRecord[]; appointments: AppointmentRecord[]; surgeries?: SurgeryRecord[]; now: string } | null;

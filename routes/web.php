@@ -139,6 +139,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/professionals/{professional}/exceptions', [WeeklyScheduleController::class, 'storeException'])->whereNumber('professional')->name('professionals.exceptions.store');
         Route::put('/professionals/{professional}/exceptions/{exception}', [WeeklyScheduleController::class, 'updateException'])->whereNumber(['professional', 'exception'])->name('professionals.exceptions.update');
         Route::delete('/professionals/{professional}/exceptions/{exception}', [WeeklyScheduleController::class, 'destroyException'])->whereNumber(['professional', 'exception'])->name('professionals.exceptions.destroy');
+        Route::patch('/professionals/{professional}/agenda/settings', [ProfessionalAgendaSettingsController::class, 'updateFor'])->whereNumber('professional')->name('professionals.agenda.settings.update');
     });
 
     Route::middleware(Permission::middleware(Permission::AvailabilityDelete))->group(function () {
@@ -258,8 +259,8 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::middleware(Permission::middleware(Permission::OwnAgendaSettingsUpdate))->group(function () {
-            /* Legacy: agenda settings live in the profile page. */
-            Route::get('/configuracion/agenda', fn () => redirect()->route('profile.edit'))->name('settings.agenda.edit');
+            /* Legacy: agenda settings live in «Configurar horarios › Configurar agenda» (d91). */
+            Route::get('/configuracion/agenda', fn () => redirect()->route('professional.agenda', ['seccion' => 'agenda']))->name('settings.agenda.edit');
         });
 
         Route::middleware(Permission::middleware(Permission::OwnSurgeriesView))->group(function () {

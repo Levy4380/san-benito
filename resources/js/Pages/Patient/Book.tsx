@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import type { ProfessionalRecord, Slot, Specialty } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowRight, CalendarClock, Info, NotebookPen, Pencil, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 
 type Coverage = 'particular' | 'health_insurance';
 
@@ -356,9 +356,21 @@ function ProfessionalStep({
     );
 }
 
-/** Horario (d39, d77): one offered slot per day, as day buttons; the summary on the side carries «Continuar». */
+/**
+ * Horario (d77, d91): the earliest offered slots of each day (the professional decides how many), grouped by day;
+ * the summary on the side carries «Continuar».
+ */
 function HorarioStep({ slots, summary, onContinue }: { slots: Slot[]; summary: [string, string][]; onContinue: (slot: Slot) => void }) {
     const [picked, setPicked] = useState<Slot | null>(null);
+    const days = useMemo(() => {
+        const byDay = new Map<string, Slot[]>();
+        slots.forEach((slot) => {
+            const date = slot.starts_at.slice(0, 10);
+            byDay.set(date, [...(byDay.get(date) ?? []), slot]);
+        });
+
+        return [...byDay.entries()];
+    }, [slots]);
 
     if (slots.length === 0) {
         return <Empty>No hay horarios para mostrar.</Empty>;
@@ -368,36 +380,39 @@ function HorarioStep({ slots, summary, onContinue }: { slots: Slot[]; summary: [
         <div className="flex min-h-0 flex-1 flex-wrap content-start gap-[var(--space-md)] max-md:gap-[var(--space-sm)]">
             <div className="flex min-w-0 flex-[999_1_26rem] flex-col">
                 <StepTitle>Elegí día y horario</StepTitle>
-                <div
-                    role="radiogroup"
-                    aria-label="Días con turno"
-                    className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-[0.5rem] max-md:grid-cols-3"
-                >
-                    {slots.map((slot, position) => {
-                        const on = picked?.starts_at === slot.starts_at;
-                        const [weekday, ...rest] = shortDateLabel(slot.starts_at).replace(',', '').split(' ');
+                <div role="radiogroup" aria-label="Turnos disponibles" className="flex flex-col gap-[var(--space-sm)]">
+                    {days.map(([date, daySlots], dayPosition) => (
+                        <div
+                            key={date}
+                            className="flex flex-col gap-[0.35rem] motion-safe:animate-[rise-in_300ms_var(--ease-out)_both]"
+                            style={{ animationDelay: `${Math.min(dayPosition, 12) * 25}ms` }}
+                        >
+                            <h4 className="text-ink-2 m-0 text-sm font-medium first-letter:uppercase">{formatDateLabel(date)}</h4>
+                            <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-[0.5rem] max-md:grid-cols-3">
+                                {daySlots.map((slot) => {
+                                    const on = picked?.starts_at === slot.starts_at;
 
-                        return (
-                            <button
-                                key={slot.starts_at}
-                                type="button"
-                                role="radio"
-                                aria-checked={on}
-                                aria-label={`${formatDateLabel(slot.starts_at.slice(0, 10))}, ${wallTime(slot.starts_at)}`}
-                                onClick={() => setPicked(slot)}
-                                style={{ animationDelay: `${Math.min(position, 12) * 25}ms` }}
-                                className={cn(
-                                    'border-rule bg-paper text-ink duration-short hover:border-accent flex min-h-[5.25rem] cursor-pointer flex-col items-center justify-center gap-[0.15rem] rounded-lg border px-[0.35rem] py-[0.55rem] transition-[border-color,background-color,color] ease-out motion-safe:animate-[rise-in_300ms_var(--ease-out)_both]',
-                                    on && 'border-accent bg-accent text-accent-ink hover:border-accent',
-                                    focusVisibleClass,
-                                )}
-                            >
-                                <span className="text-xs tracking-[0.04em] uppercase">{weekday}</span>
-                                <span className="font-display text-[length:var(--text-md)] font-semibold">{rest.join(' ')}</span>
-                                <span className="font-mono text-sm tabular-nums">{wallTime(slot.starts_at)}</span>
-                            </button>
-                        );
-                    })}
+                                    return (
+                                        <button
+                                            key={slot.starts_at}
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={on}
+                                            aria-label={`${formatDateLabel(date)}, ${wallTime(slot.starts_at)}`}
+                                            onClick={() => setPicked(slot)}
+                                            className={cn(
+                                                'border-rule bg-paper text-ink duration-short hover:border-accent flex min-h-[var(--control-h)] cursor-pointer items-center justify-center rounded-lg border px-[0.35rem] py-[0.45rem] font-mono text-[length:var(--text-md)] font-semibold tabular-nums transition-[border-color,background-color,color] ease-out',
+                                                on && 'border-accent bg-accent text-accent-ink hover:border-accent',
+                                                focusVisibleClass,
+                                            )}
+                                        >
+                                            {wallTime(slot.starts_at)}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    ))}
                 </div>
             </div>
             <aside className="border-rule bg-paper-2 flex min-w-0 flex-[1_1_16rem] flex-col gap-[0.5rem] self-start rounded-lg border p-[var(--space-sm)] max-md:w-full">

@@ -72,7 +72,7 @@ class AgendaAssignModalTest extends TestCase
             ->getJson("/professionals/{$professional->id}/slot-options")
             ->assertOk()
             ->assertJsonPath('timeline', null)
-            ->assertJsonPath('offerMode', 'first-per-day');
+            ->assertJsonPath('offerMode', 'earliest-per-day');
     }
 
     public function test_the_old_assign_options_endpoint_is_gone(): void

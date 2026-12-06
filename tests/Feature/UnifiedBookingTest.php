@@ -175,15 +175,16 @@ class UnifiedBookingTest extends TestCase
             ->assertJsonPath('professional.id', $professional->id);
     }
 
-    public function test_slot_options_offer_the_first_slot_per_day_to_patients(): void
+    public function test_slot_options_offer_the_earliest_slots_per_day_to_patients(): void
     {
-        $professional = $this->makeProfessional(professional: ['slot_duration_minutes' => 30]);
+        /* d91: with one visible slot per day the patient only gets the first free one. */
+        $professional = $this->makeProfessional(professional: ['slot_duration_minutes' => 30, 'patient_visible_slots' => 1]);
         $this->windowFor($professional);
 
         $this->actingAs($this->makePatient()->user)
             ->getJson("/professionals/{$professional->id}/slot-options?date=2026-10-09")
             ->assertOk()
-            ->assertJsonPath('offerMode', 'first-per-day')
+            ->assertJsonPath('offerMode', 'earliest-per-day')
             ->assertJsonPath('canOverbook', false)
             ->assertJsonPath('timeline', null)
             ->assertJsonCount(1, 'slots')

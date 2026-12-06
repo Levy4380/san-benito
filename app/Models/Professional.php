@@ -32,6 +32,7 @@ class Professional extends Model
         'degree',
         'license_number',
         'slot_duration_minutes',
+        'patient_visible_slots',
     ];
 
     /**
@@ -62,6 +63,7 @@ class Professional extends Model
     {
         return [
             'slot_duration_minutes' => 'integer',
+            'patient_visible_slots' => 'integer',
             'gender' => ProfessionalGender::class,
             'degree' => ProfessionalDegree::class,
         ];

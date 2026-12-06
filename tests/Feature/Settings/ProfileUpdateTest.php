@@ -25,44 +25,31 @@ class ProfileUpdateTest extends TestCase
         $response->assertOk();
     }
 
-    public function test_professional_profile_embeds_agenda_settings_and_old_route_redirects(): void
+    public function test_profile_no_longer_carries_agenda_settings_and_old_route_goes_to_the_agenda(): void
     {
         $this->seedCatalog();
         $professional = $this->makeProfessional(['email' => 'doc.profile@example.com'], [
             'slot_duration_minutes' => 25,
         ]);
 
+        /* d91: the agenda settings moved to «Configurar horarios › Configurar agenda». */
         $this->actingAs($professional->user)
             ->get('/settings/profile')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Settings/Profile')
-                ->where('slot_duration_minutes', 25));
+                ->missing('slot_duration_minutes'));
 
         $this->actingAs($professional->user)
             ->get('/profesional/configuracion/agenda')
-            ->assertRedirect('/settings/profile');
+            ->assertRedirect('/profesional/agenda?seccion=agenda');
 
-        $this->actingAs($professional->user)
-            ->from('/settings/profile')
-            ->patch('/agenda/settings', ['slot_duration_minutes' => 40])
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/settings/profile');
-
-        $this->assertSame(40, $professional->fresh()->slot_duration_minutes);
-    }
-
-    public function test_non_professional_profile_omits_agenda_settings(): void
-    {
-        $this->seedCatalog();
         $patient = $this->makePatient();
 
         $this->actingAs($patient->user)
             ->get('/settings/profile')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->component('Settings/Profile')
-                ->where('slot_duration_minutes', null));
+            ->assertInertia(fn ($page) => $page->missing('slot_duration_minutes'));
     }
 
     public function test_profile_information_can_be_updated()

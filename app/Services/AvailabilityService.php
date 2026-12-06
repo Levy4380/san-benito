@@ -75,7 +75,7 @@ class AvailabilityService
 
     /**
      * Every free calculated slot of one day from now on (past day = none). Staff and the agenda owner
-     * offer all of them (d42, d45); patients get `nextOfferableSlotPerDay` instead (d39).
+     * offer all of them (d42, d45); patients get `offerableSlotsPerDay` instead (d91).
      *
      * @return Collection<int, array{starts_at: string, ends_at: string}>
      */
@@ -92,15 +92,28 @@ class AvailabilityService
     }
 
     /**
-     * First future non-overlapping slot per civil day (institutional timezone).
+     * d91 (replaces d39): what a patient is offered. The earliest `patient_visible_slots` free slots of each civil day
+     * (institutional timezone), in order, so the agenda fills from the start of the day.
      *
      * @return Collection<int, array{starts_at: string, ends_at: string}>
      */
-    public function nextOfferableSlotPerDay(Professional $professional, Carbon $rangeStart, Carbon $rangeEnd): Collection
+    public function offerableSlotsPerDay(Professional $professional, Carbon $rangeStart, Carbon $rangeEnd): Collection
     {
+        $perDay = max(1, (int) $professional->patient_visible_slots);
+
         return $this->calculateSlots($professional, $rangeStart, $rangeEnd)
-            ->unique(fn (array $slot): string => substr($slot['starts_at'], 0, 10))
+            ->groupBy(fn (array $slot): string => substr($slot['starts_at'], 0, 10))
+            ->flatMap(fn (Collection $day): Collection => $day->take($perDay))
             ->values();
+    }
+
+    /** d91: whether `$startsAt` is one of the slots the patient is offered that day. */
+    public function isOfferedToPatient(Professional $professional, string $startsAt): bool
+    {
+        $day = Carbon::parse($startsAt);
+
+        return $this->offerableSlotsPerDay($professional, $day->copy()->startOfDay(), $day->copy()->endOfDay())
+            ->contains(fn (array $slot): bool => $slot['starts_at'] === $startsAt);
     }
 
     /** `$ignore`: the reservation being moved (reprogramar) does not block its own new slot. */

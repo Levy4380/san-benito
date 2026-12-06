@@ -29,19 +29,12 @@ class ProfileController extends Controller
         $user = $request->user();
         $patient = $user->patient;
         $professional = $user->professional;
-        $slotDuration = null;
-
-        if (Permission::OwnAgendaSettingsUpdate->allows($user) && $professional !== null) {
-            $slotDuration = $professional->slot_duration_minutes;
-        }
-
         $canEditBasic = Permission::canEditOwnBasic($user);
         $canEditSensitive = Permission::canEditOwnSensitive($user);
 
         return Inertia::render('Settings/Profile', [
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
-            'slot_duration_minutes' => $slotDuration,
             'canEditBasic' => $canEditBasic,
             'canEditSensitive' => $canEditSensitive,
             'account' => [

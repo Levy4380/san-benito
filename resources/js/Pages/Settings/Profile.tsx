@@ -20,7 +20,6 @@ type Option = { value: string; label: string };
 type Props = {
     mustVerifyEmail: boolean;
     status?: string;
-    slot_duration_minutes?: number | null;
     canEditBasic: boolean;
     canEditSensitive: boolean;
     account: { name: string; email: string; phone: string | null };
@@ -52,12 +51,12 @@ const LOCKED_HINT = 'Lo modifica el sanatorio.';
  * user may change into inputs and shows «Guardar» at the bottom; the rest keep a lock. No «Eliminar cuenta».
  */
 export default function Profile(props: Props) {
-    const { mustVerifyEmail, status, slot_duration_minutes = null, canEditBasic, canEditSensitive, account, patient, professional } = props;
+    const { mustVerifyEmail, status, canEditBasic, canEditSensitive, account, patient, professional } = props;
     const { auth } = usePage<SharedData>().props;
     const role = primaryRole(auth.user?.roles ?? []);
     const [editing, setEditing] = useState(false);
     const [changingPassword, setChangingPassword] = useState(false);
-    const canEdit = canEditBasic || canEditSensitive || slot_duration_minutes != null;
+    const canEdit = canEditBasic || canEditSensitive;
 
     const initial = {
         name: account.name,
@@ -74,7 +73,6 @@ export default function Profile(props: Props) {
     };
 
     const form = useForm(initial);
-    const agenda = useForm({ slot_duration_minutes: slot_duration_minutes ?? 0 });
     const { data, setData, errors } = form;
     const hasProfileGroup = canEditBasic || (canEditSensitive && (patient !== null || professional !== null));
 
@@ -105,36 +103,24 @@ export default function Profile(props: Props) {
 
     const finish = () => setEditing(false);
 
-    const saveAgenda = (onDone: () => void) => {
-        if (slot_duration_minutes == null || agenda.data.slot_duration_minutes === slot_duration_minutes) {
-            onDone();
-
-            return;
-        }
-
-        agenda.patch('/agenda/settings', { preserveScroll: true, onSuccess: onDone });
-    };
-
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
 
         if (!hasProfileGroup) {
-            saveAgenda(finish);
+            finish();
 
             return;
         }
 
         form.patch('/settings/profile', {
             preserveScroll: true,
-            onSuccess: () => saveAgenda(finish),
+            onSuccess: finish,
         });
     };
 
     const cancel = () => {
         form.setData(initial);
         form.clearErrors();
-        agenda.setData({ slot_duration_minutes: slot_duration_minutes ?? 0 });
-        agenda.clearErrors();
         setEditing(false);
     };
 
@@ -440,42 +426,14 @@ export default function Profile(props: Props) {
                         </Section>
                     )}
 
-                    {slot_duration_minutes != null ? (
-                        <Section title="Agenda">
-                            <Row
-                                id="slot_duration_minutes"
-                                label="Duración del turno (minutos)"
-                                value={`${slot_duration_minutes} minutos`}
-                                editable={editing}
-                                error={agenda.errors.slot_duration_minutes}
-                                hint={editing ? 'No cambia turnos ya cargados.' : undefined}
-                                input={
-                                    <TextInput
-                                        id="slot_duration_minutes"
-                                        type="number"
-                                        min={5}
-                                        max={120}
-                                        value={agenda.data.slot_duration_minutes}
-                                        onChange={(e) => agenda.setData('slot_duration_minutes', Number(e.target.value))}
-                                    />
-                                }
-                            />
-                        </Section>
-                    ) : null}
-
                     {editing ? (
                         <div className="border-rule bg-paper sticky bottom-0 z-10 -mx-[var(--space-sm)] flex gap-[var(--space-sm)] border-t px-[var(--space-sm)] py-[var(--space-sm)] md:static md:mx-0 md:justify-end md:border-0 md:bg-transparent md:p-0">
                             <Btn type="button" variant="outline" onClick={cancel}>
                                 Cancelar
                             </Btn>
-                            <Btn
-                                type="submit"
-                                className="flex-1 md:flex-none"
-                                disabled={form.processing || agenda.processing}
-                                aria-busy={form.processing}
-                            >
+                            <Btn type="submit" className="flex-1 md:flex-none" disabled={form.processing} aria-busy={form.processing}>
                                 <Save className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                {form.processing || agenda.processing ? 'Guardando…' : 'Guardar'}
+                                {form.processing ? 'Guardando…' : 'Guardar'}
                             </Btn>
                         </div>
                     ) : null}

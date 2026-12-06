@@ -43,7 +43,7 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d36 | Catálogos admin (chrome unificado) | [staff.md](staff.md) |
 | d37 | Administradores vs Pacientes | [staff.md](staff.md) |
 | d38 | Especialidad de la reserva | [appointments.md](appointments.md) |
-| d39 | Oferta al paciente: un hueco por día civil | [availability.md](availability.md) |
+| d39 | Oferta al paciente: un hueco por día civil (reemplazada por d91) | [availability.md](availability.md) |
 | d40 | Obras sociales | [health-insurances.md](health-insurances.md) |
 | d41 | Toolbar + modal de filtros | [pages.md](pages.md) |
 | d42 | Línea de tiempo del professional (staff, modal) | [availability.md](availability.md) |
@@ -92,3 +92,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d87 | «Mi perfil» en lectura con Editar; permisos y jerarquía de edición de datos básicos / sensibles (perfil y fichas) | [permissions.md](permissions.md) |
 | d88 | Altas de staff sin contraseña: invitación por mail con enlace de un solo uso para crearla | [permissions.md](permissions.md) |
 | d89 | «Crear cuenta» desde la ficha de un paciente sin cuenta (pide el correo si falta) e invitación | [permissions.md](permissions.md) |
+| d91 | «Configurar agenda»: duración del turno y turnos que ve el paciente por día (N más tempranos) | [availability.md](availability.md) |

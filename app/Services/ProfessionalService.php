@@ -39,7 +39,7 @@ class ProfessionalService
                 'gender' => $data['gender'],
                 'degree' => $data['degree'],
                 'license_number' => $data['license_number'],
-                'slot_duration_minutes' => $data['slot_duration_minutes'] ?? 20,
+                'slot_duration_minutes' => $data['slot_duration_minutes'] ?? 40, // d91: 40 min by default
             ]);
 
             $professional->specialties()->sync($data['specialty_ids']);
@@ -117,10 +117,12 @@ class ProfessionalService
         return $professional;
     }
 
-    public function updateSlotDuration(Professional $professional, int $minutes): Professional
+    /** d91: duración del turno y cuántos turnos por día ve el paciente («Configurar agenda»). */
+    public function updateAgendaSettings(Professional $professional, int $minutes, int $visibleSlots): Professional
     {
         $professional->update([
             'slot_duration_minutes' => $minutes,
+            'patient_visible_slots' => $visibleSlots,
         ]);
 
         return $professional->refresh();

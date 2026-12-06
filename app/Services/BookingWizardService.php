@@ -62,13 +62,15 @@ class BookingWizardService
                 if ($date) {
                     $start = Carbon::parse($date)->startOfDay();
                     $end = Carbon::parse($date)->endOfDay();
-                    $slots = $this->availability->nextOfferableSlotPerDay($professional, $start, $end);
+                    $slots = $this->availability->offerableSlotsPerDay($professional, $start, $end);
                 } else {
-                    $slots = $this->availability->nextOfferableSlotPerDay(
+                    /* d91: the earliest `patient_visible_slots` of each of the next 12 days with an offer. */
+                    $days = $daysWithSlots->all();
+                    $slots = $this->availability->offerableSlotsPerDay(
                         $professional,
                         now(),
                         now()->addDays(60)->endOfDay(),
-                    )->take(12)->values();
+                    )->filter(fn (array $slot): bool => in_array(substr($slot['starts_at'], 0, 10), $days, true))->values();
                 }
             }
         }
@@ -96,7 +98,7 @@ class BookingWizardService
     }
 
     /**
-     * d77: the Confirmar step only opens for the slot the patient is offered that day (d39);
+     * d77: the Confirmar step only opens for a slot the patient is offered that day (d91);
      * anything else (stale link, taken or skipped slot) falls back to Horario.
      *
      * @return array{starts_at: string, ends_at: string}|null
@@ -118,10 +120,10 @@ class BookingWizardService
         }
 
         $offer = $this->availability
-            ->nextOfferableSlotPerDay($professional, $day->copy()->startOfDay(), $day->copy()->endOfDay())
-            ->first();
+            ->offerableSlotsPerDay($professional, $day->copy()->startOfDay(), $day->copy()->endOfDay())
+            ->first(fn (array $slot): bool => $slot['starts_at'] === $startsAt);
 
-        return $offer !== null && $offer['starts_at'] === $startsAt
+        return $offer !== null
             ? ['starts_at' => $offer['starts_at'], 'ends_at' => $offer['ends_at']]
             : null;
     }

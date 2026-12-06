@@ -1,6 +1,7 @@
 import AgendaView from '@/Components/Agenda/Agenda';
 import AgendaToolbar from '@/Components/Agenda/AgendaToolbar';
 import {
+    AgendaSettingsPanel,
     dayExceptionDraft,
     ExceptionEditor,
     ExceptionsPanel,
@@ -28,7 +29,7 @@ import { overbookSlots } from '@/lib/overbook';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { AppointmentRecord, AvailabilityWindowRecord, ProfessionalRecord, SharedData, Slot, SurgeryRecord } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { CalendarClock, CalendarCog, CalendarOff, ChevronRight, TriangleAlert } from 'lucide-react';
+import { CalendarClock, CalendarCog, CalendarOff, ChevronRight, SlidersHorizontal, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 type Week = {
@@ -59,9 +60,9 @@ type Props = {
     schedule: ScheduleData;
 };
 
-/** `config` = «Configurar horarios» (tabs Horarios / Excepciones); `pend` = «Turnos a reprogramar». */
+/** `config` = «Configurar horarios» (tabs Horarios / Excepciones / Configurar agenda, d91); `pend` = «Turnos a reprogramar». */
 type Section = 'pend' | 'config';
-type ConfigTab = 'rules' | 'excs';
+type ConfigTab = 'rules' | 'excs' | 'agenda';
 type Editor = { kind: 'rule'; rule: ScheduleRule | null } | { kind: 'exc'; draft: ExceptionDraft };
 
 type FreeSlot = Slot & { label: string };
@@ -91,12 +92,18 @@ export default function Agenda({
     const [month, setMonth] = useState(serverMonth);
     const requestedMonth = useRef(serverMonth);
     const pageUrl = usePage().url;
-    /* `?seccion=horarios|excepciones|reprogramar` opens that panel (and tab) on arrival (e.g. from the home). */
+    /* `?seccion=horarios|excepciones|agenda|reprogramar` opens that panel (and tab) on arrival (e.g. from the home). */
     const requestedSection = new URLSearchParams(pageUrl.split('?')[1] ?? '').get('seccion');
     const [section, setSection] = useState<Section | null>(() =>
-        requestedSection === 'horarios' || requestedSection === 'excepciones' ? 'config' : requestedSection === 'reprogramar' ? 'pend' : null,
+        requestedSection === 'horarios' || requestedSection === 'excepciones' || requestedSection === 'agenda'
+            ? 'config'
+            : requestedSection === 'reprogramar'
+              ? 'pend'
+              : null,
     );
-    const [configTab, setConfigTab] = useState<ConfigTab>(() => (requestedSection === 'excepciones' ? 'excs' : 'rules'));
+    const [configTab, setConfigTab] = useState<ConfigTab>(() =>
+        requestedSection === 'excepciones' ? 'excs' : requestedSection === 'agenda' ? 'agenda' : 'rules',
+    );
     const [agendaRef, agendaMode] = useAgendaMode();
     const wide = agendaMode === 'week';
     const [editor, setEditor] = useState<Editor | null>(null);
@@ -113,6 +120,7 @@ export default function Agenda({
     const canProgram = hasPermission(permissions, staff ? Permission.AvailabilityProgram : Permission.OwnAvailabilityProgram);
     const canAssign = hasPermission(permissions, staff ? Permission.AppointmentsAssign : Permission.OwnAppointmentsAssign);
     const canOverbook = hasPermission(permissions, staff ? Permission.AppointmentsOverbook : Permission.OwnAppointmentsOverbook);
+    const canSettings = hasPermission(permissions, staff ? Permission.AvailabilityProgram : Permission.OwnAgendaSettingsUpdate);
     const clinic = useClinic();
     const step = professional.slot_duration_minutes;
     const basePath = staff ? `/admin/profesionales/${staff.professionalId}/agenda` : '/profesional/agenda';
@@ -266,6 +274,7 @@ export default function Agenda({
     const configTabs = [
         { value: 'rules' as const, label: 'Horarios', icon: CalendarCog },
         { value: 'excs' as const, label: 'Excepciones', icon: CalendarOff },
+        ...(canSettings ? [{ value: 'agenda' as const, label: 'Configurar agenda', icon: SlidersHorizontal }] : []),
     ];
     const deskActions = canProgram ? (
         <Btn type="button" variant="outline" onClick={() => openSection('config')}>
@@ -323,6 +332,12 @@ export default function Agenda({
             closesAt={clinic.closesAt}
             onEdit={(rule) => setEditor({ kind: 'rule', rule })}
             onNew={() => setEditor({ kind: 'rule', rule: null })}
+        />
+    ) : section === 'config' && configTab === 'agenda' ? (
+        <AgendaSettingsPanel
+            url={staff ? `${scheduleUrl}/agenda/settings` : '/agenda/settings'}
+            slotMinutes={professional.slot_duration_minutes}
+            visibleSlots={professional.patient_visible_slots}
         />
     ) : section === 'config' ? (
         <ExceptionsPanel

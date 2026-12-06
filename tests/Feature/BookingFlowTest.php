@@ -58,8 +58,15 @@ class BookingFlowTest extends TestCase
                 ->where('confirm.starts_at', '2026-10-09 09:00:00')
                 ->where('filters.starts_at', '2026-10-09 09:00:00'));
 
-        // d39: 09:20 is not the patient's offer while 09:00 is free; neither is a malformed value.
-        foreach (['2026-10-09 09:20:00', 'mañana'] as $startsAt) {
+        /* d91: 09:20 is also offered (three earliest per day). */
+        $this->actingAs($patient->user)
+            ->get($this->wizardUrl($professional, '2026-10-09 09:20:00'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('confirm.starts_at', '2026-10-09 09:20:00'));
+
+        // Outside the offer (with two visible slots, 09:40), or a malformed value: back to Horario.
+        $professional->update(['patient_visible_slots' => 2]);
+        foreach (['2026-10-09 09:40:00', 'mañana'] as $startsAt) {
             $this->actingAs($patient->user)
                 ->get($this->wizardUrl($professional, $startsAt))
                 ->assertOk()

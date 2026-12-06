@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
  * - staff (`appointments.assign`): any patient, free slot; sobreturno with `appointments.overbook` (d66);
  * - the professional of the agenda (`own.appointments.assign`): linked patients, free slot; sobreturno with
  *   `own.appointments.overbook` (d59, d66);
- * - patient (`appointments.book`): themselves, first offerable slot of the day (d39). Never outside a franja.
+ * - patient (`appointments.book`): themselves, one of the earliest slots of the day (d91). Never outside a franja.
  */
 class AppointmentBookingService
 {

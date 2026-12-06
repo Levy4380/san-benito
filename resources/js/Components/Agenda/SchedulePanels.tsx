@@ -642,3 +642,73 @@ export function dayExceptionDraft(date: string, exceptions: ScheduleException[],
         reason: null,
     };
 }
+
+/**
+ * «Configurar agenda» (d91): turno duration and how many of the earliest slots of each day a patient is offered.
+ * Changing the duration does not touch saved rules or reservations (d20).
+ */
+export function AgendaSettingsPanel({ url, slotMinutes, visibleSlots }: { url: string; slotMinutes: number; visibleSlots: number }) {
+    const form = useForm({ slot_duration_minutes: slotMinutes, patient_visible_slots: visibleSlots });
+    const { data, setData, errors, processing } = form;
+    const dirty = data.slot_duration_minutes !== slotMinutes || data.patient_visible_slots !== visibleSlots;
+
+    return (
+        <form
+            className="flex flex-col gap-[var(--space-sm)]"
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.patch(url, { preserveScroll: true, preserveState: true });
+            }}
+        >
+            <Field
+                label="Duración del turno (minutos)"
+                htmlFor="agenda-slot-minutes"
+                error={errors.slot_duration_minutes}
+                hint="No cambia los turnos ya reservados."
+            >
+                <TextInput
+                    id="agenda-slot-minutes"
+                    type="number"
+                    inputMode="numeric"
+                    min={5}
+                    max={120}
+                    step={5}
+                    value={data.slot_duration_minutes}
+                    onChange={(event) => setData('slot_duration_minutes', Number(event.target.value))}
+                />
+            </Field>
+            <Field
+                label="Turnos que ve el paciente por día"
+                htmlFor="agenda-visible-slots"
+                error={errors.patient_visible_slots}
+                hint="Al reservar, el paciente ve solo los más tempranos libres de cada día."
+            >
+                <TextInput
+                    id="agenda-visible-slots"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={20}
+                    value={data.patient_visible_slots}
+                    onChange={(event) => setData('patient_visible_slots', Number(event.target.value))}
+                />
+            </Field>
+            <p className="text-ink-2 m-0 text-sm">
+                {`Turnos de ${data.slot_duration_minutes} min. El paciente ve ${data.patient_visible_slots === 1 ? 'el primer turno libre' : `los ${data.patient_visible_slots} primeros turnos libres`} de cada día.`}
+            </p>
+            <div className="flex flex-wrap gap-[var(--space-2xs)]">
+                <Btn
+                    type="button"
+                    variant="outline"
+                    disabled={!dirty || processing}
+                    onClick={() => form.setData({ slot_duration_minutes: slotMinutes, patient_visible_slots: visibleSlots })}
+                >
+                    Cancelar
+                </Btn>
+                <Btn type="submit" className="flex-1" disabled={!dirty || processing} aria-busy={processing}>
+                    {processing ? 'Guardando…' : 'Guardar'}
+                </Btn>
+            </div>
+        </form>
+    );
+}

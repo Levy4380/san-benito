@@ -37,7 +37,7 @@ const cellPad = 'px-[0.6rem] py-[0.5rem] md:px-[var(--space-sm)] md:py-[0.6rem]'
 /** Reusable table: hairline surface, sticky header, columns configured per listing. */
 export default function DataTable<T>({ columns, rows, rowKey, label, groupLabel, className }: Props<T>) {
     return (
-        <div className={cn('border-rule bg-paper min-h-0 w-full flex-1 overflow-auto rounded-lg border', className)}>
+        <div className={cn('border-rule bg-paper min-h-0 w-full flex-1 overflow-auto rounded-[var(--radius-card)] border', className)}>
             <table className="text-ink w-full border-separate border-spacing-0 text-left text-sm" aria-label={label}>
                 <thead>
                     <tr>
@@ -45,9 +45,9 @@ export default function DataTable<T>({ columns, rows, rowKey, label, groupLabel,
                             <th
                                 key={column.key}
                                 scope="col"
+                                /* Same header as the week calendar (d71): paper, ink, text-sm medium, ruled columns. */
                                 className={cn(
-                                    cellPad,
-                                    'border-rule bg-paper-2 text-ink-2 sticky top-0 z-[1] border-b text-xs font-medium whitespace-nowrap',
+                                    'border-rule bg-paper text-ink sticky top-0 z-[1] border-b px-[0.6rem] py-[0.35rem] text-sm leading-[1.2] font-medium whitespace-nowrap md:px-[var(--space-sm)] [&:not(:first-child)]:border-l',
                                     column.fit && 'w-px',
                                     column.className,
                                 )}
@@ -80,7 +80,7 @@ export default function DataTable<T>({ columns, rows, rowKey, label, groupLabel,
                                             key={column.key}
                                             className={cn(
                                                 cellPad,
-                                                'border-rule border-b align-middle',
+                                                'border-rule border-b align-middle [&:not(:first-child)]:border-l',
                                                 column.mono && 'font-mono',
                                                 column.fit && 'w-px whitespace-nowrap',
                                                 column.primary && 'font-display text-[length:var(--text-md)] font-semibold max-md:min-w-[9rem]',

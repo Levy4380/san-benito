@@ -5,10 +5,8 @@ import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
-import Combobox from '@/Components/Form/Combobox';
-import Field from '@/Components/Form/Field';
-import SearchInput from '@/Components/Form/SearchInput';
-import Catalog from '@/Components/Surfaces/Catalog';
+import { professionalCatalogCriteria } from '@/Components/Search/catalogCriteria';
+import CriterionCatalog from '@/Components/Search/CriterionCatalog';
 import { TableRowActions } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
@@ -17,7 +15,7 @@ import { specialtyNames } from '@/lib/specialties';
 import type { Paginated, ProfessionalRecord, SharedData, Specialty } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { CalendarDays, Stethoscope, UserPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 type Props = {
     professionals: Paginated<ProfessionalRecord>;
@@ -52,6 +50,10 @@ export default function AdminProfessionals({ professionals: professionalPage, sp
 
     const catalogQuery = () => {
         const data: FilterValues = {};
+        const by = new URLSearchParams(page.url.split('?')[1] ?? '').get('by');
+        if (by) {
+            data.by = by;
+        }
         if (filters.q.trim() !== '') {
             data.q = filters.q;
         }
@@ -68,9 +70,7 @@ export default function AdminProfessionals({ professionals: professionalPage, sp
         router.get('/admin/profesionales', catalogQuery(), { preserveState: true, replace: true });
     };
 
-    const apply = (data: FilterValues) => {
-        router.get('/admin/profesionales', data, { preserveState: true });
-    };
+    const criteria = useMemo(() => professionalCatalogCriteria(specialties), [specialties]);
 
     return (
         <>
@@ -89,9 +89,14 @@ export default function AdminProfessionals({ professionals: professionalPage, sp
                 }
             >
                 <StageCard>
-                    <Catalog
-                        applied={{ specialty_id: filters.specialty_id || 'all' }}
-                        onApply={apply}
+                    {/* d79: paso previo (especialidad o nombre/matrícula); Refinar tiene el otro criterio. */}
+                    <CriterionCatalog
+                        path="/admin/profesionales"
+                        url={page.url}
+                        filters={filters}
+                        criteria={criteria}
+                        startTitle="¿Cómo querés buscar al profesional?"
+                        allLabel="Todos los profesionales"
                         page={professionalPage}
                         pageLabel="profesionales"
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}
@@ -145,20 +150,6 @@ export default function AdminProfessionals({ professionals: professionalPage, sp
                                 },
                             ],
                         }}
-                        primary={<SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />}
-                        advanced={
-                            <Field label="Especialidad" htmlFor="filter_specialty_id" flush className="min-w-0">
-                                <Combobox
-                                    id="filter_specialty_id"
-                                    name="specialty_id"
-                                    defaultValue={filters.specialty_id || 'all'}
-                                    options={[
-                                        { value: 'all', label: 'Todas' },
-                                        ...specialties.map((specialty) => ({ value: String(specialty.id), label: specialty.name })),
-                                    ]}
-                                />
-                            </Field>
-                        }
                     />
                 </StageCard>
             </PageScreen>

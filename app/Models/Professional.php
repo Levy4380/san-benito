@@ -146,7 +146,11 @@ class Professional extends Model
      */
     public function scopeNameLike(Builder $query, string $name): void
     {
-        $query->where('professionals.name', 'like', '%'.$name.'%');
+        /* d79: «nombre o matrícula» — the same text matches the license number too. */
+        $query->where(function (Builder $inner) use ($name): void {
+            $inner->where('professionals.name', 'like', '%'.$name.'%')
+                ->orWhere('professionals.license_number', 'like', '%'.$name.'%');
+        });
     }
 
     /**

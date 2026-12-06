@@ -7,8 +7,7 @@ import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import Catalog, { type CatalogAction } from '@/Components/Surfaces/Catalog';
-import { CatalogActionButton } from '@/Components/Surfaces/CatalogCard';
-import { TableActions, TableRecordButtons } from '@/Components/Surfaces/DataTable';
+import { TableActionGrid } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
@@ -102,29 +101,33 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
                             rowKey: ({ patient, linked }) => (linked ? patient.id : `link-${patient.id}`),
                             columns: [
                                 {
-                                    key: 'record',
-                                    header: 'Ficha',
-                                    srHeader: true,
+                                    key: 'actions',
+                                    header: 'Acciones',
                                     fit: true,
-                                    /* No agenda of patients for a professional: «Ver ficha» alone, double height (d67). */
-                                    cell: ({ patient, linked }) =>
-                                        linked ? <TableRecordButtons name={patient.name} onInfo={() => setInfoId(patient.id)} /> : null,
+                                    /* No patient agendas for a professional: «Ver ficha» alone fills its column (d67). */
+                                    cell: ({ patient, linked }) => (
+                                        <TableActionGrid
+                                            columns={
+                                                linked
+                                                    ? [
+                                                          [
+                                                              {
+                                                                  kind: 'info',
+                                                                  name: patient.name,
+                                                                  label: 'Ver ficha',
+                                                                  onClick: () => setInfoId(patient.id),
+                                                              },
+                                                          ],
+                                                          patientActions(patient),
+                                                      ]
+                                                    : [[linkAction(patient)]]
+                                            }
+                                        />
+                                    ),
                                 },
                                 { key: 'name', header: 'Nombre', primary: true, cell: ({ patient }) => patient.name },
                                 { key: 'dni', header: 'DNI', mono: true, fit: true, cell: ({ patient }) => patient.dni },
                                 { key: 'health_insurance', header: 'Obra social', cell: ({ patient }) => patient.health_insurance ?? 'Particular' },
-                                {
-                                    key: 'actions',
-                                    header: 'Acciones',
-                                    fit: true,
-                                    cell: ({ patient, linked }) => (
-                                        <TableActions>
-                                            {(linked ? patientActions(patient) : [linkAction(patient)]).map((action) => (
-                                                <CatalogActionButton key={action.kind} action={action} full />
-                                            ))}
-                                        </TableActions>
-                                    ),
-                                },
                             ],
                         }}
                         primary={<SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />}

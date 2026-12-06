@@ -42,7 +42,7 @@ Formulario: paciente, obra social, profesional, nota. Sin horario.
 
 ### Actores
 
-Dos brazos en `Permission::forRole`. No hay `surgeries.manage`. No hay `own.surgeries.request` ni `own.surgeries.approve`. Patient solo tiene `own.patient_surgeries.view` (d83): lee sus cirugías en `/paciente/buscar/mis-cirugias`, sin acciones de workflow.
+Dos brazos en `Permission::forRole`. No hay `surgeries.manage`. No hay `own.surgeries.request` ni `own.surgeries.approve`. Patient solo tiene `own.patient_surgeries.view` (d83): lee sus cirugías en `/paciente/buscar/mis-cirugias`, sin acciones de workflow; las programadas también aparecen en su agenda de Mis turnos (d85).
 
 **Staff** (`$staff`: admin y super_admin) — catálogo institucional:
 

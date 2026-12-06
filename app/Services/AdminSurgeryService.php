@@ -253,6 +253,23 @@ class AdminSurgeryService
      *
      * @return Collection<int, Surgery>
      */
+    /**
+     * «Mis turnos» del paciente (d85): sus cirugías programadas desde el inicio de hoy (las de hoy siguen
+     * visibles todo el día), por `starts_at` asc. Sin fecha (pendiente / solicitada / a programar) no entran.
+     *
+     * @return Collection<int, Surgery>
+     */
+    public function upcomingScheduledForPatient(Patient $patient): Collection
+    {
+        return Surgery::query()
+            ->with(['professional.specialties', 'healthInsurance'])
+            ->where('patient_id', $patient->id)
+            ->where('status', SurgeryStatus::Scheduled)
+            ->where('ends_at', '>', now()->startOfDay())
+            ->orderBy('starts_at')
+            ->get();
+    }
+
     public function scheduledToday(int $limit = 3): Collection
     {
         return Surgery::query()

@@ -60,7 +60,7 @@ class BookingCoverageTest extends TestCase
 
         $this->actingAs($patient->user)
             ->post('/appointments', $this->payload($professional, ['coverage' => 'health_insurance']))
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $this->assertDatabaseHas('appointments', ['patient_id' => $patient->id, 'health_insurance_id' => $this->osde->id]);
     }
@@ -95,7 +95,7 @@ class BookingCoverageTest extends TestCase
 
         $this->actingAs($patient->user)
             ->post('/appointments', $this->payload($professional))
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $this->assertDatabaseHas('appointments', ['patient_id' => $patient->id, 'health_insurance_id' => null]);
     }

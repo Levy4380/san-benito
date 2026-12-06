@@ -3,6 +3,7 @@ const PRODUCT_PAGES = new Set([
     'Patient/Book',
     'Professional/Home',
     'Professional/Agenda',
+    'Professional/AppointmentSearch',
     'Professional/MyPatients',
     'Professional/Surgeries',
     'Professional/SurgeryCalendar',

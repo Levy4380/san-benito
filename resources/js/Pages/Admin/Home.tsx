@@ -18,7 +18,7 @@ type Props = {
 
 const iconClass = 'size-[1.05rem] shrink-0';
 
-/** Staff home (`#page-admin-home`, d53): admin and super_admin land here after login. Surgeries only: today's appointments live in the portal homes (d83). */
+/** Staff home (`#page-admin-home`, d53): admin and super_admin land here after login. Surgeries only: today's appointments live in the portal homes (d84). */
 export default function AdminHome({ surgeries }: Props) {
     const { auth } = usePage<SharedData>().props;
     const permissions = auth.user?.permissions;

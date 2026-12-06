@@ -67,7 +67,7 @@ class AdminHomeTest extends TestCase
         $professional = $this->makeProfessional();
         $patient = $this->makePatient();
 
-        // d83: today's appointments are no longer on the staff home.
+        // d84: today's appointments are no longer on the staff home.
         Appointment::factory()->create([
             'professional_id' => $professional->id,
             'patient_id' => $patient->id,

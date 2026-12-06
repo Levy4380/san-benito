@@ -50,7 +50,7 @@ export function weekdaysLabel(days: number[]): string {
     return sorted.map((value) => NAMES[value]).join(', ');
 }
 
-function shortDate(value: string): string {
+export function shortDate(value: string): string {
     const [year, month, date] = day(value).split('-').map(Number);
 
     return new Date(year, (month ?? 1) - 1, date)
@@ -98,6 +98,203 @@ export function PendingPanel({ pending, onOpen }: { pending: PendingAppointment[
     );
 }
 
+/** The week at a glance: one column per weekday with its franjas as bars, scaled to [opensAt, closesAt]. Shared with the sanatorio (d82). */
+export function WeekGlance({
+    rangesOf,
+    opensAt,
+    closesAt,
+    emptyLabel = 'no atiende',
+}: {
+    rangesOf: (weekday: number) => { start: string; end: string }[];
+    opensAt: string;
+    closesAt: string;
+    /** Read for a day without franjas in the accessible summary. */
+    emptyLabel?: string;
+}) {
+    const start = toMinutes(opensAt);
+    const span = Math.max(toMinutes(closesAt) - start, 60);
+    const summary = [1, 2, 3, 4, 5, 6, 7]
+        .map((weekday) => {
+            const ranges = rangesOf(weekday);
+
+            return `${LONG[weekday]}: ${ranges.length ? ranges.map((range) => `${range.start} a ${range.end}`).join(' y ') : emptyLabel}`;
+        })
+        .join('. ');
+
+    return (
+        <div role="img" aria-label={summary} className="grid grid-cols-7 gap-[0.3rem]">
+            {[1, 2, 3, 4, 5, 6, 7].map((weekday) => (
+                <div key={weekday} className="flex flex-col items-center gap-[0.2rem]">
+                    <span className="text-ink-2 text-[length:var(--text-xs)] font-semibold">{LETTERS[weekday]}</span>
+                    <div className="bg-paper-2 relative h-[5rem] w-full rounded-[var(--radius-input)]">
+                        {rangesOf(weekday).map((range) => (
+                            <span
+                                key={range.start}
+                                className="bg-accent absolute inset-x-[2px] rounded-[2px] opacity-85"
+                                style={{
+                                    top: `${((toMinutes(range.start) - start) / span) * 100}%`,
+                                    height: `${((toMinutes(range.end) - toMinutes(range.start)) / span) * 100}%`,
+                                }}
+                            />
+                        ))}
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+/** One schedule row: days on the left, franjas on the right, opens its editor. */
+export function ScheduleRow({ days, ranges, onClick }: { days: string; ranges: { start: string; end: string }[]; onClick: () => void }) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className="border-rule bg-paper hover:bg-paper-2 focus-visible:outline-focus flex min-h-[3rem] w-full cursor-pointer items-start gap-[var(--space-2xs)] rounded-[var(--radius-input)] border px-[0.75rem] py-[0.6rem] text-left outline-none focus-visible:outline-2"
+        >
+            <span className="text-sm font-semibold">{days}</span>
+            <span className="ml-auto text-right font-mono text-sm whitespace-pre-line">
+                {ranges.map((range) => `${range.start}–${range.end}`).join('\n')}
+            </span>
+            <ChevronRight className="text-ink-2 mt-[0.1rem] size-[1rem] shrink-0" aria-hidden strokeWidth={2} />
+        </button>
+    );
+}
+
+/** «Qué días»: seven letter toggles (L M X J V S D). */
+export function WeekdayPicker({ value, onChange, legend = 'Qué días' }: { value: number[]; onChange: (days: number[]) => void; legend?: string }) {
+    return (
+        <fieldset className="m-0 flex flex-col gap-[var(--space-2xs)] border-0 p-0">
+            <legend className="mb-[var(--space-2xs)] p-0 text-sm font-medium">{legend}</legend>
+            <div className="grid grid-cols-7 gap-[0.3rem]">
+                {[1, 2, 3, 4, 5, 6, 7].map((weekday) => {
+                    const on = value.includes(weekday);
+
+                    return (
+                        <button
+                            key={weekday}
+                            type="button"
+                            aria-pressed={on}
+                            aria-label={LONG[weekday]}
+                            onClick={() => onChange(on ? value.filter((item) => item !== weekday) : [...value, weekday].sort((a, b) => a - b))}
+                            className={cn(
+                                'focus-visible:outline-focus min-h-[var(--control-h)] cursor-pointer rounded-[var(--radius-input)] border font-semibold outline-none focus-visible:outline-2',
+                                on ? 'border-accent bg-accent text-paper' : 'border-rule bg-paper text-ink hover:bg-paper-2',
+                            )}
+                        >
+                            {LETTERS[weekday]}
+                        </button>
+                    );
+                })}
+            </div>
+        </fieldset>
+    );
+}
+
+/** Two-option segmented control («No atiende | Otro horario»). */
+export function ModeSegment<T extends string>({
+    options,
+    value,
+    onChange,
+    label,
+}: {
+    options: { value: T; label: string }[];
+    value: T;
+    onChange: (value: T) => void;
+    label: string;
+}) {
+    return (
+        <div role="group" aria-label={label} className="border-rule inline-flex self-start overflow-hidden rounded-[var(--radius-input)] border">
+            {options.map((option) => (
+                <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={value === option.value}
+                    onClick={() => onChange(option.value)}
+                    className={cn(
+                        'focus-visible:outline-focus min-h-[var(--control-h-sm)] cursor-pointer border-0 px-[0.9rem] text-sm font-medium outline-none focus-visible:outline-2',
+                        value === option.value ? 'bg-accent text-paper' : 'bg-paper text-ink hover:bg-paper-2',
+                    )}
+                >
+                    {option.label}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+/** Pill choices (motivos). */
+export function ChoiceChips({
+    options,
+    value,
+    onChange,
+    label,
+}: {
+    options: string[];
+    value: string;
+    onChange: (value: string) => void;
+    label: string;
+}) {
+    return (
+        <div role="group" aria-label={label} className="flex flex-wrap gap-[0.4rem]">
+            {options.map((option) => (
+                <button
+                    key={option}
+                    type="button"
+                    aria-pressed={value === option}
+                    onClick={() => onChange(option)}
+                    className={cn(
+                        'focus-visible:outline-focus min-h-[var(--control-h-sm)] cursor-pointer rounded-full border px-[0.8rem] text-sm font-medium outline-none focus-visible:outline-2',
+                        value === option ? 'border-accent bg-accent-soft text-accent' : 'border-rule bg-paper text-ink hover:bg-paper-2',
+                    )}
+                >
+                    {option}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+/** One exception in a list: badge + dates, a detail line and «Quitar». */
+export function ExceptionCard({
+    badge,
+    custom,
+    dates,
+    detail,
+    removeLabel,
+    onRemove,
+}: {
+    badge: string;
+    /** «Otro horario» (accent) vs closed / not attending (pending tone). */
+    custom: boolean;
+    dates: string;
+    detail: string;
+    removeLabel: string;
+    onRemove: () => void;
+}) {
+    return (
+        <div className="border-rule bg-paper flex items-start gap-[var(--space-2xs)] rounded-[var(--radius-input)] border px-[0.75rem] py-[0.6rem]">
+            <div className="flex min-w-0 flex-1 flex-col gap-[0.2rem]">
+                <span className="flex flex-wrap items-center gap-[0.4rem]">
+                    <span
+                        className={cn(
+                            'rounded-full px-[0.5rem] py-[0.1rem] text-[length:var(--text-xs)] font-semibold',
+                            custom ? 'bg-accent-soft text-accent' : 'bg-status-pending text-status-pending-ink',
+                        )}
+                    >
+                        {badge}
+                    </span>
+                    <span className="text-sm font-semibold capitalize">{dates}</span>
+                </span>
+                <span className="text-ink-2 text-[length:var(--text-xs)]">{detail}</span>
+            </div>
+            <Btn type="button" variant="outline" size="sm" aria-label={removeLabel} onClick={onRemove}>
+                Quitar
+            </Btn>
+        </div>
+    );
+}
+
 /** «Configurar horarios»: the week at a glance and one row per rule (d63). */
 export function RulesPanel({
     rules,
@@ -112,52 +309,14 @@ export function RulesPanel({
     opensAt: string;
     closesAt: string;
 }) {
-    const start = toMinutes(opensAt);
-    const span = Math.max(toMinutes(closesAt) - start, 60);
     const rangesOf = (weekday: number) => rules.filter((rule) => rule.weekdays.includes(weekday)).flatMap((rule) => rule.ranges);
-    const summary = [1, 2, 3, 4, 5, 6, 7]
-        .map((weekday) => {
-            const ranges = rangesOf(weekday);
-
-            return `${LONG[weekday]}: ${ranges.length ? ranges.map((range) => `${range.start} a ${range.end}`).join(' y ') : 'no atiende'}`;
-        })
-        .join('. ');
 
     return (
         <div className="flex flex-col gap-[var(--space-xs)]">
-            <div role="img" aria-label={summary} className="grid grid-cols-7 gap-[0.3rem]">
-                {[1, 2, 3, 4, 5, 6, 7].map((weekday) => (
-                    <div key={weekday} className="flex flex-col items-center gap-[0.2rem]">
-                        <span className="text-ink-2 text-[length:var(--text-xs)] font-semibold">{LETTERS[weekday]}</span>
-                        <div className="bg-paper-2 relative h-[5rem] w-full rounded-[var(--radius-input)]">
-                            {rangesOf(weekday).map((range) => (
-                                <span
-                                    key={range.start}
-                                    className="bg-accent absolute inset-x-[2px] rounded-[2px] opacity-85"
-                                    style={{
-                                        top: `${((toMinutes(range.start) - start) / span) * 100}%`,
-                                        height: `${((toMinutes(range.end) - toMinutes(range.start)) / span) * 100}%`,
-                                    }}
-                                />
-                            ))}
-                        </div>
-                    </div>
-                ))}
-            </div>
+            <WeekGlance rangesOf={rangesOf} opensAt={opensAt} closesAt={closesAt} />
             {rules.length === 0 ? <p className="text-ink-2 m-0 text-sm">Todavía no cargaste un horario semanal.</p> : null}
             {rules.map((rule) => (
-                <button
-                    key={rule.id}
-                    type="button"
-                    onClick={() => onEdit(rule)}
-                    className="border-rule bg-paper hover:bg-paper-2 focus-visible:outline-focus flex min-h-[3rem] w-full cursor-pointer items-start gap-[var(--space-2xs)] rounded-[var(--radius-input)] border px-[0.75rem] py-[0.6rem] text-left outline-none focus-visible:outline-2"
-                >
-                    <span className="text-sm font-semibold">{weekdaysLabel(rule.weekdays)}</span>
-                    <span className="ml-auto text-right font-mono text-sm whitespace-pre-line">
-                        {rule.ranges.map((range) => `${range.start}–${range.end}`).join('\n')}
-                    </span>
-                    <ChevronRight className="text-ink-2 mt-[0.1rem] size-[1rem] shrink-0" aria-hidden strokeWidth={2} />
-                </button>
+                <ScheduleRow key={rule.id} days={weekdaysLabel(rule.weekdays)} ranges={rule.ranges} onClick={() => onEdit(rule)} />
             ))}
             <Btn type="button" variant="outline" onClick={onNew}>
                 <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
@@ -220,32 +379,7 @@ export function RuleEditor({
                 submit();
             }}
         >
-            <fieldset className="m-0 flex flex-col gap-[var(--space-2xs)] border-0 p-0">
-                <legend className="mb-[var(--space-2xs)] p-0 text-sm font-medium">Qué días</legend>
-                <div className="grid grid-cols-7 gap-[0.3rem]">
-                    {[1, 2, 3, 4, 5, 6, 7].map((weekday) => {
-                        const on = data.weekdays.includes(weekday);
-
-                        return (
-                            <button
-                                key={weekday}
-                                type="button"
-                                aria-pressed={on}
-                                aria-label={LONG[weekday]}
-                                onClick={() =>
-                                    setData('weekdays', on ? data.weekdays.filter((value) => value !== weekday) : [...data.weekdays, weekday])
-                                }
-                                className={cn(
-                                    'focus-visible:outline-focus min-h-[var(--control-h)] cursor-pointer rounded-[var(--radius-input)] border font-semibold outline-none focus-visible:outline-2',
-                                    on ? 'border-accent bg-accent text-paper' : 'border-rule bg-paper text-ink hover:bg-paper-2',
-                                )}
-                            >
-                                {LETTERS[weekday]}
-                            </button>
-                        );
-                    })}
-                </div>
-            </fieldset>
+            <WeekdayPicker value={data.weekdays} onChange={(days) => setData('weekdays', days)} />
             <fieldset className="m-0 flex flex-col gap-[var(--space-2xs)] border-0 p-0">
                 <legend className="mb-[var(--space-2xs)] p-0 text-sm font-medium">Franjas</legend>
                 {data.ranges.map((range, index) => (
@@ -352,34 +486,15 @@ export function ExceptionsPanel({ exceptions, baseUrl, onNew }: { exceptions: Sc
                           : `No atiende de ${clock(exception.opens_at)} a ${clock(exception.closes_at)}`;
 
                 return (
-                    <div
+                    <ExceptionCard
                         key={exception.id}
-                        className="border-rule bg-paper flex items-start gap-[var(--space-2xs)] rounded-[var(--radius-input)] border px-[0.75rem] py-[0.6rem]"
-                    >
-                        <div className="flex min-w-0 flex-1 flex-col gap-[0.2rem]">
-                            <span className="flex flex-wrap items-center gap-[0.4rem]">
-                                <span
-                                    className={cn(
-                                        'rounded-full px-[0.5rem] py-[0.1rem] text-[length:var(--text-xs)] font-semibold',
-                                        exception.mode === 'custom' ? 'bg-accent-soft text-accent' : 'bg-status-pending text-status-pending-ink',
-                                    )}
-                                >
-                                    {exception.mode === 'custom' ? 'Otro horario' : (exception.reason ?? 'No atiende')}
-                                </span>
-                                <span className="text-sm font-semibold capitalize">{dates}</span>
-                            </span>
-                            <span className="text-ink-2 text-[length:var(--text-xs)]">{detail}</span>
-                        </div>
-                        <Btn
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            aria-label={`Quitar excepción del ${formatDateLabel(day(exception.starts_on))}`}
-                            onClick={() => router.delete(`${baseUrl}/exceptions/${exception.id}`, { preserveScroll: true, preserveState: true })}
-                        >
-                            Quitar
-                        </Btn>
-                    </div>
+                        badge={exception.mode === 'custom' ? 'Otro horario' : (exception.reason ?? 'No atiende')}
+                        custom={exception.mode === 'custom'}
+                        dates={dates}
+                        detail={detail}
+                        removeLabel={`Quitar excepción del ${formatDateLabel(day(exception.starts_on))}`}
+                        onRemove={() => router.delete(`${baseUrl}/exceptions/${exception.id}`, { preserveScroll: true, preserveState: true })}
+                    />
                 );
             })}
             <Btn type="button" variant="outline" onClick={onNew}>
@@ -431,20 +546,6 @@ export function ExceptionEditor({ draft, baseUrl, today, onDone }: { draft: Exce
         }
     };
 
-    const segment = (mode: 'off' | 'custom', label: string) => (
-        <button
-            type="button"
-            aria-pressed={data.mode === mode}
-            onClick={() => setData('mode', mode)}
-            className={cn(
-                'focus-visible:outline-focus min-h-[var(--control-h-sm)] cursor-pointer border-0 px-[0.9rem] text-sm font-medium outline-none focus-visible:outline-2',
-                data.mode === mode ? 'bg-accent text-paper' : 'bg-paper text-ink hover:bg-paper-2',
-            )}
-        >
-            {label}
-        </button>
-    );
-
     return (
         <form
             className="flex flex-col gap-[var(--space-sm)]"
@@ -453,34 +554,16 @@ export function ExceptionEditor({ draft, baseUrl, today, onDone }: { draft: Exce
                 submit();
             }}
         >
-            <div
-                role="group"
-                aria-label="Tipo de excepción"
-                className="border-rule inline-flex self-start overflow-hidden rounded-[var(--radius-input)] border"
-            >
-                {segment('off', 'No atiende')}
-                {segment('custom', 'Otro horario')}
-            </div>
-            {!custom ? (
-                <div role="group" aria-label="Motivo" className="flex flex-wrap gap-[0.4rem]">
-                    {REASONS.map((reason) => (
-                        <button
-                            key={reason}
-                            type="button"
-                            aria-pressed={data.reason === reason}
-                            onClick={() => setData('reason', reason)}
-                            className={cn(
-                                'focus-visible:outline-focus min-h-[var(--control-h-sm)] cursor-pointer rounded-full border px-[0.8rem] text-sm font-medium outline-none focus-visible:outline-2',
-                                data.reason === reason
-                                    ? 'border-accent bg-accent-soft text-accent'
-                                    : 'border-rule bg-paper text-ink hover:bg-paper-2',
-                            )}
-                        >
-                            {reason}
-                        </button>
-                    ))}
-                </div>
-            ) : null}
+            <ModeSegment
+                label="Tipo de excepción"
+                options={[
+                    { value: 'off' as const, label: 'No atiende' },
+                    { value: 'custom' as const, label: 'Otro horario' },
+                ]}
+                value={data.mode}
+                onChange={(mode) => setData('mode', mode)}
+            />
+            {!custom ? <ChoiceChips label="Motivo" options={REASONS} value={data.reason} onChange={(reason) => setData('reason', reason)} /> : null}
             <div className="grid grid-cols-2 gap-[var(--space-2xs)]">
                 <Field label="Desde el" htmlFor="exception-from" flush>
                     <TextInput

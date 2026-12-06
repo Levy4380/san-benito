@@ -3,7 +3,7 @@ import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
 import Results from '@/Components/Surfaces/Results';
-import { focusVisibleClass } from '@/lib/clinico-control';
+import { choiceTileClass, focusVisibleClass } from '@/lib/clinico-control';
 import { addDays, todayKey } from '@/lib/datetime';
 import { cn } from '@/lib/utils';
 import { BadgeCheck, CalendarDays, HeartPulse, List, Search, Shield, Stethoscope, UserRound, UserSearch, type LucideIcon } from 'lucide-react';
@@ -101,15 +101,12 @@ function CriterionTile({ option, onSelect }: { option: SearchCriterionOption; on
             type="button"
             onClick={onSelect}
             className={cn(
-                'border-rule bg-paper text-ink flex w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-[0.6rem] rounded-lg border px-[var(--space-sm)] py-[var(--space-md)] text-center',
-                'duration-short hover:border-accent hover:bg-accent-soft transition-[border-color,background-color] ease-out',
+                choiceTileClass,
+                'flex-col gap-[0.6rem] px-[var(--space-sm)] py-[var(--space-md)] text-center',
                 'motion-safe:animate-[rise-in_340ms_var(--ease-out)_both]',
-                focusVisibleClass,
             )}
         >
-            <span className="bg-accent-soft text-accent flex size-[2.75rem] shrink-0 items-center justify-center rounded-full" aria-hidden>
-                <Icon className="size-[1.35rem]" strokeWidth={1.9} />
-            </span>
+            <Icon className="size-[1.6rem] shrink-0" aria-hidden strokeWidth={1.9} />
             <strong className="font-display text-[length:var(--text-md)] font-semibold">{option.label}</strong>
         </button>
     );
@@ -183,9 +180,7 @@ export function SearchStart({
                         onSubmit={submit}
                     >
                         <div className="flex flex-col items-center gap-[0.6rem] text-center">
-                            <span className="bg-accent-soft text-accent flex size-[2.75rem] items-center justify-center rounded-full" aria-hidden>
-                                <Icon className="size-[1.35rem]" strokeWidth={1.9} />
-                            </span>
+                            <Icon className="text-ink size-[1.6rem] shrink-0" aria-hidden strokeWidth={1.9} />
                             <h2 className="font-display text-ink m-0 text-[length:var(--text-lg)] font-semibold tracking-[-0.02em]">
                                 {current.label}
                             </h2>

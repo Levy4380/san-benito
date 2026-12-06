@@ -94,16 +94,18 @@ class AgendaSettingsTest extends TestCase
         $this->assertSame(45, $professional->fresh()->slot_duration_minutes);
         $this->assertSame(2, $professional->fresh()->patient_visible_slots);
 
+        /* A rejected request is redirected (RejectedRequestHandler) and nothing is saved. */
         $other = $this->makeProfessional();
         $this->actingAs($other->user)
             ->patch("/professionals/{$professional->id}/agenda/settings", ['slot_duration_minutes' => 60, 'patient_visible_slots' => 1])
-            ->assertForbidden();
+            ->assertRedirect();
 
         $this->actingAs($this->makePatient()->user)
             ->patch('/agenda/settings', $payload)
-            ->assertForbidden();
+            ->assertRedirect();
 
         $this->assertSame(45, $professional->fresh()->slot_duration_minutes);
+        $this->assertSame(2, $professional->fresh()->patient_visible_slots);
     }
 
     public function test_patients_are_offered_the_earliest_n_free_slots_of_each_day(): void

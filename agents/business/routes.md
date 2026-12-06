@@ -96,6 +96,7 @@ Cancelar un turno, en los tres portales: `DELETE /appointments/{appointment}` (p
 | GET | `/admin/administradores/crear` | `Admin\AdminController@create` | `Admin/Admins` con `creating` (modal abierto, d35) |
 | POST | `/admins` | `Admin\AdminController@store` | redirect a la lista; sin contraseña, envía invitación (d88) |
 | POST | `/patients/{patient}/invitation`, `/professionals/{professional}/invitation`, `/admins/{user}/invitation` | `Admin\AccountInvitationController` | reenviar invitación (d88) |
+| POST | `/patients/{patient}/account` | `Admin\AccountInvitationController@createPatientAccount` | crear cuenta de una ficha sin cuenta (pide correo si falta) e invitar (d89) |
 | GET | `/admin/pacientes` | `Admin\PatientController@index` | `Admin/Patients` (`patients.catalog.view`) |
 | GET | `/patients/create` | `Admin\PatientController@create` | JSON (`healthInsurances`; sin Inertia; `patients.create`) |
 | POST | `/patients` | `Admin\PatientController@store` | redirect (`with_account` false: ficha sin user; true: `PatientService::register`, sin login) |

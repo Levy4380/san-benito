@@ -202,6 +202,8 @@ Route::middleware('auth')->group(function () {
         Route::patch('/admins/{user}/data', [PersonDataController::class, 'staff'])->whereNumber('user')->name('admins.data.update');
 
         /* d88: resend the «creá tu contraseña» invitation (same hierarchy, checked in the controller). */
+        /* d89: create the account of a chart without account (asks the email if missing) and invite. */
+        Route::post('/patients/{patient}/account', [AdminAccountInvitationController::class, 'createPatientAccount'])->whereNumber('patient')->name('patients.account.store');
         Route::post('/patients/{patient}/invitation', [AdminAccountInvitationController::class, 'patient'])->whereNumber('patient')->name('patients.invitation.send');
         Route::post('/professionals/{professional}/invitation', [AdminAccountInvitationController::class, 'professional'])->whereNumber('professional')->name('professionals.invitation.send');
         Route::post('/admins/{user}/invitation', [AdminAccountInvitationController::class, 'staff'])->whereNumber('user')->name('admins.invitation.send');

@@ -74,6 +74,47 @@ class PatientService
     }
 
     /**
+     * d89: staff creates the account of a chart that has none. The account is born without password (d88) and the
+     * patient gets the invitation mail. The chart's email is used; when it has none, `$email` is saved on both.
+     */
+    public function createAccountForChart(Patient $patient, ?string $email = null): User
+    {
+        $user = DB::transaction(function () use ($patient, $email): User {
+            $chart = Patient::query()->whereKey($patient->id)->lockForUpdate()->firstOrFail();
+
+            if ($chart->user_id !== null) {
+                throw ValidationException::withMessages(['email' => 'El paciente ya tiene cuenta.']);
+            }
+
+            $address = $chart->email ?? $email;
+
+            if ($address === null || $address === '') {
+                throw ValidationException::withMessages(['email' => 'Cargá el correo del paciente para crear la cuenta.']);
+            }
+
+            if (User::query()->where('email', $address)->exists()
+                || Patient::query()->where('email', $address)->whereKeyNot($chart->id)->exists()) {
+                throw ValidationException::withMessages(['email' => 'El correo ya está registrado.']);
+            }
+
+            $user = User::query()->create([
+                'name' => $chart->name,
+                'email' => $address,
+                'phone' => $chart->phone,
+            ]);
+
+            $chart->update(['user_id' => $user->id, 'email' => $address]);
+            $user->assignRole('patient');
+
+            return $user;
+        });
+
+        app(AccountInvitationService::class)->invite($user);
+
+        return $user;
+    }
+
+    /**
      * @param  array{name: string, email?: string|null, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
      */
     public function createWithoutAccount(array $data): Patient

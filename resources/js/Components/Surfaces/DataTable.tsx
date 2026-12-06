@@ -47,7 +47,7 @@ export default function DataTable<T>({ columns, rows, rowKey, label, groupLabel,
                                 scope="col"
                                 /* Same header as the week calendar (d71): paper, ink, text-sm medium, ruled columns. */
                                 className={cn(
-                                    'border-rule bg-paper text-ink sticky top-0 z-[1] border-b px-[0.6rem] py-[0.35rem] text-sm leading-[1.2] font-medium whitespace-nowrap md:px-[var(--space-sm)] [&:not(:first-child)]:border-l',
+                                    'border-rule bg-paper text-ink sticky top-0 z-[1] h-[2.6rem] border-b px-[0.6rem] py-[0.35rem] text-center text-sm leading-[1.2] font-medium whitespace-nowrap md:px-[var(--space-sm)] [&:not(:first-child)]:border-l',
                                     column.fit && 'w-px',
                                     column.className,
                                 )}

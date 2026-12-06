@@ -1,5 +1,5 @@
 import AgendaView from '@/Components/Agenda/Agenda';
-import AgendaToolbar, { CountBadge } from '@/Components/Agenda/AgendaToolbar';
+import AgendaToolbar from '@/Components/Agenda/AgendaToolbar';
 import {
     dayExceptionDraft,
     ExceptionEditor,
@@ -17,6 +17,7 @@ import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
+import Tabs from '@/Components/Common/Tabs';
 import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import { addMinutes } from '@/lib/booking';
@@ -26,7 +27,7 @@ import { overbookSlots } from '@/lib/overbook';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { AppointmentRecord, AvailabilityWindowRecord, ProfessionalRecord, SharedData, Slot, SurgeryRecord } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { CalendarClock, CalendarCog, CalendarOff, ListTodo } from 'lucide-react';
+import { CalendarClock, CalendarCog, CalendarOff, ChevronRight, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 type Week = {
@@ -57,7 +58,9 @@ type Props = {
     schedule: ScheduleData;
 };
 
-type Section = 'pend' | 'rules' | 'excs';
+/** `config` = «Configurar horarios» (tabs Horarios / Excepciones); `pend` = «Turnos a reprogramar». */
+type Section = 'pend' | 'config';
+type ConfigTab = 'rules' | 'excs';
 type Editor = { kind: 'rule'; rule: ScheduleRule | null } | { kind: 'exc'; draft: ExceptionDraft };
 
 type FreeSlot = Slot & { label: string };
@@ -87,11 +90,12 @@ export default function Agenda({
     const [month, setMonth] = useState(serverMonth);
     const requestedMonth = useRef(serverMonth);
     const pageUrl = usePage().url;
-    /* `?seccion=horarios|excepciones|reprogramar` opens that panel on arrival (e.g. from the home). */
-    const [section, setSection] = useState<Section | null>(() => {
-        const requested = new URLSearchParams(pageUrl.split('?')[1] ?? '').get('seccion');
-        return requested === 'horarios' ? 'rules' : requested === 'excepciones' ? 'excs' : requested === 'reprogramar' ? 'pend' : null;
-    });
+    /* `?seccion=horarios|excepciones|reprogramar` opens that panel (and tab) on arrival (e.g. from the home). */
+    const requestedSection = new URLSearchParams(pageUrl.split('?')[1] ?? '').get('seccion');
+    const [section, setSection] = useState<Section | null>(() =>
+        requestedSection === 'horarios' || requestedSection === 'excepciones' ? 'config' : requestedSection === 'reprogramar' ? 'pend' : null,
+    );
+    const [configTab, setConfigTab] = useState<ConfigTab>(() => (requestedSection === 'excepciones' ? 'excs' : 'rules'));
     const wide = useWide();
     const [editor, setEditor] = useState<Editor | null>(null);
     const [assigning, setAssigning] = useState<{ startsAt: string; overbook: boolean; endsAt?: string } | null>(null);
@@ -243,30 +247,46 @@ export default function Agenda({
         setEditor(null);
         setSection(next);
     };
+    const changeConfigTab = (next: ConfigTab) => {
+        setEditor(null);
+        setConfigTab(next);
+    };
     const closePanels = () => {
         setEditor(null);
         setSection(null);
     };
     const editDay = (date: string) => {
-        setSection('excs');
+        setSection('config');
+        setConfigTab('excs');
         setEditor({ kind: 'exc', draft: dayExceptionDraft(date, schedule.exceptions, week.windows) });
     };
-    const sections: { key: Section; label: string; short: string; icon: typeof ListTodo; count?: number }[] = [
-        { key: 'pend', label: 'Turnos a reprogramar', short: 'Reprogramar', icon: ListTodo, count: pendingCount },
-        ...(canProgram
-            ? [
-                  { key: 'rules' as const, label: 'Configurar horarios', short: 'Horario', icon: CalendarCog },
-                  { key: 'excs' as const, label: 'Excepciones', short: 'Excepciones', icon: CalendarOff },
-              ]
-            : []),
+    const configLabel = 'Configurar horarios';
+    const configTabs = [
+        { value: 'rules' as const, label: 'Horarios', icon: CalendarCog },
+        { value: 'excs' as const, label: 'Excepciones', icon: CalendarOff },
     ];
-    const deskActions = sections.map((item) => (
-        <Btn key={item.key} type="button" variant="outline" onClick={() => openSection(item.key)}>
-            <item.icon className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-            {item.label}
-            <CountBadge count={item.count} />
+    const deskActions = canProgram ? (
+        <Btn type="button" variant="outline" onClick={() => openSection('config')}>
+            <CalendarCog className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+            {configLabel}
         </Btn>
-    ));
+    ) : null;
+    /* «Turnos a reprogramar» leaves the bar: a notice above the agenda, only while there are any. */
+    const pendingNotice =
+        pendingCount > 0 ? (
+            <button
+                type="button"
+                className="border-status-pending-ink/30 bg-status-pending text-status-pending-ink flex w-full shrink-0 cursor-pointer items-center gap-[0.5rem] rounded-md border px-[0.75rem] py-[0.5rem] text-left text-sm font-medium"
+                onClick={() => openSection('pend')}
+            >
+                <TriangleAlert className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                <span className="min-w-0 flex-1">{pendingCount === 1 ? '1 turno a reprogramar' : `${pendingCount} turnos a reprogramar`}</span>
+                <span className="inline-flex shrink-0 items-center gap-[0.15rem] underline-offset-2">
+                    Ver
+                    <ChevronRight className="size-[1rem]" aria-hidden strokeWidth={2} />
+                </span>
+            </button>
+        ) : null;
     const panelTitle = editor
         ? editor.kind === 'rule'
             ? editor.rule
@@ -277,7 +297,9 @@ export default function Agenda({
               : editor.draft.id
                 ? 'Editar excepción'
                 : 'Nueva excepción'
-        : (sections.find((item) => item.key === section)?.label ?? '');
+        : section === 'pend'
+          ? 'Turnos a reprogramar'
+          : configLabel;
     const panelBody = editor ? (
         editor.kind === 'rule' ? (
             <RuleEditor key={editor.rule?.id ?? 'new'} rule={editor.rule} baseUrl={scheduleUrl} slotMinutes={step} onDone={() => setEditor(null)} />
@@ -292,7 +314,7 @@ export default function Agenda({
         )
     ) : section === 'pend' ? (
         <PendingPanel pending={schedule.pending} onOpen={(appointment) => setOpenAppointmentId(appointment.id)} />
-    ) : section === 'rules' ? (
+    ) : section === 'config' && configTab === 'rules' ? (
         <RulesPanel
             rules={schedule.rules}
             opensAt={clinic.opensAt}
@@ -300,7 +322,7 @@ export default function Agenda({
             onEdit={(rule) => setEditor({ kind: 'rule', rule })}
             onNew={() => setEditor({ kind: 'rule', rule: null })}
         />
-    ) : section === 'excs' ? (
+    ) : section === 'config' ? (
         <ExceptionsPanel
             exceptions={schedule.exceptions}
             baseUrl={scheduleUrl}
@@ -321,6 +343,23 @@ export default function Agenda({
             }
         />
     ) : null;
+    /* Configurar horarios: the tabs sit above the list; an open editor replaces both (‹ Volver goes back to its tab). */
+    const sectionBody =
+        section === 'config' && !editor ? (
+            <>
+                <Tabs options={configTabs} value={configTab} onChange={changeConfigTab} label={configLabel} idPrefix="config-horarios" />
+                <div
+                    id="config-horarios-panel"
+                    role="tabpanel"
+                    aria-labelledby={`config-horarios-${configTab}`}
+                    className="flex flex-col gap-[var(--space-xs)]"
+                >
+                    {panelBody}
+                </div>
+            </>
+        ) : (
+            panelBody
+        );
 
     const busyDays = [...week.appointments.map((item) => wallDate(item.starts_at)), ...surgeryBlocks.map((item) => wallDate(item.starts_at))];
 
@@ -330,7 +369,8 @@ export default function Agenda({
         <>
             <Head title={staff ? `Agenda de ${staff.name}` : 'Mi agenda'} />
             <PageScreen layout="split" header={<PageHeader title={title} crumbs={crumbs} />}>
-                <div className="flex min-h-0 flex-1 flex-col max-lg:hidden">
+                <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] max-lg:hidden">
+                    {pendingNotice}
                     <WeekAgenda
                         start={week.start}
                         days={week.days}
@@ -356,17 +396,18 @@ export default function Agenda({
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] lg:hidden">
                     <AgendaToolbar
-                        items={sections.map((item) => ({ key: item.key, label: item.short, count: item.count }))}
-                        active={section}
-                        onToggle={(key) => (section === key ? closePanels() : openSection(key))}
+                        items={canProgram ? [{ key: 'config' as const, label: configLabel }] : []}
+                        active={section === 'config' ? 'config' : null}
+                        onToggle={() => (section === 'config' ? closePanels() : openSection('config'))}
                     />
-                    {section ? (
+                    {section === 'config' ? (
                         <section aria-label={panelTitle} className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] overflow-y-auto">
                             {editor ? <h2 className="m-0 text-[length:var(--text-md)] font-semibold">{panelTitle}</h2> : null}
-                            {panelBody}
+                            {sectionBody}
                         </section>
                     ) : (
                         <>
+                            {pendingNotice}
                             <AgendaView
                                 weekStart={week.start}
                                 marks={busyDays}
@@ -404,7 +445,7 @@ export default function Agenda({
                     )}
                 </div>
             </PageScreen>
-            {section && wide ? (
+            {(section === 'config' && wide) || section === 'pend' ? (
                 <>
                     <ConfirmDialog title={panelTitle} onDismiss={closePanels} kind="workspace" className="md:w-[min(36rem,calc(100vw-3rem))]">
                         <div className="flex flex-col gap-[var(--space-xs)]">
@@ -417,7 +458,7 @@ export default function Agenda({
                                     ‹ Volver
                                 </button>
                             ) : null}
-                            {panelBody}
+                            {sectionBody}
                         </div>
                     </ConfirmDialog>
                 </>

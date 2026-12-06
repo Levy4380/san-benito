@@ -24,6 +24,8 @@ type ConfirmDialogProps = {
     children: ReactNode;
     onDismiss: () => void;
     className?: string;
+    /** Extra classes for the backdrop (e.g. its own enter/exit animation). */
+    scrimClassName?: string;
     kind?: ModalKind;
     /** Initial focus on «Cerrar» (destructive confirms: Enter must not confirm). */
     focusClose?: boolean;
@@ -74,6 +76,7 @@ export function ConfirmDialog({
     children,
     onDismiss,
     className,
+    scrimClassName,
     kind = 'confirm',
     focusClose = false,
 }: ConfirmDialogProps) {
@@ -156,7 +159,7 @@ export function ConfirmDialog({
             className="fixed inset-0 z-[200] grid place-items-end justify-items-stretch md:place-items-center md:justify-items-center md:p-6"
             role="presentation"
         >
-            <div className="absolute inset-0 bg-scrim" onClick={onDismiss} aria-hidden />
+            <div className={cn('absolute inset-0 bg-scrim', scrimClassName)} onClick={onDismiss} aria-hidden />
             <div
                 ref={panelRef}
                 tabIndex={-1}

@@ -64,7 +64,7 @@ Patrón de chrome de **portales Pruebas**:
 
 Calendario: D L M X J V S. Paciente: Sin turnos / Con turnos (días con hueco libre o con reserva, según la pantalla). Professional: Sin turnos / Con turnos libres / Sin turnos libres.
 
-Mobile (&lt; 1200px): topbar con la ruta de la página (marca solo en las homes, d58) + **barra inferior** (3 destinos diarios por rol + «Más» con el resto del mapa y la cuenta; ver [../frontend/layout.md](../frontend/layout.md) «Mobile chrome»). Desktop (≥ 1200px): sidebar. CTA: verbo primero.
+Mobile (&lt; 1200px): topbar con la ruta de la página (marca solo en las homes, d58) + **barra inferior** (Inicio + destinos diarios por rol + «Más» con el resto del mapa y la cuenta; ver [../frontend/layout.md](../frontend/layout.md) «Mobile chrome»). Desktop (≥ 1200px): sidebar. CTA: verbo primero.
 
 ---
 
@@ -90,13 +90,13 @@ Las reglas genéricas de componentes están en [../frontend/](../frontend/). Ac�
 
 **Calendario:** `tone-has` = días con reservas («Has bookings»). El nombre accesible de cada día suma su marca del sanatorio (día cerrado, d48). Programar «Días» es el modo pintura de días; Programar «Horario» es el pintado de la `DayTimeline` (form «Desde / Hasta + Agregar franja» en touch).
 
-**Barra inferior mobile (3 destinos + «Más»):**
+**Barra inferior mobile (Inicio + destinos diarios + «Más»)** (dueño, 2026-12-05):
 
 - Paciente: Inicio · Reservar · Mis turnos · Más
 - Profesional: Inicio · Agenda · Pacientes · Más
-- Staff: Cirugías · Profesionales · Pacientes · Más
+- Staff (admin y super admin): Inicio · Cirugías · Pacientes · Profesionales · Más
 
-«Más» agrupa el resto como el sidebar (hijos de Cirugías con contadores, Buscador, Administración) + bloque de cuenta.
+Inicio va siempre a la izquierda, sin texto: círculo blanco que sobresale de la barra. «Más» agrupa el resto como el sidebar (hijos de Cirugías con contadores, Buscador, Administración) + bloque de cuenta, y se abre deslizándose desde abajo.
 
 **Cards de persona y toolbars:** ver d54 (toolbar compacta y card de persona) y d41 arriba.
 

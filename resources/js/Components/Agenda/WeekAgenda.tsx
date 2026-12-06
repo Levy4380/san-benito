@@ -12,6 +12,9 @@ export type WeekInterval = { key: string | number; starts_at: string; ends_at: s
 
 export type WeekBlock = WeekInterval & { title: string; subtitle?: string | null; tone?: 'surgery' };
 
+/** Week-only tones. `appointment`: a reservation that blocks (dashed accent); `ok` / `danger`: the preview being placed. */
+export type WeekAgendaBlock = Omit<WeekBlock, 'tone'> & { tone?: 'surgery' | 'appointment' | 'ok' | 'danger' };
+
 export type WeekFreeSlot = { starts_at: string; ends_at: string; label: string };
 
 type Props = {
@@ -22,10 +25,10 @@ type Props = {
     now: string;
     stepMinutes: number;
     bands: WeekInterval[];
-    blocks: WeekBlock[];
+    blocks: WeekAgendaBlock[];
     freeSlots: WeekFreeSlot[];
     onFreeSelect?: (startsAt: string) => void;
-    onBlockSelect?: (block: WeekBlock) => void;
+    onBlockSelect?: (block: WeekAgendaBlock) => void;
     /** Per-day «Editar franjas» (today or later). */
     onDayEdit?: (date: string) => void;
     onStartChange: (start: string) => void;
@@ -333,11 +336,17 @@ export default function WeekAgenda({
                                                     {...(onBlockSelect ? { type: 'button' as const, onClick: () => onBlockSelect(item) } : {})}
                                                     className={cn(
                                                         'absolute right-[0.15rem] left-[0.15rem] z-[2] block overflow-hidden rounded-[var(--radius-input)] border px-[0.3rem] py-[0.1rem] text-left text-[0.66rem] leading-[1.2]',
-                                                        done
-                                                            ? 'border-rule text-ink-2 bg-[var(--tl-done-bg)]'
-                                                            : item.tone === 'surgery'
-                                                              ? 'border-[var(--tl-surgery-border)] bg-[var(--tl-surgery-bg)] text-[var(--tl-surgery-ink)]'
-                                                              : 'border-[var(--tl-busy-border)] bg-[var(--tl-busy-bg)] text-[var(--tl-busy-ink)]',
+                                                        item.tone === 'ok'
+                                                            ? 'border-ok bg-status-attended text-status-attended-ink z-[3]'
+                                                            : item.tone === 'danger'
+                                                              ? 'border-danger bg-status-absent text-status-absent-ink z-[3]'
+                                                              : item.tone === 'appointment'
+                                                                ? 'border-accent text-accent bg-paper border-dashed'
+                                                                : done
+                                                                  ? 'border-rule text-ink-2 bg-[var(--tl-done-bg)]'
+                                                                  : item.tone === 'surgery'
+                                                                    ? 'border-[var(--tl-surgery-border)] bg-[var(--tl-surgery-bg)] text-[var(--tl-surgery-ink)]'
+                                                                    : 'border-[var(--tl-busy-border)] bg-[var(--tl-busy-bg)] text-[var(--tl-busy-ink)]',
                                                         onBlockSelect &&
                                                             'focus-visible:outline-focus cursor-pointer outline-none hover:brightness-95 focus-visible:outline-2',
                                                     )}

@@ -226,6 +226,25 @@ class AdminSurgeryService
     }
 
     /**
+     * Scheduled surgeries whose start falls in [from, to] (Y-m-d, both inclusive): the week of the calendar (d68).
+     *
+     * @return Collection<int, Surgery>
+     */
+    public function scheduledBetween(string $from, string $to, ?int $professionalId = null): Collection
+    {
+        $query = Surgery::query()
+            ->with(['patient', 'professional.specialties', 'healthInsurance'])
+            ->where('status', SurgeryStatus::Scheduled)
+            ->whereDate('starts_at', '>=', $from)
+            ->whereDate('starts_at', '<=', $to)
+            ->orderBy('starts_at');
+
+        $this->constrainProfessional($query, $professionalId);
+
+        return $query->get();
+    }
+
+    /**
      * Staff home: the first surgeries scheduled today (d53).
      *
      * @return Collection<int, Surgery>

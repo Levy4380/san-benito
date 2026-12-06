@@ -265,6 +265,26 @@ class SurgeryController extends Controller
                 ->orderBy('starts_at')
                 ->get();
 
+        /* d68: the week shown when the calendar has room; painted surgeries stay own-only, busy is institutional. */
+        $weekStart = $this->wallDate($request->string('start')->toString(), $date);
+        $weekEnd = Carbon::parse($weekStart)->addDays(6)->toDateString();
+        $weekSurgeries = $surgeries->scheduledBetween($weekStart, $weekEnd, $professional->id)
+            ->reject(fn (Surgery $other) => $other->id === $scheduling?->id)
+            ->values();
+        $weekBusySurgeries = $scheduling === null
+            ? $weekSurgeries
+            : $surgeries->scheduledBetween($weekStart, $weekEnd)
+                ->reject(fn (Surgery $other) => $other->id === $scheduling->id)
+                ->values();
+        $weekDoctorAppointments = $scheduling === null
+            ? new Collection
+            : Appointment::query()
+                ->with(['patient', 'specialty'])
+                ->where('professional_id', $scheduling->professional_id)
+                ->overlapping(Carbon::parse($weekStart)->startOfDay(), Carbon::parse($weekEnd)->endOfDay())
+                ->orderBy('starts_at')
+                ->get();
+
         $from = $this->section($request->string('from')->toString() ?: ($scheduling === null ? 'pending' : 'approved'));
 
         return [
@@ -281,6 +301,10 @@ class SurgeryController extends Controller
             'tones' => $tones,
             'daySurgeries' => $daySurgeries,
             'busySurgeries' => $busyForSchedule,
+            'weekStart' => $weekStart,
+            'weekSurgeries' => $weekSurgeries,
+            'weekBusySurgeries' => $weekBusySurgeries,
+            'weekDoctorAppointments' => $weekDoctorAppointments,
         ];
     }
 

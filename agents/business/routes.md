@@ -54,7 +54,7 @@ Post-login / post-registro: `portal.home` + rol `patient` → `GET /paciente`; `
 | GET | `/profesional/mis-pacientes` | `MyPatientsController@index` | `Professional/MyPatients` | `#page-patients` |
 | POST | `/my-patients` | `MyPatientsController@store` | redirect | vincular |
 | GET | `/profesional/configuracion/agenda` | redirect → `profile.edit` (`/settings/profile`, d20) | compat |
-| GET | `/settings/profile` | `Settings\ProfileController@edit` (si `own.agenda.settings.update` + ficha professional: prop `slot_duration_minutes`) | `Settings/Profile` | Mi perfil (+ agenda) |
+| GET | `/settings/profile` | `Settings\ProfileController@edit` (props `account`, `patient`, `professional`, `canEditBasic`, `canEditSensitive`, d87; si `own.agenda.settings.update` + ficha professional: `slot_duration_minutes`) | `Settings/Profile` | Mi perfil (+ agenda) |
 | PATCH | `/agenda/settings` | `Settings\ProfessionalAgendaSettingsController@update` | redirect a perfil | duración |
 | GET | `/profesional/buscar/mis-turnos` | buscador de turnos propios (named `professional.search.my-appointments`; pasados y futuros del Professional del actor; `own.agenda.view`; 403 sin ficha) | Buscar turnos |
 | GET | `/profesional/historial/mis-turnos` | redirect → `/profesional/buscar/mis-turnos` (misma query) | compat |

@@ -56,6 +56,28 @@ enum Permission: string
     case HealthInsurancesManage = 'health_insurances.manage';
     case ClinicManage = 'clinic.manage';
 
+    /** d87: own profile, basic data (name, email, phone; patient: birth date, address, obra social and afiliado). */
+    case OwnProfileBasicUpdate = 'own.profile.basic.update';
+    /** d87: own profile, sensitive data (DNI; professional: grado, género, matrícula). Created, no role has it yet. */
+    case OwnProfileSensitiveUpdate = 'own.profile.sensitive.update';
+    /** d87: basic data of any user (includes the own profile). */
+    case ProfileBasicUpdate = 'profile.basic.update';
+    /** d87: sensitive data of any user (includes the own profile). */
+    case ProfileSensitiveUpdate = 'profile.sensitive.update';
+
+    /**
+     * d87: own profile; the any permission covers it too (`App\Support\ProfileEditing`).
+     */
+    public static function canEditOwnBasic(?User $user): bool
+    {
+        return self::OwnProfileBasicUpdate->allows($user) || self::ProfileBasicUpdate->allows($user);
+    }
+
+    public static function canEditOwnSensitive(?User $user): bool
+    {
+        return self::OwnProfileSensitiveUpdate->allows($user) || self::ProfileSensitiveUpdate->allows($user);
+    }
+
     public function allows(?User $user): bool
     {
         return $user !== null && $user->can($this->value);
@@ -106,6 +128,8 @@ enum Permission: string
             self::SurgeriesAttendance,
             self::PatientsCatalogView,
             self::PatientsCreate,
+            self::ProfileBasicUpdate,
+            self::ProfileSensitiveUpdate,
         ];
 
         return match ($role) {
@@ -116,6 +140,7 @@ enum Permission: string
                 self::OwnAppointmentsView,
                 self::OwnAppointmentsCancel,
                 self::OwnPatientSurgeriesView,
+                self::OwnProfileBasicUpdate,
             ],
             'professional' => [
                 self::PortalHome,
@@ -135,6 +160,7 @@ enum Permission: string
                 self::OwnSurgeriesCreate,
                 self::OwnSurgeriesSchedule,
                 self::OwnSurgeriesAttendance,
+                self::OwnProfileBasicUpdate,
             ],
             'admin' => $staff,
             'super_admin' => [

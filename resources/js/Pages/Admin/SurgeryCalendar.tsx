@@ -5,6 +5,7 @@ import PageScreen from '@/Components/Common/PageScreen';
 import { DialogActions, useConfirm } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
+import NativeSelect from '@/Components/Form/NativeSelect';
 import Time24 from '@/Components/Form/Time24';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import SurgeryDetailDialog from '@/Components/Surgeries/SurgeryDetailDialog';
@@ -81,10 +82,13 @@ export default function AdminSurgeryCalendar({
     const [openId, setOpenId] = useState<number | null>(null);
     const [requesting, setRequesting] = useState(false);
     const [start, setStart] = useState(suggestion?.starts_at ?? '');
-    const [end, setEnd] = useState(suggestion?.ends_at ?? '');
+    /* The surgery is scheduled by its length: the start is picked, the end is start + duration. */
+    const [duration, setDuration] = useState(() => initialDuration(surgery));
+    const endMinutes = start === '' ? null : toMinutes(start) + duration;
+    const end = endMinutes !== null && endMinutes < 24 * 60 ? fromMinutes(endMinutes) : '';
     const seenDate = useRef(date);
     /* A free cell picked on another day of the week: applied once that day arrives (instead of the suggestion). */
-    const pendingPick = useRef<{ date: string; start: string; end: string } | null>(null);
+    const pendingPick = useRef<{ date: string; start: string } | null>(null);
     const { ask, dialog } = useConfirm();
     const canCreate = !scheduling && hasPermission(page.props.auth.user?.permissions, createPermission);
     const clashBusy = busySurgeries ?? daySurgeries;
@@ -95,7 +99,6 @@ export default function AdminSurgeryCalendar({
         const pick = pendingPick.current?.date === date ? pendingPick.current : null;
         pendingPick.current = null;
         setStart(pick?.start ?? suggestion?.starts_at ?? '');
-        setEnd(pick?.end ?? suggestion?.ends_at ?? '');
     }
 
     const visit = (next: { date?: string; month?: string; start?: string }) => {
@@ -109,7 +112,7 @@ export default function AdminSurgeryCalendar({
 
     /** d51: moving a surgery that is already scheduled (same screen and rules). */
     const rescheduling = scheduling && surgery?.status === 'scheduled';
-    const check = scheduling ? scheduleCheck(date, start, end, now, clashBusy, doctorAppointments, surgery?.professional?.display_name) : null;
+    const check = scheduling ? scheduleCheck(date, start, duration, now, clashBusy, doctorAppointments, surgery?.professional?.display_name) : null;
     const openSurgery = [...daySurgeries, ...weekSurgeries].find((item) => item.id === openId) ?? null;
     const subtitle =
         scheduling && surgery ? (
@@ -131,22 +134,15 @@ export default function AdminSurgeryCalendar({
                 start={start}
                 submitLabel={rescheduling ? 'Reprogramar' : 'Programar'}
                 end={end}
+                duration={duration}
                 check={check}
-                gaps={gaps}
-                onStart={(value) => {
-                    const keep = start !== '' && end !== '' ? Math.max(toMinutes(end) - toMinutes(start), 30) : 60;
-                    setStart(value);
-                    setEnd(fromMinutes(toMinutes(value) + keep));
-                }}
-                onEnd={setEnd}
-                onGap={(fromMinute, toMinute) => {
-                    const duration = Math.max(toMinutes(end) - toMinutes(start), 30);
-                    setStart(fromMinutes(fromMinute));
-                    setEnd(fromMinutes(Math.min(fromMinute + duration, toMinute)));
-                }}
+                gaps={gaps.filter(([fromMinute, toMinute]) => toMinute - fromMinute >= duration)}
+                onStart={setStart}
+                onDuration={setDuration}
+                onGap={(fromMinute) => setStart(fromMinutes(fromMinute))}
                 onCancel={() => router.visit(`${basePath}?section=${from}&surgery=${surgery.id}`)}
                 onSubmit={() => {
-                    if (!check.ok) {
+                    if (!check.ok || end === '') {
                         return;
                     }
 
@@ -223,23 +219,13 @@ export default function AdminSurgeryCalendar({
           })
         : [];
 
-    /* A free cell: 1 h from there, cut at the next busy block or the closing hour. */
+    /* A free cell: the surgery starts there and keeps the chosen duration (the preview turns red if it does not fit). */
     const pickCell = (startsAt: string) => {
         const day = startsAt.slice(0, 10);
-        const from = toMinutes(startsAt.slice(11, 16));
-        const hours = clinicHours(day, clinic);
-        const limits = [
-            from + 60,
-            hours ? clockMinutes(hours.closesAt) : from + 60,
-            ...[...(weekBusySurgeries ?? weekSurgeries), ...weekDoctorAppointments]
-                .filter((item) => item.starts_at && wallDate(item.starts_at) === day && toMinutes(item.starts_at.slice(11, 16)) > from)
-                .map((item) => toMinutes((item.starts_at as string).slice(11, 16))),
-        ];
-        const next = { date: day, start: fromMinutes(from), end: fromMinutes(Math.min(...limits)) };
+        const next = { date: day, start: startsAt.slice(11, 16) };
 
         if (day === date) {
             setStart(next.start);
-            setEnd(next.end);
 
             return;
         }
@@ -366,10 +352,11 @@ function ScheduleControls({
     date,
     start,
     end,
+    duration,
     check,
     gaps,
     onStart,
-    onEnd,
+    onDuration,
     onGap,
     onCancel,
     onSubmit,
@@ -379,11 +366,12 @@ function ScheduleControls({
     date: string;
     start: string;
     end: string;
+    duration: number;
     check: { ok: boolean; message: string };
     gaps: Array<[number, number]>;
     onStart: (value: string) => void;
-    onEnd: (value: string) => void;
-    onGap: (from: number, to: number) => void;
+    onDuration: (minutes: number) => void;
+    onGap: (from: number) => void;
     onCancel: () => void;
     onSubmit: () => void;
 }) {
@@ -394,10 +382,26 @@ function ScheduleControls({
                 <Field label="Hora de inicio" htmlFor="schedule-start-h" flush>
                     <Time24 id="schedule-start" value={start} onChange={onStart} blank={start === ''} />
                 </Field>
-                <Field label="Hora de fin" htmlFor="schedule-end-h" flush>
-                    <Time24 id="schedule-end" value={end} onChange={onEnd} blank={end === ''} />
+                <Field label="Duración" htmlFor="schedule-duration" flush>
+                    <NativeSelect
+                        id="schedule-duration"
+                        className="w-auto min-w-[8rem] tabular-nums"
+                        value={duration}
+                        onChange={(event) => onDuration(Number(event.currentTarget.value))}
+                    >
+                        {durationOptions(duration).map((minutes) => (
+                            <option key={minutes} value={minutes}>
+                                {formatDuration(minutes)}
+                            </option>
+                        ))}
+                    </NativeSelect>
                 </Field>
             </div>
+            {end !== '' ? (
+                <p className="text-ink-2 m-0 text-sm">
+                    Termina a las <strong className="text-ink font-mono">{end}</strong>.
+                </p>
+            ) : null}
             <p className={cn('m-0 text-sm', check.ok ? 'text-status-attended-ink' : 'text-status-absent-ink')} role="status">
                 {check.message}
             </p>
@@ -406,11 +410,11 @@ function ScheduleControls({
                     Huecos libres
                 </p>
                 {gaps.length === 0 ? (
-                    <p className="text-ink-2 m-0 text-sm">No quedan huecos libres de 30 min o más este día.</p>
+                    <p className="text-ink-2 m-0 text-sm">No quedan huecos libres de {formatDuration(duration)} o más este día.</p>
                 ) : (
                     <div className="flex flex-wrap gap-[0.35rem]">
                         {gaps.map(([from, to]) => (
-                            <Btn key={`${from}-${to}`} type="button" variant="outline" size="sm" onClick={() => onGap(from, to)}>
+                            <Btn key={`${from}-${to}`} type="button" variant="outline" size="sm" onClick={() => onGap(from)}>
                                 {fromMinutes(from)}–{fromMinutes(to)}
                             </Btn>
                         ))}
@@ -553,26 +557,28 @@ function SurgeryTimeline({
 function scheduleCheck(
     date: string,
     start: string,
-    end: string,
+    duration: number,
     now: string,
     busy: SurgeryRecord[],
     appointments: AppointmentRecord[],
     professionalName?: string,
 ): { ok: boolean; message: string } {
-    if (start === '' || end === '') {
-        return { ok: false, message: 'Elegí la hora de inicio y de fin.' };
+    if (start === '') {
+        return { ok: false, message: 'Elegí la hora de inicio.' };
+    }
+
+    if (duration < 30) {
+        return { ok: false, message: 'La cirugía tiene que durar al menos 30 minutos.' };
     }
 
     const startMin = toMinutes(start);
-    const endMin = toMinutes(end);
+    const endMin = startMin + duration;
 
-    if (endMin <= startMin) {
-        return { ok: false, message: 'La hora de fin tiene que ser posterior a la de inicio.' };
+    if (endMin >= 24 * 60) {
+        return { ok: false, message: 'La cirugía tiene que terminar el mismo día. Elegí un inicio más temprano o menos duración.' };
     }
 
-    if (endMin - startMin < 30) {
-        return { ok: false, message: 'La cirugía tiene que durar al menos 30 minutos.' };
-    }
+    const end = fromMinutes(endMin);
 
     if (`${date} ${start}:00` <= now) {
         return { ok: false, message: 'Ese horario ya pasó. Programá un horario futuro.' };
@@ -599,7 +605,39 @@ function scheduleCheck(
         };
     }
 
-    return { ok: true, message: `Libre · ${endMin - startMin} min.` };
+    return { ok: true, message: `Libre · ${start}–${end} (${formatDuration(duration)}).` };
+}
+
+/** Durations offered: 30 min to 12 h in half hours, plus the current one if it is off that grid. */
+const MAX_DURATION_MINUTES = 12 * 60;
+
+function durationOptions(current: number): number[] {
+    const options = Array.from({ length: MAX_DURATION_MINUTES / 30 }, (_, index) => (index + 1) * 30);
+
+    return options.includes(current) ? options : [...options, current].sort((a, b) => a - b);
+}
+
+/** 30 → «30 min», 60 → «1 h», 90 → «1 h 30 min». */
+function formatDuration(minutes: number): string {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+
+    if (hours === 0) {
+        return `${rest} min`;
+    }
+
+    return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+/** Rescheduling keeps the surgery's current length; a new one starts at 1 h. */
+function initialDuration(surgery: SurgeryRecord | null): number {
+    if (surgery?.status !== 'scheduled' || !surgery.starts_at || !surgery.ends_at) {
+        return 60;
+    }
+
+    const length = toMinutes(surgery.ends_at.slice(11, 16)) - toMinutes(surgery.starts_at.slice(11, 16));
+
+    return length >= 30 ? length : 60;
 }
 
 function toMinutes(time: string): number {

@@ -132,16 +132,7 @@ export default function AdminPatients({ patients, healthInsurances, professional
                 </StageCard>
             </PageScreen>
             {creating ? <CreatePatientModal onDismiss={() => setCreating(false)} /> : null}
-            {infoId !== null ? (
-                <PatientInfoModal
-                    patientId={infoId}
-                    onDismiss={() => setInfoId(null)}
-                    onOpenAgenda={() => {
-                        setAgendaId(infoId);
-                        setInfoId(null);
-                    }}
-                />
-            ) : null}
+            {infoId !== null ? <PatientInfoModal patientId={infoId} onDismiss={() => setInfoId(null)} /> : null}
             {assigning && bookingWith === null ? (
                 <PickProfessionalDialog
                     patientName={assigning.name}

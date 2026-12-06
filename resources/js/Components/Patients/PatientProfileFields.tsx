@@ -1,15 +1,16 @@
 import { ProfileField, ProfileFields } from '@/Components/Common/DetailList';
 import type { PatientRecord } from '@/types';
+import type { ReactNode } from 'react';
 
 type Props = {
     patient: PatientRecord;
-    /** Hide «Obra social» when the screen edits it in a form right below. */
-    showHealthInsurance?: boolean;
+    /** «Editar» next to Obra social (staff that may change it, d71). */
+    healthInsuranceAction?: ReactNode;
     className?: string;
 };
 
 /** Patient profile (Mis pacientes, admin Pacientes page and info modal): same fields, same order. */
-export default function PatientProfileFields({ patient, showHealthInsurance = true, className }: Props) {
+export default function PatientProfileFields({ patient, healthInsuranceAction, className }: Props) {
     return (
         <ProfileFields className={className}>
             <ProfileField label="Nombre" value={patient.name} />
@@ -18,10 +19,8 @@ export default function PatientProfileFields({ patient, showHealthInsurance = tr
             <ProfileField label="Teléfono" value={patient.phone ?? '—'} />
             <ProfileField label="Correo" value={patient.email || '—'} />
             <ProfileField label="Domicilio" value={patient.address || '—'} />
-            {showHealthInsurance ? <ProfileField label="Obra social" value={patient.health_insurance ?? 'Particular'} /> : null}
-            {showHealthInsurance && patient.health_insurance ? (
-                <ProfileField label="Número de afiliado" value={patient.affiliate_number || '—'} />
-            ) : null}
+            <ProfileField label="Obra social" value={patient.health_insurance ?? 'Particular'} action={healthInsuranceAction} />
+            {patient.health_insurance ? <ProfileField label="Número de afiliado" value={patient.affiliate_number || '—'} /> : null}
         </ProfileFields>
     );
 }

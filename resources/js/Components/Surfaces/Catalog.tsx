@@ -6,7 +6,7 @@ import Empty from '@/Components/Surfaces/Empty';
 import Filters, { type FilterValues } from '@/Components/Surfaces/Filters';
 import Results from '@/Components/Surfaces/Results';
 import { LayoutGrid, List, Table } from 'lucide-react';
-import { useState, type Key, type ReactNode } from 'react';
+import { useEffect, useState, type Key, type ReactNode } from 'react';
 
 export type CatalogLayout = 'grid' | 'list' | 'table';
 
@@ -50,8 +50,28 @@ type Props<T> = {
     table?: CatalogTable<T>;
 };
 
-export default function Catalog<T>({ primary, advanced, applied, onApply, defaultLayout = 'list', empty, items, table }: Props<T>) {
-    const [layout, setLayout] = useState<CatalogLayout>(defaultLayout);
+/** md (768px) and up: the view switch is visible; phones always get the list. */
+function useMd(): boolean {
+    const query = '(min-width: 768px)';
+    const [md, setMd] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+
+    useEffect(() => {
+        const media = window.matchMedia(query);
+        const update = () => setMd(media.matches);
+        update();
+        media.addEventListener('change', update);
+
+        return () => media.removeEventListener('change', update);
+    }, []);
+
+    return md;
+}
+
+export default function Catalog<T>({ primary, advanced, applied, onApply, defaultLayout, empty, items, table }: Props<T>) {
+    /* Person listings open in Tabla (d67); the rest in Lista. */
+    const initialLayout = defaultLayout ?? (table ? 'table' : 'list');
+    const [layout, setLayout] = useState<CatalogLayout>(initialLayout);
+    const md = useMd();
 
     return (
         <Results>
@@ -64,7 +84,7 @@ export default function Catalog<T>({ primary, advanced, applied, onApply, defaul
                     <ViewSwitch
                         className="shrink-0 max-md:hidden"
                         options={table ? tableOptions : gridOptions}
-                        defaultValue={defaultLayout}
+                        defaultValue={initialLayout}
                         value={layout}
                         onChange={setLayout}
                     />
@@ -72,7 +92,7 @@ export default function Catalog<T>({ primary, advanced, applied, onApply, defaul
             >
                 {items.length === 0 ? (
                     <Empty>{empty}</Empty>
-                ) : table && layout === 'table' ? (
+                ) : table && layout === 'table' && md ? (
                     <DataTable label={table.label} columns={table.columns} rows={table.rows} rowKey={table.rowKey} />
                 ) : (
                     <CatalogGrid layout={layout === 'grid' ? 'grid' : 'list'}>

@@ -34,9 +34,9 @@ class MyPatientsFiltersTest extends TestCase
         $ana = $this->makePatient(['name' => 'Ana Osde']);
         $luis = $this->makePatient(['name' => 'Luis Swiss']);
         $nora = $this->makePatient(['name' => 'Nora Otra']);
-        $ana->healthInsurances()->attach($osde);
-        $luis->healthInsurances()->attach($swiss);
-        $nora->healthInsurances()->attach($other);
+        $ana->insurance()->associate($osde)->save();
+        $luis->insurance()->associate($swiss)->save();
+        $nora->insurance()->associate($other)->save();
         $professional->patients()->sync([$ana->id, $luis->id, $nora->id]);
 
         Appointment::factory()->create([
@@ -96,7 +96,7 @@ class MyPatientsFiltersTest extends TestCase
             ->assertInertia(fn ($page) => $page->has('patients.data', 0));
 
         $unlinked = $this->makePatient(['name' => 'Ana Candidata']);
-        $unlinked->healthInsurances()->attach($osde);
+        $unlinked->insurance()->associate($osde)->save();
 
         $this->actingAs($professional->user)
             ->get('/profesional/mis-pacientes?q=Ana&health_insurance_id='.$osde->id)

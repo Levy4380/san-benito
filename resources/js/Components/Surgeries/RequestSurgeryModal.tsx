@@ -178,7 +178,8 @@ export default function RequestSurgeryModal({
                                         >
                                             <strong className="text-ink block text-sm">{patient.name}</strong>
                                             <span className="text-ink-2 text-sm">
-                                                DNI {patient.dni} · {patient.email}
+                                                DNI {patient.dni}
+                                                {patient.email ? ` · ${patient.email}` : ''}
                                             </span>
                                         </button>
                                     ))}

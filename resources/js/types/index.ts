@@ -83,7 +83,7 @@ export type ProfessionalRecord = {
 export type PatientRecord = {
     id: number;
     name: string;
-    email: string;
+    email: string | null;
     phone: string | null;
     dni: string;
     birth_date: string;

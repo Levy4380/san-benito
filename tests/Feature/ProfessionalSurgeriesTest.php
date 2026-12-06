@@ -481,7 +481,7 @@ class ProfessionalSurgeriesTest extends TestCase
         $mine = $this->makeProfessional();
         $other = $this->makeProfessional();
         $patient = $this->makePatient();
-        $insurance = $patient->healthInsurances()->create(['name' => 'OS Scope']);
+        $insurance = HealthInsurance::query()->create(['name' => 'OS Scope']);
 
         $ownPending = Surgery::factory()->create([
             'patient_id' => $patient->id,
@@ -641,7 +641,7 @@ class ProfessionalSurgeriesTest extends TestCase
     {
         $professional = $this->makeProfessional();
         $patient = $this->makePatient();
-        $insurance = $patient->healthInsurances()->create(['name' => 'OS CTA']);
+        $insurance = HealthInsurance::query()->create(['name' => 'OS CTA']);
 
         $pending = Surgery::factory()->create([
             'patient_id' => $patient->id,

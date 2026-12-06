@@ -41,27 +41,38 @@ class PatientService
                 ]);
             }
 
+            /* d86: a chart created without email is matched by DNI (birth date must match too). */
+            $chartWithoutEmail = Patient::query()
+                ->where('dni', $data['dni'])
+                ->whereNull('user_id')
+                ->whereNull('email')
+                ->lockForUpdate()
+                ->first();
+
+            if ($chartWithoutEmail !== null) {
+                return $this->attachAccount($chartWithoutEmail, $data);
+            }
+
             return $this->createAccount($data);
         });
     }
 
     /**
-     * @param  array{name: string, email: string, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
+     * @param  array{name: string, email?: string|null, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
      */
     public function createWithoutAccount(array $data): Patient
     {
         return DB::transaction(function () use ($data) {
             $patient = Patient::query()->create([
                 'name' => $data['name'],
-                'email' => $data['email'],
+                'email' => $data['email'] ?? null,
                 'phone' => $data['phone'] ?? null,
                 'dni' => $data['dni'],
                 'birth_date' => $data['birth_date'],
                 'address' => $data['address'] ?? null,
+                'health_insurance_id' => $this->healthInsuranceIdFor($data),
                 'affiliate_number' => $this->affiliateNumberFor($data),
             ]);
-
-            $this->syncOptionalHealthInsurance($patient, $data['health_insurance_id'] ?? null);
 
             return $patient;
         });
@@ -84,15 +95,12 @@ class PatientService
 
     public function syncHealthInsurance(Patient $patient, ?int $healthInsuranceId, ?string $affiliateNumber = null): Patient
     {
-        $patient->healthInsurances()->sync(
-            $healthInsuranceId === null ? [] : [$healthInsuranceId],
-        );
-
         $patient->update([
+            'health_insurance_id' => $healthInsuranceId,
             'affiliate_number' => $healthInsuranceId === null ? null : $affiliateNumber,
         ]);
 
-        return $patient->refresh()->load(['user', 'healthInsurances']);
+        return $patient->refresh()->load(['user', 'insurance']);
     }
 
     public function forUser(User $user): Patient
@@ -133,8 +141,8 @@ class PatientService
 
         return $query->orderBy('patients.name')
             ->limit($limit)
-            ->with('healthInsurances:id,name')
-            ->get(['patients.id', 'patients.name', 'patients.dni'])
+            ->with('insurance:id,name')
+            ->get(['patients.id', 'patients.name', 'patients.dni', 'patients.health_insurance_id'])
             ->toBase()
             ->map(fn (Patient $patient) => [
                 'id' => $patient->id,
@@ -151,7 +159,7 @@ class PatientService
      */
     public function coverageOf(?Patient $patient): ?array
     {
-        $insurance = $patient?->healthInsurances->first();
+        $insurance = $patient?->health_insurance_id === null ? null : $patient->insurance;
 
         return $insurance === null ? null : ['id' => $insurance->id, 'name' => $insurance->name];
     }
@@ -178,13 +186,11 @@ class PatientService
     public function list(?string $term = null, ?int $healthInsuranceId = null): LengthAwarePaginator
     {
         $query = Patient::query()
-            ->with(['user', 'healthInsurances'])
+            ->with(['user', 'insurance'])
             ->orderBy('id');
 
         if ($healthInsuranceId !== null) {
-            $query->whereHas('healthInsurances', function ($insurances) use ($healthInsuranceId) {
-                $insurances->whereKey($healthInsuranceId);
-            });
+            $query->where('health_insurance_id', $healthInsuranceId);
         }
 
         $term = trim((string) $term);
@@ -220,10 +226,9 @@ class PatientService
             'dni' => $data['dni'],
             'birth_date' => $data['birth_date'],
             'address' => $data['address'] ?? null,
+            'health_insurance_id' => $this->healthInsuranceIdFor($data),
             'affiliate_number' => $this->affiliateNumberFor($data),
         ]);
-
-        $this->syncOptionalHealthInsurance($patient, $data['health_insurance_id'] ?? null);
 
         $user->assignRole('patient');
 
@@ -262,6 +267,7 @@ class PatientService
         $patient->update([
             'user_id' => $user->id,
             'name' => $data['name'],
+            'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
             'address' => $data['address'] ?? $patient->address,
         ]);
@@ -278,21 +284,26 @@ class PatientService
      */
     private function affiliateNumberFor(array $data): ?string
     {
-        $insurance = $data['health_insurance_id'] ?? null;
-
-        if ($insurance === null || $insurance === '') {
+        if ($this->healthInsuranceIdFor($data) === null) {
             return null;
         }
 
         return $data['affiliate_number'] ?? null;
     }
 
-    private function syncOptionalHealthInsurance(Patient $patient, mixed $healthInsuranceId): void
+    /**
+     * d86: one obra social per patient, or null (Particular).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function healthInsuranceIdFor(array $data): ?int
     {
-        if ($healthInsuranceId === null || $healthInsuranceId === '') {
-            return;
+        $insurance = $data['health_insurance_id'] ?? null;
+
+        if ($insurance === null || $insurance === '') {
+            return null;
         }
 
-        $patient->healthInsurances()->sync([(int) $healthInsuranceId]);
+        return (int) $insurance;
     }
 }

@@ -126,8 +126,8 @@ class AdminCatalogFiltersTest extends TestCase
         $this->makeProfessional(['name' => 'Ana Pérez', 'email' => 'ana.doc@example.com']);
         $luis = $this->makePatient(['name' => 'Luis Paciente', 'email' => 'luis@example.com'], ['dni' => '44556677']);
         $ana = $this->makePatient(['name' => 'Ana Paciente', 'email' => 'ana.pac@example.com']);
-        $luis->healthInsurances()->attach($osde);
-        $ana->healthInsurances()->attach($swiss);
+        $luis->insurance()->associate($osde)->save();
+        $ana->insurance()->associate($swiss)->save();
 
         $this->actingAs($super)
             ->get('/admin/pacientes')

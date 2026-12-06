@@ -115,11 +115,9 @@ class AdminPatientsDirectoryTest extends TestCase
         $this->assertSame('nora.admin@example.com', $user->patient->email);
         $this->assertSame('1144445555', $user->patient->phone);
         $this->assertSame('OSDE', $user->patient->health_insurance);
-        $this->assertDatabaseHas('patient_health_insurance', [
-            'patient_id' => $user->patient->id,
-            'health_insurance_id' => $osde->id,
-        ]);
-        $this->assertArrayNotHasKey('health_insurances', $user->patient->load('healthInsurances')->toArray());
+        $this->assertSame($osde->id, $user->patient->health_insurance_id);
+        $this->assertSame('123456', $user->patient->affiliate_number);
+        $this->assertArrayNotHasKey('insurance', $user->patient->load('insurance')->toArray());
     }
 
     public function test_admin_patient_create_rejects_duplicate_email_and_dni(): void

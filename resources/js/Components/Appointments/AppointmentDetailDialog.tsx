@@ -138,7 +138,7 @@ export default function AppointmentDetailDialog({ appointment, onDismiss, onChan
                             rows={[
                                 ['Nombre', patient?.name ?? ''],
                                 ['DNI', patient?.dni ?? ''],
-                                ['Correo', patient?.email ?? ''],
+                                ['Correo', patient?.email || '—'],
                                 ['Obra social', patient?.health_insurance ?? 'Particular'],
                             ]}
                         />

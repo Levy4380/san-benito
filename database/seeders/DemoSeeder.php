@@ -64,7 +64,10 @@ class DemoSeeder extends Seeder
 
         if ($healthInsurance !== null) {
             $insurance = HealthInsurance::query()->where('name', $healthInsurance)->firstOrFail();
-            $patient->healthInsurances()->sync([$insurance->id]);
+            $patient->update([
+                'health_insurance_id' => $insurance->id,
+                'affiliate_number' => $patient->affiliate_number ?? 'AF-'.$dni,
+            ]);
         }
 
         $user->assignRole('patient');

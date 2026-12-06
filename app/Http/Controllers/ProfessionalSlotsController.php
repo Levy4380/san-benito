@@ -87,7 +87,7 @@ class ProfessionalSlotsController extends Controller
             'previewDays' => $daysWithSlots,
             'specialtyId' => $specialty?->id,
             /* d40: confirm step offers «Obra social» only with the viewer's own obra, disabled if not accepted. */
-            'myHealthInsurance' => $patients->coverageOf($request->user()->patient?->loadMissing('healthInsurances')),
+            'myHealthInsurance' => $patients->coverageOf($request->user()->patient?->loadMissing('insurance')),
             'acceptedHealthInsuranceIds' => $professional->healthInsurances()->pluck('health_insurances.id'),
             ...($staff && $selectedDate ? $agenda->staffDayTimeline($professional, $selectedDate) : []),
         ];

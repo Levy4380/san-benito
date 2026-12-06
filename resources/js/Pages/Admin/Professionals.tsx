@@ -1,7 +1,7 @@
 import CreateProfessionalModal from '@/Components/Admin/CreateProfessionalModal';
 import ProfessionalInfoModal from '@/Components/Admin/ProfessionalInfoModal';
 import BookingDialog from '@/Components/Booking/BookingDialog';
-import PageHeader, { ActionLabel } from '@/Components/Common/PageHeader';
+import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
@@ -76,17 +76,13 @@ export default function AdminProfessionals({ professionals: professionalPage, sp
         <>
             <Head title="Profesionales" />
             <PageScreen
-                header={
-                    <PageHeader
-                        title="Profesionales"
-                        actions={
-                            <Btn type="button" onClick={() => setCreating(true)}>
-                                <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                <ActionLabel full="Crear profesional" short="Crear" />
-                            </Btn>
-                        }
-                    />
+                actions={
+                    <Btn type="button" onClick={() => setCreating(true)}>
+                        <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                        Crear profesional
+                    </Btn>
                 }
+                header={<PageHeader title="Profesionales" />}
             >
                 <StageCard>
                     {/* d79: paso previo (especialidad o nombre/matrícula); Refinar tiene el otro criterio. */}

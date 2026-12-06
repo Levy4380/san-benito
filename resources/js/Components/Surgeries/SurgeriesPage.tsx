@@ -1,4 +1,4 @@
-import PageHeader, { ActionLabel } from '@/Components/Common/PageHeader';
+import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { useConfirm } from '@/Components/Feedback/ConfirmModal';
@@ -152,28 +152,23 @@ export default function SurgeriesPage({
         <>
             <Head title={SECTIONS[section]} />
             <PageScreen
-                header={
-                    <PageHeader
-                        title={title}
-                        crumbs={crumbs}
-                        actions={
-                            <>
-                                <Btn asChild variant="outline">
-                                    <Link href={`${paths.base}/calendario?from=${section}`}>
-                                        <Calendar className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                        <span className="max-sm:sr-only">Calendario</span>
-                                    </Link>
-                                </Btn>
-                                {canCreate ? (
-                                    <Btn type="button" onClick={() => setRequesting(true)}>
-                                        <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                        <ActionLabel full="Solicitar cirugía" short="Solicitar" />
-                                    </Btn>
-                                ) : null}
-                            </>
-                        }
-                    />
+                actions={
+                    <>
+                        <Btn asChild variant="outline">
+                            <Link href={`${paths.base}/calendario?from=${section}`}>
+                                <Calendar className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                Calendario
+                            </Link>
+                        </Btn>
+                        {canCreate ? (
+                            <Btn type="button" onClick={() => setRequesting(true)}>
+                                <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                Solicitar cirugía
+                            </Btn>
+                        ) : null}
+                    </>
                 }
+                header={<PageHeader title={title} crumbs={crumbs} />}
             >
                 <StageCard>
                     {section === 'search' ? (

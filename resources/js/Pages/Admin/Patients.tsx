@@ -2,7 +2,7 @@ import CreatePatientModal from '@/Components/Admin/CreatePatientModal';
 import PatientAgendaModal from '@/Components/Admin/PatientAgendaModal';
 import BookingDialog from '@/Components/Booking/BookingDialog';
 import PickProfessionalDialog, { type ProfessionalOption } from '@/Components/Booking/PickProfessionalDialog';
-import PageHeader, { ActionLabel } from '@/Components/Common/PageHeader';
+import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
@@ -46,17 +46,13 @@ export default function AdminPatients({ patients: page, healthInsurances, profes
         <>
             <Head title="Pacientes" />
             <PageScreen
-                header={
-                    <PageHeader
-                        title="Pacientes"
-                        actions={
-                            <Btn type="button" onClick={() => setCreating(true)}>
-                                <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                <ActionLabel full="Crear paciente" short="Crear" />
-                            </Btn>
-                        }
-                    />
+                actions={
+                    <Btn type="button" onClick={() => setCreating(true)}>
+                        <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                        Crear paciente
+                    </Btn>
                 }
+                header={<PageHeader title="Pacientes" />}
             >
                 <StageCard>
                     {/* d79: paso previo (nombre/DNI/correo u obra social); Refinar tiene el otro criterio. */}

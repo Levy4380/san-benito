@@ -1,4 +1,4 @@
-import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal';
+import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import AssociateHealthInsurancesForm from '@/Components/Professionals/AssociateHealthInsurancesForm';
 import AssociateSpecialtiesForm from '@/Components/Professionals/AssociateSpecialtiesForm';
@@ -15,10 +15,9 @@ type Props = {
     professional: ProfessionalRecord;
     specialties: Specialty[];
     onDismiss: () => void;
-    onOpenAgenda: () => void;
 };
 
-export default function ProfessionalInfoModal({ professional, specialties, onDismiss, onOpenAgenda }: Props) {
+export default function ProfessionalInfoModal({ professional, specialties, onDismiss }: Props) {
     const { auth } = usePage<SharedData>().props;
     const canAssociateSpecialties = hasPermission(auth.user?.permissions, Permission.SpecialtiesManage);
     const canAssociateHealthInsurances = hasPermission(auth.user?.permissions, Permission.HealthInsurancesManage);
@@ -40,11 +39,6 @@ export default function ProfessionalInfoModal({ professional, specialties, onDis
                         healthInsuranceAction={canAssociateHealthInsurances ? editButton('insurances') : undefined}
                     />
                 </div>
-                <DialogActions>
-                    <Btn type="button" onClick={onOpenAgenda}>
-                        Ver agenda
-                    </Btn>
-                </DialogActions>
             </ConfirmDialog>
             {editing === 'specialties' ? (
                 <ConfirmDialog title="Especialidades" message={professional.display_name} onDismiss={() => setEditing(null)} kind="info">

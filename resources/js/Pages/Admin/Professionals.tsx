@@ -170,7 +170,6 @@ export default function AdminProfessionals({ professionals, specialties, filters
                         setInfoId(null);
                         clearModalQuery();
                     }}
-                    onOpenAgenda={() => openAgenda(info.id)}
                 />
             ) : null}
         </>

@@ -27,13 +27,17 @@ type Props<T> = {
     page?: Paginated<unknown>;
     /** «pacientes», «profesionales»… for the pager total. */
     pageLabel?: string;
+    /** Locked primary (buscador with a fixed criterion, d79): Enter does not search. */
+    locked?: boolean;
+    /** Left of the toolbar (e.g. the «Buscar por» switch, d79). */
+    listExtras?: ReactNode;
 };
 
 /** Filtered listing: toolbar + always a table (d71, no view switch). */
-export default function Catalog<T>({ primary, advanced, applied, chips, onApply, empty, table, page, pageLabel }: Props<T>) {
+export default function Catalog<T>({ primary, advanced, applied, chips, onApply, empty, table, page, pageLabel, locked, listExtras }: Props<T>) {
     return (
         <Results>
-            <Filters primary={primary} advanced={advanced} applied={applied} chips={chips} onApply={onApply}>
+            <Filters primary={primary} advanced={advanced} applied={applied} chips={chips} onApply={onApply} locked={locked} listExtras={listExtras}>
                 {page ? <ListSummary page={page} label={pageLabel} /> : null}
                 {table.rows.length === 0 ? (
                     <Empty>{empty}</Empty>

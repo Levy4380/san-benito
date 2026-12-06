@@ -6,19 +6,16 @@ import PageHeader, { ActionLabel } from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
-import Combobox from '@/Components/Form/Combobox';
-import Field from '@/Components/Form/Field';
-import SearchInput from '@/Components/Form/SearchInput';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
-import Catalog from '@/Components/Surfaces/Catalog';
+import { patientCatalogCriteria } from '@/Components/Search/catalogCriteria';
+import CriterionCatalog from '@/Components/Search/CriterionCatalog';
 import { TableRowActions } from '@/Components/Surfaces/DataTable';
-import { filterChips, type FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { HealthInsurance, Paginated, PatientRecord, SharedData } from '@/types';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { CalendarDays, Stethoscope, UserPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 type Props = {
     patients: Paginated<PatientRecord>;
@@ -40,12 +37,10 @@ export default function AdminPatients({ patients: page, healthInsurances, profes
     const canRequestSurgery = hasPermission(permissions, Permission.SurgeriesCreate);
     const hasFilters = filters.q.trim() !== '' || (filters.health_insurance_id !== '' && filters.health_insurance_id !== 'all');
 
-    const insuranceOptions = healthInsurances.map((healthInsurance) => ({ value: String(healthInsurance.id), label: healthInsurance.name }));
     const agenda = patients.find((patient) => patient.id === agendaId) ?? null;
 
-    const apply = (data: FilterValues) => {
-        router.get('/admin/pacientes', data, { preserveState: true });
-    };
+    const { url } = usePage();
+    const criteria = useMemo(() => patientCatalogCriteria(healthInsurances), [healthInsurances]);
 
     return (
         <>
@@ -64,12 +59,14 @@ export default function AdminPatients({ patients: page, healthInsurances, profes
                 }
             >
                 <StageCard>
-                    <Catalog
-                        applied={{ health_insurance_id: filters.health_insurance_id || 'all' }}
-                        chips={filterChips({ health_insurance_id: filters.health_insurance_id }, [
-                            { name: 'health_insurance_id', label: 'Obra social', clear: 'all', options: insuranceOptions },
-                        ])}
-                        onApply={apply}
+                    {/* d79: paso previo (nombre/DNI/correo u obra social); Refinar tiene el otro criterio. */}
+                    <CriterionCatalog
+                        path="/admin/pacientes"
+                        url={url}
+                        filters={filters}
+                        criteria={criteria}
+                        startTitle="¿Cómo querés buscar al paciente?"
+                        allLabel="Todos los pacientes"
                         page={page}
                         pageLabel="pacientes"
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no hay pacientes.'}
@@ -118,23 +115,6 @@ export default function AdminPatients({ patients: page, healthInsurances, profes
                                 },
                             ],
                         }}
-                        primary={<SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />}
-                        advanced={
-                            <Field label="Obra social" htmlFor="filter_health_insurance_id" flush className="min-w-0">
-                                <Combobox
-                                    id="filter_health_insurance_id"
-                                    name="health_insurance_id"
-                                    defaultValue={filters.health_insurance_id || 'all'}
-                                    options={[
-                                        { value: 'all', label: 'Todas' },
-                                        ...healthInsurances.map((healthInsurance) => ({
-                                            value: String(healthInsurance.id),
-                                            label: healthInsurance.name,
-                                        })),
-                                    ]}
-                                />
-                            </Field>
-                        }
                     />
                 </StageCard>
             </PageScreen>

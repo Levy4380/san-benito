@@ -5,18 +5,18 @@ import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
-import SearchInput from '@/Components/Form/SearchInput';
 import LinkPatientDialog from '@/Components/Patients/LinkPatientDialog';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
-import Catalog from '@/Components/Surfaces/Catalog';
+import { patientCatalogCriteria } from '@/Components/Search/catalogCriteria';
+import CriterionCatalog from '@/Components/Search/CriterionCatalog';
 import { TableRowActions, type RowAction } from '@/Components/Surfaces/DataTable';
-import { filterChips, type FilterValues } from '@/Components/Surfaces/Filters';
+import { filterChips } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { HealthInsurance, Paginated, PatientRecord, SharedData, Specialty } from '@/types';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Link2, Stethoscope, UserPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 type Props = {
     patients: Paginated<PatientRecord>;
@@ -40,9 +40,8 @@ export default function MyPatients({ patients: page, healthInsurances, specialti
         (filters.health_insurance_id !== '' && filters.health_insurance_id !== 'all') ||
         (filters.specialty_id !== '' && filters.specialty_id !== 'all');
 
-    const apply = (data: FilterValues) => {
-        router.get('/profesional/mis-pacientes', data, { preserveState: true });
-    };
+    const { url } = usePage();
+    const criteria = useMemo(() => patientCatalogCriteria(healthInsurances), [healthInsurances]);
 
     const patientRowActions = (patient: PatientRecord): RowAction[] => [
         { key: 'assign', label: 'Asignar turno', icon: UserPlus, onSelect: () => setAssigning(patient) },
@@ -68,26 +67,22 @@ export default function MyPatients({ patients: page, healthInsurances, specialti
                 }
             >
                 <StageCard>
-                    <Catalog
-                        applied={{
-                            health_insurance_id: filters.health_insurance_id || 'all',
-                            specialty_id: filters.specialty_id || 'all',
-                        }}
-                        chips={filterChips({ health_insurance_id: filters.health_insurance_id, specialty_id: filters.specialty_id }, [
-                            {
-                                name: 'health_insurance_id',
-                                label: 'Obra social',
-                                clear: 'all',
-                                options: healthInsurances.map((item) => ({ value: String(item.id), label: item.name })),
-                            },
+                    {/* d79: paso previo (nombre/DNI/correo u obra social); Refinar tiene el otro criterio. */}
+                    <CriterionCatalog
+                        path="/profesional/mis-pacientes"
+                        url={url}
+                        filters={filters}
+                        criteria={criteria}
+                        startTitle="¿Cómo querés buscar entre tus pacientes?"
+                        allLabel="Todos los pacientes"
+                        extraParams={['specialty_id']}
+                        extraChips={filterChips({ specialty_id: filters.specialty_id }, [
                             {
                                 name: 'specialty_id',
                                 label: 'Especialidad',
-                                clear: 'all',
                                 options: specialties.map((item) => ({ value: String(item.id), label: item.name })),
                             },
                         ])}
-                        onApply={apply}
                         page={page}
                         pageLabel="pacientes"
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no tenés pacientes vinculados.'}
@@ -114,38 +109,21 @@ export default function MyPatients({ patients: page, healthInsurances, specialti
                                 },
                             ],
                         }}
-                        primary={<SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />}
-                        advanced={
-                            <>
-                                <Field label="Obra social" htmlFor="filter_health_insurance_id" flush className="min-w-0">
-                                    <Combobox
-                                        id="filter_health_insurance_id"
-                                        name="health_insurance_id"
-                                        defaultValue={filters.health_insurance_id || 'all'}
-                                        options={[
-                                            { value: 'all', label: 'Todas' },
-                                            ...healthInsurances.map((healthInsurance) => ({
-                                                value: String(healthInsurance.id),
-                                                label: healthInsurance.name,
-                                            })),
-                                        ]}
-                                    />
-                                </Field>
-                                <Field label="Especialidad" htmlFor="filter_specialty_id" flush className="min-w-0">
-                                    <Combobox
-                                        id="filter_specialty_id"
-                                        name="specialty_id"
-                                        defaultValue={filters.specialty_id || 'all'}
-                                        options={[
-                                            { value: 'all', label: 'Todas' },
-                                            ...specialties.map((specialty) => ({
-                                                value: String(specialty.id),
-                                                label: specialty.name,
-                                            })),
-                                        ]}
-                                    />
-                                </Field>
-                            </>
+                        extraRefine={
+                            <Field label="Especialidad" htmlFor="filter_specialty_id" flush className="min-w-0">
+                                <Combobox
+                                    id="filter_specialty_id"
+                                    name="specialty_id"
+                                    defaultValue={filters.specialty_id || 'all'}
+                                    options={[
+                                        { value: 'all', label: 'Todas' },
+                                        ...specialties.map((specialty) => ({
+                                            value: String(specialty.id),
+                                            label: specialty.name,
+                                        })),
+                                    ]}
+                                />
+                            </Field>
                         }
                     />
                 </StageCard>

@@ -5,7 +5,14 @@ import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import { LockedSearchInput } from '@/Components/Form/SearchInput';
 import TextInput from '@/Components/Form/TextInput';
-import { appointmentCriteria, SearchCriterionForm, SearchHub, type SearchCriterion } from '@/Components/Search/SearchCriteria';
+import {
+    appointmentCriteria,
+    CriterionSwitch,
+    DateCriterionField,
+    SearchStart,
+    type SearchCriterion,
+    type SearchStartOption,
+} from '@/Components/Search/SearchCriteria';
 import Empty from '@/Components/Surfaces/Empty';
 import Filters, { filterChips, type FilterValues } from '@/Components/Surfaces/Filters';
 import Pagination, { ListSummary } from '@/Components/Surfaces/Pagination';
@@ -68,7 +75,7 @@ function lockedLabel(
 
 /**
  * Buscador de turnos (d49) for staff and professionals: one component, criteria by role.
- * Hub → one criterion → results with locked primary, advanced filters and pagination.
+ * Start step (d79: tiles, value inline) → results with the criterion locked, «Buscar por» switch, Refinar and pagination.
  */
 export default function AppointmentSearchPanel({
     path,
@@ -81,11 +88,7 @@ export default function AppointmentSearchPanel({
 }: AppointmentSearchProps & { path: string }) {
     const PATH = path;
     const CRITERIA = useMemo(() => appointmentCriteria(professionals !== undefined), [professionals]);
-    const [draft, setDraft] = useState<SearchCriterion | null>(null);
-    const [draftDate, setDraftDate] = useState('');
-    const [draftProfessional, setDraftProfessional] = useState('');
-    const [draftPatient, setDraftPatient] = useState('');
-    const [draftSpecialty, setDraftSpecialty] = useState('');
+    const [startWith, setStartWith] = useState<SearchCriterion | null>(null);
     const [openId, setOpenId] = useState<number | null>(null);
     const open = appointments.data.find((appointment) => appointment.id === openId) ?? null;
 
@@ -103,40 +106,39 @@ export default function AppointmentSearchPanel({
         router.get(PATH, next, { preserveState: true });
     };
 
-    const clear = () => {
-        setDraft(null);
-        router.get(PATH, {}, { preserveState: false });
+    /* d79: the X (or another «Buscar por») goes back to the start step with that criterion open. */
+    const restart = (key: SearchCriterion | null) => {
+        setStartWith(key);
+        router.get(PATH, {}, { preserveState: true });
     };
 
-    const openDraft = (key: SearchCriterion) => {
-        setDraft(key);
-        setDraftDate('');
-        setDraftProfessional('');
-        setDraftPatient('');
-        setDraftSpecialty('');
-    };
+    const PARAM: Record<string, string> = { date: 'date', professional: 'professional_id', patient: 'patient_id', specialty: 'specialty_id' };
 
-    const searchCriterion = () => {
-        if (!draft) {
-            return;
-        }
+    const startOptions: SearchStartOption[] = CRITERIA.map((criterion) => ({
+        ...criterion,
+        field: ({ id, value, onChange }) => {
+            if (criterion.key === 'date') {
+                return <DateCriterionField id={id} value={value} onChange={onChange} />;
+            }
 
-        const payload: FilterValues = { by: draft };
+            const items =
+                criterion.key === 'professional'
+                    ? (professionals ?? []).map((professional) => ({ value: String(professional.id), label: professional.display_name }))
+                    : criterion.key === 'patient'
+                      ? patients.map((patient) => ({ value: String(patient.id), label: patient.name }))
+                      : specialties.map((specialty) => ({ value: String(specialty.id), label: specialty.name }));
+            const pick =
+                criterion.key === 'professional'
+                    ? 'Elegí un doctor…'
+                    : criterion.key === 'patient'
+                      ? 'Elegí un paciente…'
+                      : 'Elegí una especialidad…';
 
-        if (draft === 'date' && draftDate) {
-            payload.date = draftDate;
-        } else if (draft === 'professional' && draftProfessional) {
-            payload.professional_id = draftProfessional;
-        } else if (draft === 'patient' && draftPatient) {
-            payload.patient_id = draftPatient;
-        } else if (draft === 'specialty' && draftSpecialty) {
-            payload.specialty_id = draftSpecialty;
-        } else {
-            return;
-        }
-
-        router.get(PATH, payload, { preserveState: true });
-    };
+            return (
+                <Combobox id={id} value={value} onChange={onChange} searchable placeholder={pick} options={[{ value: '', label: pick }, ...items]} />
+            );
+        },
+    }));
 
     const applied: FilterValues = {};
     if (searched && by) {
@@ -174,68 +176,14 @@ export default function AppointmentSearchPanel({
     return (
         <>
             <StageCard>
-                {!searched && draft == null ? <SearchHub options={CRITERIA} onSelect={openDraft} /> : null}
-
-                {!searched && draft != null ? (
-                    <SearchCriterionForm
-                        title={CRITERIA.find((item) => item.key === draft)?.label ?? ''}
-                        onBack={() => setDraft(null)}
-                        onSubmit={searchCriterion}
-                    >
-                        {draft === 'date' ? (
-                            <Field label="Fecha" htmlFor="draft-date" flush>
-                                <TextInput
-                                    id="draft-date"
-                                    type="date"
-                                    value={draftDate}
-                                    onChange={(event) => setDraftDate(event.target.value)}
-                                    required
-                                />
-                            </Field>
-                        ) : null}
-                        {draft === 'professional' ? (
-                            <Field label="Doctor" htmlFor="draft-professional" flush>
-                                <Combobox
-                                    id="draft-professional"
-                                    value={draftProfessional}
-                                    onChange={setDraftProfessional}
-                                    options={[
-                                        { value: '', label: 'Elegí un doctor…' },
-                                        ...(professionals ?? []).map((professional) => ({
-                                            value: String(professional.id),
-                                            label: professional.display_name,
-                                        })),
-                                    ]}
-                                />
-                            </Field>
-                        ) : null}
-                        {draft === 'patient' ? (
-                            <Field label="Paciente" htmlFor="draft-patient" flush>
-                                <Combobox
-                                    id="draft-patient"
-                                    value={draftPatient}
-                                    onChange={setDraftPatient}
-                                    options={[
-                                        { value: '', label: 'Elegí un paciente…' },
-                                        ...patients.map((patient) => ({ value: String(patient.id), label: patient.name })),
-                                    ]}
-                                />
-                            </Field>
-                        ) : null}
-                        {draft === 'specialty' ? (
-                            <Field label="Especialidad" htmlFor="draft-specialty" flush>
-                                <Combobox
-                                    id="draft-specialty"
-                                    value={draftSpecialty}
-                                    onChange={setDraftSpecialty}
-                                    options={[
-                                        { value: '', label: 'Elegí una especialidad…' },
-                                        ...specialties.map((specialty) => ({ value: String(specialty.id), label: specialty.name })),
-                                    ]}
-                                />
-                            </Field>
-                        ) : null}
-                    </SearchCriterionForm>
+                {!searched ? (
+                    <SearchStart
+                        key={startWith ?? 'none'}
+                        title="¿Cómo querés buscar los turnos?"
+                        options={startOptions}
+                        initial={startWith}
+                        onSearch={(key, value) => router.get(PATH, { by: key, [PARAM[key]]: value }, { preserveState: true })}
+                    />
                 ) : null}
 
                 {searched && by ? (
@@ -245,6 +193,7 @@ export default function AppointmentSearchPanel({
                             applied={applied}
                             chips={chips}
                             onApply={apply}
+                            listExtras={<CriterionSwitch options={CRITERIA} current={by} onSwitch={restart} />}
                             primary={
                                 <Field
                                     label={CRITERIA.find((item) => item.key === by)?.label ?? ''}
@@ -252,7 +201,7 @@ export default function AppointmentSearchPanel({
                                     flush
                                     className="min-w-0"
                                 >
-                                    <LockedSearchInput id="locked-primary" value={display} onClear={clear} />
+                                    <LockedSearchInput id="locked-primary" value={display} onClear={() => restart(by)} />
                                     <input type="hidden" name="by" value={by} />
                                     {by === 'date' ? <input type="hidden" name="date" value={filters.date ?? ''} /> : null}
                                     {by === 'professional' ? (

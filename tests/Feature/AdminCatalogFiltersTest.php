@@ -59,6 +59,31 @@ class AdminCatalogFiltersTest extends TestCase
             ->assertInertia(fn ($page) => $page->has('professionals.data', 3));
     }
 
+    /** d78: «Nombre o matrícula» — the same `q` matches the license number (admin and patient directory). */
+    public function test_professionals_search_by_name_or_license_number(): void
+    {
+        $admin = $this->makeAdmin();
+        $this->makeProfessional(['name' => 'Ana Pérez'], ['license_number' => 'MP-98765']);
+        $this->makeProfessional(['name' => 'Luis Gómez'], ['license_number' => 'MP-11111']);
+
+        $this->actingAs($admin)
+            ->get('/admin/profesionales?by=name&q=98765')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('professionals.data', 1)->where('professionals.data.0.name', 'Ana Pérez'));
+
+        $this->actingAs($admin)
+            ->get('/admin/profesionales?by=name&q=Luis')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('professionals.data', 1)->where('professionals.data.0.name', 'Luis Gómez'));
+
+        $patient = $this->makePatient();
+
+        $this->actingAs($patient->user)
+            ->get('/paciente/profesionales?by=name&q=11111')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('professionals.data', 1)->where('professionals.data.0.name', 'Luis Gómez'));
+    }
+
     public function test_super_admin_admins_list_all_without_filters_and_filter_by_name_and_email(): void
     {
         $super = $this->makeSuperAdmin(['name' => 'Sofía Super', 'email' => 'sofia@example.com']);

@@ -3,18 +3,15 @@ import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
-import Combobox from '@/Components/Form/Combobox';
-import Field from '@/Components/Form/Field';
-import SearchInput from '@/Components/Form/SearchInput';
 import ProfessionalProfileFields from '@/Components/Professionals/ProfessionalProfileFields';
-import Catalog from '@/Components/Surfaces/Catalog';
+import { professionalCatalogCriteria } from '@/Components/Search/catalogCriteria';
+import CriterionCatalog from '@/Components/Search/CriterionCatalog';
 import { TableRowActions } from '@/Components/Surfaces/DataTable';
-import type { FilterValues } from '@/Components/Surfaces/Filters';
 import { specialtyNames } from '@/lib/specialties';
 import type { Paginated, ProfessionalRecord, Specialty } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CalendarClock } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 type Props = {
     professionals: Paginated<ProfessionalRecord>;
@@ -27,18 +24,22 @@ export default function ProfessionalsIndex({ professionals: page, specialties, f
     const [info, setInfo] = useState<ProfessionalRecord | null>(null);
     const hasFilters = filters.q.trim() !== '' || (filters.specialty_id !== '' && filters.specialty_id !== 'all');
 
-    const apply = (data: FilterValues) => {
-        router.get('/paciente/profesionales', data, { preserveState: true });
-    };
+    const { url } = usePage();
+    const criteria = useMemo(() => professionalCatalogCriteria(specialties), [specialties]);
 
     return (
         <>
             <Head title="Profesionales" />
             <PageScreen header={<PageHeader title="Profesionales" />}>
                 <StageCard>
-                    <Catalog
-                        applied={{ specialty_id: filters.specialty_id || 'all' }}
-                        onApply={apply}
+                    {/* d78: paso previo «¿Por qué querés buscar?» y Refinar con el otro criterio. */}
+                    <CriterionCatalog
+                        path="/paciente/profesionales"
+                        url={url}
+                        filters={filters}
+                        criteria={criteria}
+                        startTitle="¿Cómo querés buscar al profesional?"
+                        allLabel="Todos los profesionales"
                         page={page}
                         pageLabel="profesionales"
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}
@@ -71,20 +72,6 @@ export default function ProfessionalsIndex({ professionals: page, specialties, f
                                 },
                             ],
                         }}
-                        primary={<SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />}
-                        advanced={
-                            <Field label="Especialidad" htmlFor="specialty_id" flush className="min-w-0">
-                                <Combobox
-                                    id="specialty_id"
-                                    name="specialty_id"
-                                    defaultValue={filters.specialty_id || 'all'}
-                                    options={[
-                                        { value: 'all', label: 'Todas' },
-                                        ...specialties.map((specialty) => ({ value: String(specialty.id), label: specialty.name })),
-                                    ]}
-                                />
-                            </Field>
-                        }
                     />
                 </StageCard>
             </PageScreen>

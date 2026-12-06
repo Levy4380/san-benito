@@ -1,106 +1,261 @@
-import BackLink from '@/Components/Common/BackLink';
 import { Btn } from '@/Components/Form/Btn';
-import CatalogCard from '@/Components/Surfaces/CatalogCard';
+import Field from '@/Components/Form/Field';
+import TextInput from '@/Components/Form/TextInput';
 import Results from '@/Components/Surfaces/Results';
+import { focusVisibleClass } from '@/lib/clinico-control';
+import { addDays, todayKey } from '@/lib/datetime';
 import { cn } from '@/lib/utils';
-import { CalendarDays, HeartPulse, Search, Shield, Stethoscope, UserRound, type LucideIcon } from 'lucide-react';
-import type { FormEvent, ReactNode } from 'react';
+import { BadgeCheck, CalendarDays, HeartPulse, List, Search, Shield, Stethoscope, UserRound, UserSearch, type LucideIcon } from 'lucide-react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 
-export type SearchCriterion = 'date' | 'professional' | 'patient' | 'specialty' | 'insurance';
+/**
+ * Criteria of the buscadores (d49, d78). `name` = profesional por nombre o matrícula; `person` = paciente por
+ * nombre, DNI o correo; `all` = «Ver todos» (no fixed criterion, everything goes to Refinar).
+ */
+export type SearchCriterion = 'date' | 'professional' | 'patient' | 'specialty' | 'insurance' | 'name' | 'person' | 'all';
 
 export type SearchCriterionOption = {
     key: SearchCriterion;
     label: string;
+    /** One line under the label on the start tile. */
+    description: string;
     icon: LucideIcon;
 };
 
+/** Field that asks for the value of the chosen criterion on the start step (controlled). */
+export type CriterionFieldProps = { id: string; value: string; onChange: (value: string) => void };
+
+export type SearchStartOption = SearchCriterionOption & {
+    /** Visible label of the value field. */
+    fieldLabel?: string;
+    field: (props: CriterionFieldProps) => ReactNode;
+};
+
 export const appointmentCriteria = (includeProfessional: boolean): SearchCriterionOption[] => [
-    { key: 'date', label: 'Fecha', icon: CalendarDays },
-    ...(includeProfessional ? [{ key: 'professional' as const, label: 'Doctor', icon: Stethoscope }] : []),
-    { key: 'patient', label: 'Paciente', icon: UserRound },
-    { key: 'specialty', label: 'Especialidad', icon: HeartPulse },
+    { key: 'date', label: 'Fecha', description: 'Los turnos de un día', icon: CalendarDays },
+    ...(includeProfessional
+        ? [{ key: 'professional' as const, label: 'Doctor', description: 'La agenda de un profesional', icon: Stethoscope }]
+        : []),
+    { key: 'patient', label: 'Paciente', description: 'Los turnos de una persona', icon: UserRound },
+    { key: 'specialty', label: 'Especialidad', description: 'Todos los de un servicio', icon: HeartPulse },
 ];
 
 export const surgeryCriteria = (includeProfessional: boolean): SearchCriterionOption[] => [
-    { key: 'date', label: 'Fecha', icon: CalendarDays },
-    ...(includeProfessional ? [{ key: 'professional' as const, label: 'Doctor', icon: Stethoscope }] : []),
-    { key: 'patient', label: 'Paciente', icon: UserRound },
-    { key: 'insurance', label: 'Obra social', icon: Shield },
+    { key: 'date', label: 'Fecha', description: 'Las cirugías de un día', icon: CalendarDays },
+    ...(includeProfessional ? [{ key: 'professional' as const, label: 'Doctor', description: 'Las de un cirujano', icon: Stethoscope }] : []),
+    { key: 'patient', label: 'Paciente', description: 'Por nombre o DNI', icon: UserRound },
+    { key: 'insurance', label: 'Obra social', description: 'Las de una cobertura', icon: Shield },
 ];
 
-export function SearchHub({ options, onSelect }: { options: SearchCriterionOption[]; onSelect: (key: SearchCriterion) => void }) {
-    const three = options.length === 3;
+export const professionalCriteria: SearchCriterionOption[] = [
+    { key: 'specialty', label: 'Especialidad', description: 'Quiénes atienden un servicio', icon: HeartPulse },
+    { key: 'name', label: 'Nombre o matrícula', description: 'Un profesional en particular', icon: BadgeCheck },
+];
+
+export const patientCriteria: SearchCriterionOption[] = [
+    { key: 'person', label: 'Nombre, DNI o correo', description: 'Una persona en particular', icon: UserSearch },
+    { key: 'insurance', label: 'Obra social', description: 'Los pacientes de una cobertura', icon: Shield },
+];
+
+/** Reads `?by=` from an Inertia page URL, only if it is one of the allowed criteria. */
+export function criterionFromUrl(url: string, allowed: SearchCriterion[]): SearchCriterion | null {
+    const value = new URLSearchParams(url.split('?')[1] ?? '').get('by');
+
+    return value && (allowed as string[]).includes(value) ? (value as SearchCriterion) : null;
+}
+
+/** Date value with «Hoy» and «Mañana» shortcuts (d78). */
+export function DateCriterionField({ id, value, onChange }: CriterionFieldProps) {
+    const today = todayKey();
+    const shortcuts = [
+        { label: 'Hoy', value: today },
+        { label: 'Mañana', value: addDays(today, 1) },
+    ];
 
     return (
-        <Results className="@container [container-type:size]">
-            <h2 className="font-display text-ink m-0 shrink-0 text-[length:var(--text-md)] font-semibold tracking-[-0.02em]">Buscar por:</h2>
-            <div className="flex min-h-0 min-w-0 flex-1 items-start justify-center min-[1200px]:items-center">
-                <div
-                    className={cn(
-                        // <1200: columna petisa compacta. ≥1200: grilla cuadrada sized al shell (cqmin).
-                        'grid w-full max-w-[40rem] min-w-0 grid-cols-1 gap-[var(--space-2xs)]',
-                        three
-                            ? 'min-[1200px]:w-[min(100%,80cqmin)] min-[1200px]:max-w-none min-[1200px]:grid-cols-3 min-[1200px]:gap-[var(--space-sm)]'
-                            : 'min-[1200px]:w-[min(100%,80cqmin)] min-[1200px]:max-w-none min-[1200px]:grid-cols-2 min-[1200px]:gap-[var(--space-sm)]',
-                    )}
-                >
-                    {options.map((option) => {
-                        const Icon = option.icon;
+        <div className="flex flex-col gap-[var(--space-2xs)] sm:flex-row sm:items-center">
+            <TextInput id={id} type="date" value={value} onChange={(event) => onChange(event.target.value)} required className="sm:flex-1" />
+            <div className="flex gap-[var(--space-2xs)]">
+                {shortcuts.map((shortcut) => (
+                    <Btn
+                        key={shortcut.label}
+                        type="button"
+                        size="sm"
+                        variant={value === shortcut.value ? 'primary' : 'outline'}
+                        aria-pressed={value === shortcut.value}
+                        onClick={() => onChange(shortcut.value)}
+                    >
+                        {shortcut.label}
+                    </Btn>
+                ))}
+            </div>
+        </div>
+    );
+}
 
-                        return (
-                            <CatalogCard
-                                key={option.key}
-                                className={cn(
-                                    'w-full min-w-0 items-center justify-center text-center',
-                                    'aspect-auto min-h-[var(--control-h)] flex-row gap-[0.55rem] px-[var(--space-sm)] py-[0.55rem]',
-                                    'min-[1200px]:aspect-square min-[1200px]:min-h-0 min-[1200px]:flex-col min-[1200px]:gap-[0.65rem] min-[1200px]:py-[0.7rem]',
-                                )}
-                                onClick={() => onSelect(option.key)}
-                            >
-                                <Icon className="text-accent size-[1.15rem] shrink-0 min-[1200px]:size-[1.75rem]" aria-hidden strokeWidth={1.75} />
-                                <strong className="text-[length:var(--text-sm)] min-[1200px]:text-[length:var(--text-md)]">{option.label}</strong>
-                            </CatalogCard>
-                        );
-                    })}
+function CriterionTile({ option, selected, onSelect }: { option: SearchCriterionOption; selected: boolean; onSelect: () => void }) {
+    const Icon = option.icon;
+
+    return (
+        <button
+            type="button"
+            aria-pressed={selected}
+            onClick={onSelect}
+            className={cn(
+                'border-rule bg-paper text-ink flex w-full min-w-0 cursor-pointer items-center gap-[0.75rem] rounded-lg border px-[var(--space-sm)] py-[0.75rem] text-left',
+                'duration-short hover:border-accent transition-[border-color,background-color,box-shadow] ease-out',
+                selected && 'border-accent bg-accent-soft ring-accent ring-1',
+                focusVisibleClass,
+            )}
+        >
+            <span
+                className={cn(
+                    'bg-accent-soft text-accent flex size-[2.4rem] shrink-0 items-center justify-center rounded-full transition-colors',
+                    selected && 'bg-accent text-accent-ink',
+                )}
+                aria-hidden
+            >
+                <Icon className="size-[1.2rem]" strokeWidth={1.9} />
+            </span>
+            <span className="flex min-w-0 flex-col">
+                <strong className="font-display truncate text-[length:var(--text-md)] font-semibold">{option.label}</strong>
+                <span className="text-ink-2 truncate text-sm">{option.description}</span>
+            </span>
+        </button>
+    );
+}
+
+/**
+ * Paso previo de los buscadores (d78): «¿Por qué querés buscar?» as tiles; choosing one opens its value field
+ * right under them (same card, animated) with «Buscar». The criterion becomes the locked primary of the results
+ * and Refinar keeps the rest. `onShowAll` adds «Ver todos» (no criterion).
+ */
+export function SearchStart({
+    title,
+    options,
+    initial = null,
+    onSearch,
+    onShowAll,
+    showAllLabel = 'Ver todos',
+}: {
+    title: string;
+    options: SearchStartOption[];
+    initial?: SearchCriterion | null;
+    onSearch: (key: SearchCriterion, value: string) => void;
+    onShowAll?: () => void;
+    showAllLabel?: string;
+}) {
+    const [selected, setSelected] = useState<SearchCriterion | null>(initial && options.some((option) => option.key === initial) ? initial : null);
+    const [value, setValue] = useState('');
+    const current = options.find((option) => option.key === selected) ?? null;
+    const columns = options.length === 2 ? 'sm:grid-cols-2' : options.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2';
+
+    const choose = (key: SearchCriterion) => {
+        if (key !== selected) {
+            setSelected(key);
+            setValue('');
+        }
+    };
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        if (current && value.trim() !== '') {
+            onSearch(current.key, value.trim());
+        }
+    };
+
+    return (
+        <Results>
+            <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto py-[var(--space-sm)] md:justify-center">
+                <div className="flex w-full max-w-[40rem] flex-col gap-[var(--space-md)]">
+                    <h2 className="font-display text-ink m-0 text-[length:var(--text-lg)] font-semibold tracking-[-0.02em]">{title}</h2>
+                    <div className={cn('grid grid-cols-1 gap-[var(--space-xs)]', columns)} role="group" aria-label={title}>
+                        {options.map((option) => (
+                            <CriterionTile key={option.key} option={option} selected={option.key === selected} onSelect={() => choose(option.key)} />
+                        ))}
+                    </div>
+                    {current ? (
+                        <form
+                            key={current.key}
+                            className="border-rule bg-paper-2 mb-0 flex flex-col gap-[var(--space-sm)] rounded-lg border p-[var(--space-sm)] motion-safe:animate-[rise-in_340ms_var(--ease-out)_both]"
+                            onSubmit={submit}
+                        >
+                            <Field label={current.fieldLabel ?? current.label} htmlFor={`criterion-${current.key}`} flush>
+                                {current.field({ id: `criterion-${current.key}`, value, onChange: setValue })}
+                            </Field>
+                            <Btn type="submit" className="self-end" disabled={value.trim() === ''}>
+                                <Search className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                Buscar
+                            </Btn>
+                        </form>
+                    ) : (
+                        <p className="text-ink-2 m-0 text-sm">Elegí una opción. Después podés refinar por el resto.</p>
+                    )}
+                    {onShowAll ? (
+                        <button
+                            type="button"
+                            onClick={onShowAll}
+                            className={cn(
+                                'text-ink-2 hover:text-accent inline-flex cursor-pointer items-center gap-[0.4rem] self-start border-0 bg-transparent p-0 text-sm font-medium',
+                                focusVisibleClass,
+                            )}
+                        >
+                            <List className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                            {showAllLabel}
+                        </button>
+                    ) : null}
                 </div>
             </div>
         </Results>
     );
 }
 
-export function SearchCriterionForm({
-    title,
-    onBack,
-    onSubmit,
-    children,
+/**
+ * Results header of a buscador (d78): which criterion is fixed, as a segmented control. Choosing another one
+ * goes back to the start step with that criterion open.
+ */
+export function CriterionSwitch({
+    options,
+    current,
+    onSwitch,
+    trailing,
 }: {
-    title: string;
-    onBack: () => void;
-    onSubmit: () => void;
-    children: ReactNode;
+    options: SearchCriterionOption[];
+    current: SearchCriterion;
+    onSwitch: (key: SearchCriterion) => void;
+    trailing?: ReactNode;
 }) {
     return (
-        <Results>
-            <BackLink className="shrink-0 self-start" onClick={onBack}>
-                Buscar por
-            </BackLink>
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[var(--space-md)]">
-                <form
-                    className="mb-0 flex w-full max-w-[22rem] flex-col items-stretch gap-[var(--space-md)]"
-                    onSubmit={(event: FormEvent) => {
-                        event.preventDefault();
-                        onSubmit();
-                    }}
-                >
-                    <h2 className="font-display text-ink m-0 text-center text-[length:var(--text-md)] font-semibold tracking-[-0.02em]">{title}</h2>
-                    {children}
-                    <Btn type="submit" block>
-                        <Search className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                        Buscar
-                    </Btn>
-                    <p className="text-ink-2 m-0 text-center text-xs">Ese valor queda fijo. Después podés filtrar por el resto.</p>
-                </form>
+        <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-[var(--space-xs)]">
+            <span className="text-ink-2 text-sm">Buscar por</span>
+            <div
+                className="bg-paper-2 border-rule flex max-w-full min-w-0 gap-[2px] overflow-x-auto rounded-lg border p-[2px]"
+                role="group"
+                aria-label="Buscar por"
+            >
+                {options.map((option) => {
+                    const active = option.key === current;
+                    const Icon = option.icon;
+
+                    return (
+                        <button
+                            key={option.key}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => (active ? undefined : onSwitch(option.key))}
+                            className={cn(
+                                'text-ink-2 hover:text-ink inline-flex shrink-0 cursor-pointer items-center gap-[0.35rem] rounded-md border-0 bg-transparent px-[0.6rem] py-[0.3rem] text-sm font-medium whitespace-nowrap transition-colors',
+                                active && 'bg-paper text-accent hover:text-accent shadow-sm',
+                                focusVisibleClass,
+                            )}
+                        >
+                            <Icon className="size-[0.95rem] shrink-0" aria-hidden strokeWidth={2} />
+                            {option.label}
+                        </button>
+                    );
+                })}
             </div>
-        </Results>
+            {trailing}
+        </div>
     );
 }

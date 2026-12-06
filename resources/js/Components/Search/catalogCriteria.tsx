@@ -58,7 +58,7 @@ function textCriterion(base: SearchCriterionOption, param: string, placeholder: 
     };
 }
 
-/** Profesionales (directory and admin, d78): por especialidad o por nombre o matrícula. */
+/** Profesionales (directory and admin, d79): por especialidad o por nombre o matrícula. */
 export function professionalCatalogCriteria(specialties: Named[]): CatalogCriterion[] {
     return [
         listCriterion(option(professionalCriteria, 'specialty'), 'specialty_id', specialties, 'Elegí una especialidad…', 'Especialidad'),
@@ -66,7 +66,7 @@ export function professionalCatalogCriteria(specialties: Named[]): CatalogCriter
     ];
 }
 
-/** Pacientes (admin and Mis pacientes, d78): por nombre, DNI o correo, o por obra social. */
+/** Pacientes (admin and Mis pacientes, d79): por nombre, DNI o correo, o por obra social. */
 export function patientCatalogCriteria(healthInsurances: Named[]): CatalogCriterion[] {
     return [
         textCriterion(option(patientCriteria, 'person'), 'q', 'Nombre y apellido, DNI o correo', 'Nombre, DNI o correo'),

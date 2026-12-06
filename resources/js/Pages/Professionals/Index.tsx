@@ -32,7 +32,7 @@ export default function ProfessionalsIndex({ professionals: page, specialties, f
             <Head title="Profesionales" />
             <PageScreen header={<PageHeader title="Profesionales" />}>
                 <StageCard>
-                    {/* d78: paso previo «¿Por qué querés buscar?» y Refinar con el otro criterio. */}
+                    {/* d79: paso previo «¿Por qué querés buscar?» y Refinar con el otro criterio. */}
                     <CriterionCatalog
                         path="/paciente/profesionales"
                         url={url}

@@ -81,4 +81,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d75 | Tablas: «Info» en vez de «Ver» y Acciones en drawer | [pages.md](pages.md) |
 | d76 | Fichas de paciente y profesional en bloques compactos | [pages.md](pages.md) |
 | d77 | Flujo de reserva del paciente: inicio, Confirmar y Listo | [appointments.md](appointments.md) |
-| d78 | Buscadores y listados con paso previo «¿Cómo querés buscar?» | [pages.md](pages.md) |
+| d79 | Buscadores y listados con paso previo «¿Cómo querés buscar?» | [pages.md](pages.md) |

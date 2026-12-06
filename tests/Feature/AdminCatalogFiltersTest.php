@@ -59,7 +59,7 @@ class AdminCatalogFiltersTest extends TestCase
             ->assertInertia(fn ($page) => $page->has('professionals.data', 3));
     }
 
-    /** d78: «Nombre o matrícula» — the same `q` matches the license number (admin and patient directory). */
+    /** d79: «Nombre o matrícula» — the same `q` matches the license number (admin and patient directory). */
     public function test_professionals_search_by_name_or_license_number(): void
     {
         $admin = $this->makeAdmin();

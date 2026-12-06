@@ -9,7 +9,7 @@ import { BadgeCheck, CalendarDays, HeartPulse, List, Search, Shield, Stethoscope
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 /**
- * Criteria of the buscadores (d49, d78). `name` = profesional por nombre o matrícula; `person` = paciente por
+ * Criteria of the buscadores (d49, d79). `name` = profesional por nombre o matrícula; `person` = paciente por
  * nombre, DNI o correo; `all` = «Ver todos» (no fixed criterion, everything goes to Refinar).
  */
 export type SearchCriterion = 'date' | 'professional' | 'patient' | 'specialty' | 'insurance' | 'name' | 'person' | 'all';
@@ -64,7 +64,7 @@ export function criterionFromUrl(url: string, allowed: SearchCriterion[]): Searc
     return value && (allowed as string[]).includes(value) ? (value as SearchCriterion) : null;
 }
 
-/** Date value with «Hoy» and «Mañana» shortcuts (d78). */
+/** Date value with «Hoy» and «Mañana» shortcuts (d79). */
 export function DateCriterionField({ id, value, onChange }: CriterionFieldProps) {
     const today = todayKey();
     const shortcuts = [
@@ -126,7 +126,7 @@ function CriterionTile({ option, selected, onSelect }: { option: SearchCriterion
 }
 
 /**
- * Paso previo de los buscadores (d78): «¿Por qué querés buscar?» as tiles; choosing one opens its value field
+ * Paso previo de los buscadores (d79): «¿Por qué querés buscar?» as tiles; choosing one opens its value field
  * right under them (same card, animated) with «Buscar». The criterion becomes the locked primary of the results
  * and Refinar keeps the rest. `onShowAll` adds «Ver todos» (no criterion).
  */
@@ -211,7 +211,7 @@ export function SearchStart({
 }
 
 /**
- * Results header of a buscador (d78): which criterion is fixed, as a segmented control. Choosing another one
+ * Results header of a buscador (d79): which criterion is fixed, as a segmented control. Choosing another one
  * goes back to the start step with that criterion open.
  */
 export function CriterionSwitch({

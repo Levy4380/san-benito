@@ -66,7 +66,7 @@ export default function MyPatients({ patients: page, healthInsurances, specialti
                 }
             >
                 <StageCard>
-                    {/* d78: paso previo (nombre/DNI/correo u obra social); Refinar tiene el otro criterio. */}
+                    {/* d79: paso previo (nombre/DNI/correo u obra social); Refinar tiene el otro criterio. */}
                     <CriterionCatalog
                         path="/profesional/mis-pacientes"
                         url={url}

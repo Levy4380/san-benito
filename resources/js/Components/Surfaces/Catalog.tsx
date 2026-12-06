@@ -25,9 +25,9 @@ type Props<T> = {
     page?: Paginated<unknown>;
     /** «pacientes», «profesionales»… for the pager total. */
     pageLabel?: string;
-    /** Locked primary (buscador with a fixed criterion, d78): Enter does not search. */
+    /** Locked primary (buscador with a fixed criterion, d79): Enter does not search. */
     locked?: boolean;
-    /** Left of the toolbar (e.g. the «Buscar por» switch, d78). */
+    /** Left of the toolbar (e.g. the «Buscar por» switch, d79). */
     listExtras?: ReactNode;
 };
 

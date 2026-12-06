@@ -75,7 +75,7 @@ function lockedLabel(
 
 /**
  * Buscador de turnos (d49) for staff and professionals: one component, criteria by role.
- * Start step (d78: tiles, value inline) → results with the criterion locked, «Buscar por» switch, Refinar and pagination.
+ * Start step (d79: tiles, value inline) → results with the criterion locked, «Buscar por» switch, Refinar and pagination.
  */
 export default function AppointmentSearchPanel({
     path,
@@ -106,7 +106,7 @@ export default function AppointmentSearchPanel({
         router.get(PATH, next, { preserveState: true });
     };
 
-    /* d78: the X (or another «Buscar por») goes back to the start step with that criterion open. */
+    /* d79: the X (or another «Buscar por») goes back to the start step with that criterion open. */
     const restart = (key: SearchCriterion | null) => {
         setStartWith(key);
         router.get(PATH, {}, { preserveState: true });

@@ -89,7 +89,7 @@ export default function AdminProfessionals({ professionals: professionalPage, sp
                 }
             >
                 <StageCard>
-                    {/* d78: paso previo (especialidad o nombre/matrícula); Refinar tiene el otro criterio. */}
+                    {/* d79: paso previo (especialidad o nombre/matrícula); Refinar tiene el otro criterio. */}
                     <CriterionCatalog
                         path="/admin/profesionales"
                         url={page.url}

@@ -90,7 +90,7 @@ export default function SurgerySearchPanel({
         router.get(path, data, { preserveState: true });
     };
 
-    /* d78: the X (or another «Buscar por») goes back to the start step with that criterion open. */
+    /* d79: the X (or another «Buscar por») goes back to the start step with that criterion open. */
     const restart = (key: SearchCriterion | null) => {
         setStartWith(key);
         router.get(path, {}, { preserveState: true });

@@ -7,7 +7,7 @@ import type { Paginated } from '@/types';
 import { router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 
-/** One criterion of a listing (d78): its query param, how it reads when locked and its Refinar field. */
+/** One criterion of a listing (d79): its query param, how it reads when locked and its Refinar field. */
 export type CatalogCriterion = SearchStartOption & {
     param: string;
     /** Text of the locked primary for the current value. */
@@ -42,7 +42,7 @@ function filled(value: string | undefined): value is string {
 }
 
 /**
- * Listing with a search start step (d78): first «¿Por qué querés buscar?», then the table with that criterion
+ * Listing with a search start step (d79): first «¿Por qué querés buscar?», then the table with that criterion
  * locked and the rest of the criteria inside «Refinar búsqueda». Old links without `by` but with a value still
  * land on the results (the first criterion that has a value is the locked one).
  */

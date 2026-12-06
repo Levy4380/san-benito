@@ -7,12 +7,13 @@ import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import Catalog, { type CatalogAction } from '@/Components/Surfaces/Catalog';
-import { TableActionGrid } from '@/Components/Surfaces/DataTable';
+import { TableRowActions, type RowAction } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { HealthInsurance, PatientRecord, SharedData, Specialty } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
+import { Link2, Stethoscope, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
@@ -49,25 +50,30 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
         router.get('/profesional/mis-pacientes', data, { preserveState: true });
     };
 
-    const linkAction = (patient: PatientRecord): CatalogAction => ({
-        kind: 'link',
-        pending: linking === patient.id,
-        onClick: () => {
-            if (linking !== null) {
-                return;
-            }
-            router.post(
-                '/my-patients',
-                { patient_id: patient.id },
-                { preserveScroll: true, onStart: () => setLinking(patient.id), onFinish: () => setLinking(null) },
-            );
-        },
-    });
+    const link = (patient: PatientRecord) => {
+        if (linking !== null) {
+            return;
+        }
+        router.post(
+            '/my-patients',
+            { patient_id: patient.id },
+            { preserveScroll: true, onStart: () => setLinking(patient.id), onFinish: () => setLinking(null) },
+        );
+    };
+
+    const linkAction = (patient: PatientRecord): CatalogAction => ({ kind: 'link', pending: linking === patient.id, onClick: () => link(patient) });
 
     /* Asignar (turno or sobreturno, d66) and Solicitar (cirugía, with own.surgeries.create). */
     const patientActions = (patient: PatientRecord): CatalogAction[] => [
         { kind: 'assign', short: true, onClick: () => setAssigning(patient) },
         ...(canRequestSurgery ? [{ kind: 'surgery' as const, name: patient.name, onClick: () => setRequesting(patient) }] : []),
+    ];
+
+    const linkRowAction = (patient: PatientRecord): RowAction => ({ key: 'link', label: 'Vincular', icon: Link2, onSelect: () => link(patient) });
+
+    const patientRowActions = (patient: PatientRecord): RowAction[] => [
+        { key: 'assign', label: 'Asignar turno', icon: UserPlus, onSelect: () => setAssigning(patient) },
+        ...(canRequestSurgery ? [{ key: 'surgery', label: 'Solicitar cirugía', icon: Stethoscope, onSelect: () => setRequesting(patient) }] : []),
     ];
 
     const rows: Row[] = [...toLink.map((patient) => ({ patient, linked: false })), ...patients.map((patient) => ({ patient, linked: true }))];
@@ -104,24 +110,13 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
                                     key: 'actions',
                                     header: 'Acciones',
                                     fit: true,
-                                    /* No patient agendas for a professional: «Ver ficha» alone fills its column (d67). */
+                                    /* d71: Ver = ficha (only linked patients); Acciones = asignar, solicitar cirugía or vincular. */
                                     cell: ({ patient, linked }) => (
-                                        <TableActionGrid
-                                            columns={
-                                                linked
-                                                    ? [
-                                                          [
-                                                              {
-                                                                  kind: 'info',
-                                                                  name: patient.name,
-                                                                  label: 'Ver ficha',
-                                                                  onClick: () => setInfoId(patient.id),
-                                                              },
-                                                          ],
-                                                          patientActions(patient),
-                                                      ]
-                                                    : [[linkAction(patient)]]
-                                            }
+                                        <TableRowActions
+                                            name={patient.name}
+                                            view={linked ? { onClick: () => setInfoId(patient.id) } : null}
+                                            viewDisabledReason="Vinculá al paciente para ver su ficha"
+                                            actions={linked ? patientRowActions(patient) : [linkRowAction(patient)]}
                                         />
                                     ),
                                 },

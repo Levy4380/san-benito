@@ -25,11 +25,12 @@ In listings with `Filters` / `Catalog` the stage card does not stack every filte
 
 - Surface: hairline, radius-card, paper; scrolls inside the results recuadro (sideways on phones, with tighter cells; the view switch shows on phones when there is a table); header row sticky on `paper-2`, `text-xs` ink-2.
 - Rows: hairline between them, hover `--color-hover-ink`. Primary column (name): Inter Tight 600. Identifiers: mono. Button columns `fit` (shrink to content, no wrap).
-- `TableActionGrid`: every action of a row in one cell, a 2×2 grid filled column by column (e.g. [Ver ficha / Ver agenda] · [Asignar turno / Solicitar cirugía]). A column with a single action spans both rows: one button of double height, icon above the text. Buttons use `CatalogActionButton` with `full` (full labels).
+- `TableRowActions`: the first column (`fit`) of every table holds exactly two `sm` outline buttons, **Ver** (eye icon) and **Acciones** (list icon). Ver opens the row's ficha / detail (modal or page; disabled with a tooltip when there is nothing to open). Acciones opens a `confirm` dialog titled «Acciones» with the row name as subtitle and one full-width outline button per action (danger actions use `danger`); picking one closes the dialog first, then runs it. Optional `extra` controls (e.g. Atendido / Ausente) sit above the list. No actions: Acciones is disabled («Sin acciones disponibles»).
+- `groupLabel`: a full-width band row (`paper-2`, semibold) before a row that opens a group (e.g. «Programadas»).
 
 ## Person actions are all outline
 
-Every action button of a person card or table row (`CatalogActionButton`, `TableActionGrid`) is `outline`: white, accent fill on hover. None weighs more than another, so none is filled.
+Every action button of a person card or table row (`CatalogActionButton`, `TableRowActions`) is `outline`: white, accent fill on hover. None weighs more than another, so none is filled.
 
 ## Card (structured `CatalogCard`)
 

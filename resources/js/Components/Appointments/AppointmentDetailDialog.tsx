@@ -26,46 +26,30 @@ type Props = {
     onChanged?: () => void;
 };
 
-/**
- * The one «Detalle del turno» modal (lists, homes, buscador, timelines, agenda modals).
- * What it shows and which actions it offers depend only on who is looking, never on the screen:
- * - Paciente / Profesional blocks: by role (`canSeeAppointmentPatient` / `canSeeAppointmentProfessional`).
- * - Atendido / Ausente: `appointments.attendance` or `own.appointments.attendance`, once started.
- * - Ver paciente: opens `PatientInfoModal` (`GET /patients/{patient}`) with `patients.catalog.view` or `own.patients.view`.
- * - Reprogramar: `appointments.reschedule` (staff, + sobreturno) or `own.appointments.reschedule` (professional), before it starts (d51).
- * - Cancelar turno: `appointments.cancel` or `own.appointments.cancel`, before it starts, with confirmation (d29).
- */
-export default function AppointmentDetailDialog({ appointment, onDismiss, onChanged }: Props) {
+/** What the viewer may do with a turno (detail footer and the table's «Acciones», d71): one place for the rules. */
+export function useAppointmentActionFlags(appointment: AppointmentRecord) {
     const user = usePage<SharedData>().props.auth.user;
-    const roles = user?.roles ?? [];
     const permissions = user?.permissions;
-    const showProfessional = canSeeAppointmentProfessional(roles);
-    const showPatient = canSeeAppointmentPatient(roles);
-    const patient = appointment.patient;
-    const professional = appointment.professional;
-    const canMarkAttendance = useCanMarkAttendance();
-    const { attendance, status, saving, mark } = useAppointmentAttendance(appointment, onChanged);
+    const started = appointmentStarted(appointment.starts_at);
+
+    return {
+        canViewPatient:
+            canSeeAppointmentPatient(user?.roles ?? []) &&
+            (hasPermission(permissions, Permission.PatientsCatalogView) || hasPermission(permissions, Permission.OwnPatientsView)),
+        canCancel:
+            !started && (hasPermission(permissions, Permission.AppointmentsCancel) || hasPermission(permissions, Permission.OwnAppointmentsCancel)),
+        canReschedule:
+            !started &&
+            (hasPermission(permissions, Permission.AppointmentsReschedule) || hasPermission(permissions, Permission.OwnAppointmentsReschedule)),
+    };
+}
+
+/** «Cancelar turno» with its danger confirmation (d29); render `dialog`. */
+export function useCancelAppointment(appointment: AppointmentRecord) {
     const { ask, dialog } = useConfirm();
     const [cancelling, setCancelling] = useState(false);
-    const [rescheduling, setRescheduling] = useState(false);
-    const [viewingPatient, setViewingPatient] = useState(false);
 
-    const canViewPatient =
-        showPatient &&
-        (hasPermission(permissions, Permission.PatientsCatalogView) || hasPermission(permissions, Permission.OwnPatientsView));
-    const canCancel =
-        !appointmentStarted(appointment.starts_at) &&
-        (hasPermission(permissions, Permission.AppointmentsCancel) || hasPermission(permissions, Permission.OwnAppointmentsCancel));
-
-    const canReschedule =
-        !appointmentStarted(appointment.starts_at) &&
-        (hasPermission(permissions, Permission.AppointmentsReschedule) ||
-            hasPermission(permissions, Permission.OwnAppointmentsReschedule));
-
-    const started = appointmentStarted(appointment.starts_at);
-    const hasActions = canViewPatient || (canMarkAttendance && started) || canReschedule || canCancel;
-
-    const cancel = async () => {
+    const cancel = async (onCancelled?: () => void) => {
         const ok = await ask({
             title: 'Cancelar turno',
             message: '¿Cancelar este turno? El horario volverá a estar disponible.',
@@ -80,12 +64,45 @@ export default function AppointmentDetailDialog({ appointment, onDismiss, onChan
             preserveScroll: true,
             onStart: () => setCancelling(true),
             onFinish: () => setCancelling(false),
-            onSuccess: () => {
-                onChanged?.();
-                onDismiss();
-            },
+            onSuccess: () => onCancelled?.(),
         });
     };
+
+    return { cancel, cancelling, dialog };
+}
+
+/**
+ * The one «Detalle del turno» modal (lists, homes, buscador, timelines, agenda modals).
+ * What it shows and which actions it offers depend only on who is looking, never on the screen:
+ * - Paciente / Profesional blocks: by role (`canSeeAppointmentPatient` / `canSeeAppointmentProfessional`).
+ * - Atendido / Ausente: `appointments.attendance` or `own.appointments.attendance`, once started.
+ * - Ver paciente: opens `PatientInfoModal` (`GET /patients/{patient}`) with `patients.catalog.view` or `own.patients.view`.
+ * - Reprogramar: `appointments.reschedule` (staff, + sobreturno) or `own.appointments.reschedule` (professional), before it starts (d51).
+ * - Cancelar turno: `appointments.cancel` or `own.appointments.cancel`, before it starts, with confirmation (d29).
+ */
+export default function AppointmentDetailDialog({ appointment, onDismiss, onChanged }: Props) {
+    const user = usePage<SharedData>().props.auth.user;
+    const roles = user?.roles ?? [];
+    const showProfessional = canSeeAppointmentProfessional(roles);
+    const showPatient = canSeeAppointmentPatient(roles);
+    const patient = appointment.patient;
+    const professional = appointment.professional;
+    const canMarkAttendance = useCanMarkAttendance();
+    const { attendance, status, saving, mark } = useAppointmentAttendance(appointment, onChanged);
+    const { cancel: askCancel, cancelling, dialog } = useCancelAppointment(appointment);
+    const [rescheduling, setRescheduling] = useState(false);
+    const [viewingPatient, setViewingPatient] = useState(false);
+
+    const { canViewPatient, canCancel, canReschedule } = useAppointmentActionFlags(appointment);
+
+    const started = appointmentStarted(appointment.starts_at);
+    const hasActions = canViewPatient || (canMarkAttendance && started) || canReschedule || canCancel;
+
+    const cancel = () =>
+        askCancel(() => {
+            onChanged?.();
+            onDismiss();
+        });
 
     return (
         <>
@@ -95,7 +112,13 @@ export default function AppointmentDetailDialog({ appointment, onDismiss, onChan
                         title="Turno"
                         rows={[
                             ['Fecha', formatDateLabel(wallDate(appointment.starts_at))],
-                            ['Horario', <span key="time" className="font-mono">{`${wallTime(appointment.starts_at)} — ${wallTime(appointment.ends_at)}`}</span>],
+                            [
+                                'Horario',
+                                <span
+                                    key="time"
+                                    className="font-mono"
+                                >{`${wallTime(appointment.starts_at)} — ${wallTime(appointment.ends_at)}`}</span>,
+                            ],
                             ['Especialidad', appointment.specialty?.name ?? '—'],
                             ['Cobertura', appointment.health_insurance?.name ?? 'Particular'],
                             [
@@ -138,9 +161,7 @@ export default function AppointmentDetailDialog({ appointment, onDismiss, onChan
                                 Ver paciente
                             </Btn>
                         ) : null}
-                        {canMarkAttendance ? (
-                            <AttendanceControls started={started} attendance={attendance} saving={saving} onMark={mark} />
-                        ) : null}
+                        {canMarkAttendance ? <AttendanceControls started={started} attendance={attendance} saving={saving} onMark={mark} /> : null}
                         {canReschedule ? (
                             <Btn type="button" variant="outline" onClick={() => setRescheduling(true)}>
                                 <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />

@@ -1,5 +1,5 @@
 import CreateNameModal from '@/Components/Admin/CreateNameModal';
-import SettingsSection, { settingsRowActionClass, settingsRowDangerClass, settingsSubmitClass } from '@/Components/Admin/SettingsSection';
+import SettingsSection, { settingsSubmitClass } from '@/Components/Admin/SettingsSection';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
@@ -8,12 +8,11 @@ import { Btn } from '@/Components/Form/Btn';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
+import DataTable, { TableRowActions } from '@/Components/Surfaces/DataTable';
 import Empty from '@/Components/Surfaces/Empty';
-import ListRow from '@/Components/Surfaces/ListRow';
-import Results, { ResultList } from '@/Components/Surfaces/Results';
-import { cn } from '@/lib/utils';
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import Results from '@/Components/Surfaces/Results';
+import { Head, router, useForm } from '@inertiajs/react';
+import { Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 /** One super-admin name catalog (especialidades, obras sociales): copy and URLs only. */
@@ -98,36 +97,41 @@ export function NameCatalogList({ kind, items }: { kind: NameCatalogKind; items:
                                 Todavía no hay {kind.plural}. Usá «{createLabel}» para cargar la primera.
                             </Empty>
                         ) : (
-                            <ResultList>
-                                {items.map((item) => (
-                                    <ListRow key={item.id} className="items-center">
-                                        <span className="grid min-w-0 flex-1 gap-[0.15rem]">
-                                            <strong className="truncate">{item.name}</strong>
-                                            <span className="text-ink-2 text-sm">{countLabel(item.professionals_count)}</span>
-                                        </span>
-                                        <span className="flex shrink-0 items-center gap-[0.45rem]">
-                                            <Btn size="sm" variant="outline" className={settingsRowActionClass} asChild>
-                                                <Link href={`${kind.pagePath}/${item.id}/editar`} aria-label={`Editar ${item.name}`} title="Editar">
-                                                    <Pencil className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                                    <span className="max-md:sr-only">Editar</span>
-                                                </Link>
-                                            </Btn>
-                                            <Btn
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                className={cn(settingsRowActionClass, settingsRowDangerClass)}
-                                                aria-label={`Eliminar ${item.name}`}
-                                                title="Eliminar"
-                                                onClick={() => void remove(item)}
-                                            >
-                                                <Trash2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                                <span className="max-md:sr-only">Eliminar</span>
-                                            </Btn>
-                                        </span>
-                                    </ListRow>
-                                ))}
-                            </ResultList>
+                            /* d71: Ver = the item's page; Acciones = Eliminar. */
+                            <DataTable
+                                label={kind.title}
+                                rows={items}
+                                rowKey={(item) => item.id}
+                                columns={[
+                                    {
+                                        key: 'actions',
+                                        header: 'Acciones',
+                                        fit: true,
+                                        cell: (item) => (
+                                            <TableRowActions
+                                                name={item.name}
+                                                view={{ href: `${kind.pagePath}/${item.id}/editar` }}
+                                                actions={[
+                                                    {
+                                                        key: 'delete',
+                                                        label: 'Eliminar',
+                                                        icon: Trash2,
+                                                        danger: true,
+                                                        onSelect: () => void remove(item),
+                                                    },
+                                                ]}
+                                            />
+                                        ),
+                                    },
+                                    { key: 'name', header: 'Nombre', primary: true, cell: (item) => item.name },
+                                    {
+                                        key: 'professionals',
+                                        header: 'Profesionales',
+                                        fit: true,
+                                        cell: (item) => countLabel(item.professionals_count),
+                                    },
+                                ]}
+                            />
                         )}
                     </Results>
                 </StageCard>

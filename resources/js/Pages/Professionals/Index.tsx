@@ -8,7 +8,7 @@ import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import ProfessionalProfileFields from '@/Components/Professionals/ProfessionalProfileFields';
 import Catalog from '@/Components/Surfaces/Catalog';
-import { TableActionGrid } from '@/Components/Surfaces/DataTable';
+import { TableRowActions } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import { specialtyChip, specialtyNames } from '@/lib/specialties';
 import type { ProfessionalRecord, Specialty } from '@/types';
@@ -57,18 +57,18 @@ export default function ProfessionalsIndex({ professionals, specialties, filters
                                     key: 'actions',
                                     header: 'Acciones',
                                     fit: true,
+                                    /* d71: Ver = ficha; Acciones = ver turnos libres. */
                                     cell: (professional) => (
-                                        <TableActionGrid
-                                            columns={[
-                                                [
-                                                    {
-                                                        kind: 'info',
-                                                        name: professional.display_name,
-                                                        label: 'Ver ficha',
-                                                        onClick: () => setInfo(professional),
-                                                    },
-                                                ],
-                                                [{ kind: 'slots', href: `/paciente/profesionales/${professional.id}/horarios` }],
+                                        <TableRowActions
+                                            name={professional.display_name}
+                                            view={{ onClick: () => setInfo(professional) }}
+                                            actions={[
+                                                {
+                                                    key: 'slots',
+                                                    label: 'Ver turnos',
+                                                    icon: CalendarClock,
+                                                    onSelect: () => router.visit(`/paciente/profesionales/${professional.id}/horarios`),
+                                                },
                                             ]}
                                         />
                                     ),

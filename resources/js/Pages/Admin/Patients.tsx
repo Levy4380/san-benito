@@ -11,13 +11,13 @@ import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import Catalog from '@/Components/Surfaces/Catalog';
-import { TableActionGrid } from '@/Components/Surfaces/DataTable';
+import { TableRowActions } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { HealthInsurance, PatientRecord, SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { UserPlus } from 'lucide-react';
+import { CalendarDays, Stethoscope, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
@@ -86,19 +86,33 @@ export default function AdminPatients({ patients, healthInsurances, professional
                                     key: 'actions',
                                     header: 'Acciones',
                                     fit: true,
+                                    /* d71: Ver = ficha; Acciones = agenda, asignar turno, solicitar cirugía (by permissions). */
                                     cell: (patient) => (
-                                        <TableActionGrid
-                                            columns={[
-                                                [
-                                                    { kind: 'info', name: patient.name, label: 'Ver ficha', onClick: () => setInfoId(patient.id) },
-                                                    { kind: 'agenda', name: patient.name, onClick: () => setAgendaId(patient.id) },
-                                                ],
-                                                [
-                                                    ...(canAssign ? [{ kind: 'assign' as const, onClick: () => setAssigning(patient) }] : []),
-                                                    ...(canRequestSurgery
-                                                        ? [{ kind: 'surgery' as const, name: patient.name, onClick: () => setRequesting(patient) }]
-                                                        : []),
-                                                ],
+                                        <TableRowActions
+                                            name={patient.name}
+                                            view={{ onClick: () => setInfoId(patient.id) }}
+                                            actions={[
+                                                { key: 'agenda', label: 'Ver agenda', icon: CalendarDays, onSelect: () => setAgendaId(patient.id) },
+                                                ...(canAssign
+                                                    ? [
+                                                          {
+                                                              key: 'assign',
+                                                              label: 'Asignar turno',
+                                                              icon: UserPlus,
+                                                              onSelect: () => setAssigning(patient),
+                                                          },
+                                                      ]
+                                                    : []),
+                                                ...(canRequestSurgery
+                                                    ? [
+                                                          {
+                                                              key: 'surgery',
+                                                              label: 'Solicitar cirugía',
+                                                              icon: Stethoscope,
+                                                              onSelect: () => setRequesting(patient),
+                                                          },
+                                                      ]
+                                                    : []),
                                             ]}
                                         />
                                     ),

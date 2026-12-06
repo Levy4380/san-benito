@@ -1,8 +1,8 @@
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
+import AppointmentTable from '@/Components/Appointments/AppointmentTable';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
-import BookingCard, { BookingCardFields, BookingList } from '@/Components/Surfaces/BookingCard';
 import Empty from '@/Components/Surfaces/Empty';
 import type { AppointmentRecord } from '@/types';
 import { Head } from '@inertiajs/react';
@@ -26,13 +26,7 @@ export default function AppointmentHistory({ appointments, backHref = '/paciente
                     {appointments.length === 0 ? (
                         <Empty>No tenés turnos anteriores.</Empty>
                     ) : (
-                        <BookingList>
-                            {appointments.map((appointment) => (
-                                <BookingCard key={appointment.id} as="button" onClick={() => setOpenId(appointment.id)} aria-haspopup="dialog">
-                                    <BookingCardFields appointment={appointment} />
-                                </BookingCard>
-                            ))}
-                        </BookingList>
+                        <AppointmentTable appointments={appointments} onOpen={setOpenId} />
                     )}
                 </StageCard>
             </PageScreen>

@@ -13,8 +13,8 @@ import Filters, { type FilterValues } from '@/Components/Surfaces/Filters';
 import Pagination from '@/Components/Surfaces/Pagination';
 import Results from '@/Components/Surfaces/Results';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
-import SurgeryCard from '@/Components/Surgeries/SurgeryCard';
 import SurgeryDetailDialog from '@/Components/Surgeries/SurgeryDetailDialog';
+import SurgeryTable from '@/Components/Surgeries/SurgeryTable';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { HealthInsurance, Paginated, ProfessionalRecord, SharedData, Specialty, SurgeryRecord, SurgerySection } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
@@ -110,6 +110,9 @@ export default function SurgeriesPage({
         }
     };
 
+    /* Same capabilities as the detail dialog below (d71): staff by permissions, the professional's own.*. */
+    const rowActions = staff ? { onApprove: approve } : { canMarkRequested: false, canApprove: false, canSchedule };
+
     const applied: FilterValues = {
         specialty_id: filters.specialty_id != null ? String(filters.specialty_id) : '',
         ...(staff ? { professional_id: filters.professional_id != null ? String(filters.professional_id) : '' } : {}),
@@ -159,6 +162,8 @@ export default function SurgeriesPage({
                             specialties={specialties}
                             healthInsurances={healthInsurances}
                             onOpen={setOpenId}
+                            basePath={paths.base}
+                            rowActions={rowActions}
                         />
                     ) : (
                         <Results>
@@ -241,18 +246,14 @@ export default function SurgeriesPage({
                                 {surgeries.data.length === 0 ? (
                                     <Empty>{hasFilters ? 'No hay cirugías con esos filtros.' : 'No hay cirugías en esta sección.'}</Empty>
                                 ) : (
-                                    <div className="grid gap-[var(--space-sm)]">
-                                        {surgeries.data.map((surgery) => (
-                                            <div key={surgery.id} className="grid gap-[var(--space-sm)]">
-                                                {surgery.opens_scheduled_group ? (
-                                                    <div role="separator" className="text-ink pt-[var(--space-xs)] text-sm font-semibold">
-                                                        Programadas
-                                                    </div>
-                                                ) : null}
-                                                <SurgeryCard surgery={surgery} onOpen={setOpenId} />
-                                            </div>
-                                        ))}
-                                    </div>
+                                    <SurgeryTable
+                                        surgeries={surgeries.data}
+                                        section={section}
+                                        basePath={paths.base}
+                                        grouped={section === 'approved'}
+                                        onOpen={setOpenId}
+                                        {...rowActions}
+                                    />
                                 )}
                                 <Pagination page={surgeries} label="cirugías" />
                             </Filters>

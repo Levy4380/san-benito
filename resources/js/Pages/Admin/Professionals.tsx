@@ -9,14 +9,14 @@ import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import Catalog from '@/Components/Surfaces/Catalog';
-import { TableActionGrid } from '@/Components/Surfaces/DataTable';
+import { TableRowActions } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
 import { specialtyChip, specialtyNames } from '@/lib/specialties';
 import type { ProfessionalRecord, SharedData, Specialty } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { UserPlus } from 'lucide-react';
+import { CalendarDays, Stethoscope, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
@@ -112,33 +112,38 @@ export default function AdminProfessionals({ professionals, specialties, filters
                                     key: 'actions',
                                     header: 'Acciones',
                                     fit: true,
-                                    /* d67: the patient is picked inside the assign / surgery dialogs. */
+                                    /* d71: Ver = ficha; Acciones = agenda, asignar turno, solicitar cirugía (patient picked inside, d67). */
                                     cell: (professional) => (
-                                        <TableActionGrid
-                                            columns={[
-                                                [
-                                                    {
-                                                        kind: 'info',
-                                                        name: professional.display_name,
-                                                        label: 'Ver ficha',
-                                                        onClick: () => setInfoId(professional.id),
-                                                    },
-                                                    { kind: 'agenda', name: professional.display_name, onClick: () => openAgenda(professional.id) },
-                                                ],
-                                                [
-                                                    ...(canAssign
-                                                        ? [{ kind: 'assign' as const, onClick: () => setAssigningId(professional.id) }]
-                                                        : []),
-                                                    ...(canRequestSurgery
-                                                        ? [
-                                                              {
-                                                                  kind: 'surgery' as const,
-                                                                  name: professional.display_name,
-                                                                  onClick: () => setRequestingId(professional.id),
-                                                              },
-                                                          ]
-                                                        : []),
-                                                ],
+                                        <TableRowActions
+                                            name={professional.display_name}
+                                            view={{ onClick: () => setInfoId(professional.id) }}
+                                            actions={[
+                                                {
+                                                    key: 'agenda',
+                                                    label: 'Ver agenda',
+                                                    icon: CalendarDays,
+                                                    onSelect: () => openAgenda(professional.id),
+                                                },
+                                                ...(canAssign
+                                                    ? [
+                                                          {
+                                                              key: 'assign',
+                                                              label: 'Asignar turno',
+                                                              icon: UserPlus,
+                                                              onSelect: () => setAssigningId(professional.id),
+                                                          },
+                                                      ]
+                                                    : []),
+                                                ...(canRequestSurgery
+                                                    ? [
+                                                          {
+                                                              key: 'surgery',
+                                                              label: 'Solicitar cirugía',
+                                                              icon: Stethoscope,
+                                                              onSelect: () => setRequestingId(professional.id),
+                                                          },
+                                                      ]
+                                                    : []),
                                             ]}
                                         />
                                     ),

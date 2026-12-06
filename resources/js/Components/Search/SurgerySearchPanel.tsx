@@ -1,17 +1,13 @@
-import SurgeryCard from '@/Components/Surgeries/SurgeryCard';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
-import {
-    SearchCriterionForm,
-    SearchHub,
-    surgeryCriteria,
-    type SearchCriterion,
-} from '@/Components/Search/SearchCriteria';
+import { SearchCriterionForm, SearchHub, surgeryCriteria, type SearchCriterion } from '@/Components/Search/SearchCriteria';
 import Empty from '@/Components/Surfaces/Empty';
 import Filters, { type FilterValues } from '@/Components/Surfaces/Filters';
 import Pagination from '@/Components/Surfaces/Pagination';
 import Results from '@/Components/Surfaces/Results';
+import type { SurgeryActionOverrides } from '@/Components/Surgeries/SurgeryDetailDialog';
+import SurgeryTable from '@/Components/Surgeries/SurgeryTable';
 import type { HealthInsurance, Paginated, ProfessionalRecord, Specialty, SurgeryRecord } from '@/types';
 import { router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
@@ -37,14 +33,13 @@ type Props = {
     specialties: Specialty[];
     healthInsurances: HealthInsurance[];
     onOpen: (id: number) => void;
+    /** Surgeries base path (`/admin/cirugias`, `/profesional/cirugias`) for the row actions. */
+    basePath: string;
+    /** Row «Acciones» (d71): same capabilities as the page's detail dialog. */
+    rowActions: SurgeryActionOverrides & { onApprove?: (surgery: SurgeryRecord) => void };
 };
 
-function lockedLabel(
-    by: SearchCriterion,
-    filters: FiltersState,
-    professionals: ProfessionalRecord[],
-    healthInsurances: HealthInsurance[],
-): string {
+function lockedLabel(by: SearchCriterion, filters: FiltersState, professionals: ProfessionalRecord[], healthInsurances: HealthInsurance[]): string {
     if (by === 'date') {
         return filters.date ?? '';
     }
@@ -71,6 +66,8 @@ export default function SurgerySearchPanel({
     specialties,
     healthInsurances,
     onOpen,
+    basePath,
+    rowActions,
 }: Props) {
     const criteria = useMemo(() => surgeryCriteria(includeProfessional), [includeProfessional]);
     const [draft, setDraft] = useState<SearchCriterion | null>(null);
@@ -228,12 +225,7 @@ export default function SurgerySearchPanel({
                         applied={applied}
                         onApply={apply}
                         primary={
-                            <Field
-                                label={criteria.find((item) => item.key === by)?.label ?? ''}
-                                htmlFor="locked-primary"
-                                flush
-                                className="min-w-0"
-                            >
+                            <Field label={criteria.find((item) => item.key === by)?.label ?? ''} htmlFor="locked-primary" flush className="min-w-0">
                                 <TextInput id="locked-primary" readOnly value={display} className="bg-paper-2" />
                                 <input type="hidden" name="by" value={by} />
                                 {by === 'date' ? <input type="hidden" name="date" value={filters.date ?? ''} /> : null}
@@ -300,9 +292,7 @@ export default function SurgerySearchPanel({
                                         <Combobox
                                             id="surgery-insurance"
                                             name="health_insurance_id"
-                                            defaultValue={
-                                                filters.health_insurance_id != null ? String(filters.health_insurance_id) : ''
-                                            }
+                                            defaultValue={filters.health_insurance_id != null ? String(filters.health_insurance_id) : ''}
                                             options={[
                                                 { value: '', label: 'Todas' },
                                                 ...healthInsurances.map((insurance) => ({
@@ -320,11 +310,7 @@ export default function SurgerySearchPanel({
                         {surgeries.data.length === 0 ? (
                             <Empty>{hasFilters ? 'No hay cirugías con esos filtros.' : 'No hay cirugías en esta sección.'}</Empty>
                         ) : (
-                            <div className="grid gap-[var(--space-sm)]">
-                                {surgeries.data.map((surgery) => (
-                                    <SurgeryCard key={surgery.id} surgery={surgery} onOpen={onOpen} />
-                                ))}
-                            </div>
+                            <SurgeryTable surgeries={surgeries.data} section="search" basePath={basePath} onOpen={onOpen} {...rowActions} />
                         )}
                         <Pagination page={surgeries} label="cirugías" />
                     </Filters>

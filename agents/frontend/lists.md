@@ -8,15 +8,15 @@
 - Names in lists: Inter Tight 600. Times: mono. Meta: ink-2.
 - List/slot rows: action buttons `flex-shrink: 0` on the right, `btn-sm`. Never a full `--control-h` primary inside a row.
 
-## Toolbar + filters modal
+## Toolbar + filters drawer
 
 In listings with `Filters` / `Catalog` the stage card does not stack every filter in the band.
 
-- Order: one primary field (text or date) with the magnifier inside (`SearchInput`, [forms.md](forms.md)); if there are advanced filters, a **Filtros** button.
-- **Filtros** is a square icon button next to the field, with an accent dot when any applied filter is not «Todas» (`''` / `all`).
-- **Filtros** opens a page dialog ([dialogs.md](dialogs.md)) with the advanced form; the list stays behind. **Aplicar** searches (current primary + advanced) and closes. **Cerrar** / Escape / backdrop close without applying and discard the dialog's edits.
+- Order: one primary field (text or date) with the magnifier inside (`SearchInput`, [forms.md](forms.md)); if there are advanced filters, a **Refinar búsqueda** button.
+- **Refinar búsqueda** is an outline button next to the field (filter icon + label from md; square icon-only on phone), with an accent dot when any applied filter is not «Todas» (`''` / `all`).
+- **Refinar búsqueda** opens a `drawer` dialog ([dialogs.md](dialogs.md)) with the advanced form in one column; the list stays behind. **Aplicar** searches (current primary + advanced) and closes. **Cerrar** / Escape / backdrop close without applying and discard the dialog's edits.
 - No advanced filters: only the primary field (with its magnifier).
-- Fixed-criterion search: the primary field is **read-only**, no **Buscar**; order = primary + **Filtros** + **Limpiar búsqueda** (danger; icon-only on phone).
+- Fixed-criterion search: the primary field is **read-only** (`LockedSearchInput`) with the clear X inside, no **Buscar**; order = primary + **Refinar búsqueda**. No separate clear button anywhere.
 - Toolbar stays on one row on phone too.
 
 ## Table (`DataTable`)

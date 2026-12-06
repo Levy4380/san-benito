@@ -76,3 +76,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d68 | La agenda muestra la semana si tiene espacio, el día si no | [availability.md](availability.md) |
 | d71 | Todos los listados son tablas con Ver y Acciones | [pages.md](pages.md) |
 | d72 | Todos los listados paginados en el servidor (25 por página) | [pages.md](pages.md) |
+| d73 | Buscadores: X para limpiar dentro del campo y «Refinar búsqueda» en drawer | [pages.md](pages.md) |

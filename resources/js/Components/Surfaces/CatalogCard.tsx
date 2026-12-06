@@ -96,7 +96,7 @@ export function CatalogActionButton({ action, full = false }: { action: CatalogA
 
     if (action.kind === 'slots') {
         return (
-            <Btn key={`slots-${action.href}`} size="sm" asChild>
+            <Btn key={`slots-${action.href}`} size="sm" variant="outline" asChild>
                 <Link href={action.href}>
                     <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                     Ver turnos
@@ -111,7 +111,7 @@ export function CatalogActionButton({ action, full = false }: { action: CatalogA
 
         if ('onClick' in action) {
             return (
-                <Btn key="agenda" type="button" size="sm" aria-label={aria} title={aria} onClick={action.onClick}>
+                <Btn key="agenda" type="button" size="sm" variant="outline" aria-label={aria} title={aria} onClick={action.onClick}>
                     {icon}
                     Ver agenda
                 </Btn>
@@ -119,7 +119,7 @@ export function CatalogActionButton({ action, full = false }: { action: CatalogA
         }
 
         return (
-            <Btn key={`agenda-${action.href}`} size="sm" asChild>
+            <Btn key={`agenda-${action.href}`} size="sm" variant="outline" asChild>
                 <Link href={action.href} aria-label={aria} title={aria}>
                     {icon}
                     Ver agenda
@@ -130,7 +130,7 @@ export function CatalogActionButton({ action, full = false }: { action: CatalogA
 
     if (action.kind === 'assign') {
         return (
-            <Btn key="assign" type="button" size="sm" aria-label="Asignar turno" title="Asignar turno" onClick={action.onClick}>
+            <Btn key="assign" type="button" size="sm" variant="outline" aria-label="Asignar turno" title="Asignar turno" onClick={action.onClick}>
                 <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                 Asignar{full ? '\u00a0turno' : action.short ? null : <span className="max-md:hidden">&nbsp;turno</span>}
             </Btn>
@@ -149,7 +149,7 @@ export function CatalogActionButton({ action, full = false }: { action: CatalogA
     }
 
     return (
-        <Btn key="link" type="button" size="sm" disabled={action.pending} aria-busy={action.pending} onClick={action.onClick}>
+        <Btn key="link" type="button" size="sm" variant="outline" disabled={action.pending} aria-busy={action.pending} onClick={action.onClick}>
             <Link2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
             {action.pending ? 'Vinculando…' : 'Vincular'}
         </Btn>

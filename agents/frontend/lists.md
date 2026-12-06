@@ -25,8 +25,12 @@ In listings with `Filters` / `Catalog` the stage card does not stack every filte
 
 - Surface: hairline, radius-card, paper; scrolls inside the results recuadro; header row sticky on `paper-2`, `text-xs` ink-2.
 - Rows: hairline between them, hover `--color-hover-ink`. Primary column (name): Inter Tight 600. Identifiers: mono. Button columns `fit` (shrink to content, no wrap).
-- `TableRecordButtons`: record column, **Ver ficha** (outline) on top and **Ver agenda** (filled) below, same width. Without agenda: one outline button of double height, icon above the text.
+- `TableRecordButtons`: record column, **Ver ficha** on top and **Ver agenda** below, same width. Without agenda: one outline button of double height, icon above the text.
 - `TableActions`: action buttons stacked (one on top of the other, same width), `btn-sm`, full labels (`CatalogActionButton` with `full`).
+
+## Person actions are all outline
+
+Every action button of a person card or table row (`CatalogActionButton`, `TableRecordButtons`) is `outline`: white, accent fill on hover. None weighs more than another, so none is filled.
 
 ## Card (structured `CatalogCard`)
 

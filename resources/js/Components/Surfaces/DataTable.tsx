@@ -116,7 +116,7 @@ export function TableRecordButtons({ name, onInfo, onAgenda }: RecordButtonsProp
                 {infoIcon}
                 Ver ficha
             </Btn>
-            <Btn type="button" size="sm" aria-label={`Ver agenda de ${name}`} title={`Ver agenda de ${name}`} onClick={onAgenda}>
+            <Btn type="button" size="sm" variant="outline" aria-label={`Ver agenda de ${name}`} title={`Ver agenda de ${name}`} onClick={onAgenda}>
                 <CalendarDays className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                 Ver agenda
             </Btn>

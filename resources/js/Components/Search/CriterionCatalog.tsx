@@ -73,7 +73,7 @@ export default function CriterionCatalog<T>({
     const visit = (data: FilterValues, preserve = true) => {
         const next: FilterValues = {};
         for (const [key, value] of Object.entries(data)) {
-            if (filled(value)) {
+            if (key === 'by' ? value !== '' : filled(value)) {
                 next[key] = value;
             }
         }

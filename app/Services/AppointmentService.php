@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use App\Enums\Permission;
 use App\Enums\AppointmentAttendance;
 use App\Models\Appointment;
@@ -10,6 +9,7 @@ use App\Models\AvailabilityWindow;
 use App\Models\Patient;
 use App\Models\Professional;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;

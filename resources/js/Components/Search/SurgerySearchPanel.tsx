@@ -11,11 +11,12 @@ import {
     type SearchStartOption,
 } from '@/Components/Search/SearchCriteria';
 import Empty from '@/Components/Surfaces/Empty';
-import Filters, { type FilterValues } from '@/Components/Surfaces/Filters';
-import Pagination from '@/Components/Surfaces/Pagination';
+import Filters, { filterChips, type FilterValues } from '@/Components/Surfaces/Filters';
+import Pagination, { ListSummary } from '@/Components/Surfaces/Pagination';
 import Results from '@/Components/Surfaces/Results';
 import type { SurgeryActionOverrides } from '@/Components/Surgeries/SurgeryDetailDialog';
 import SurgeryTable from '@/Components/Surgeries/SurgeryTable';
+import { shortDateLabel } from '@/lib/datetime';
 import type { HealthInsurance, Paginated, ProfessionalRecord, Specialty, SurgeryRecord } from '@/types';
 import { router, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
@@ -144,6 +145,25 @@ export default function SurgerySearchPanel({
         }
     }
 
+    const chips = filterChips(applied, [
+        { name: 'date', label: 'Fecha', format: shortDateLabel },
+        { name: 'q', label: 'Paciente' },
+        { name: 'specialty_id', label: 'Especialidad', options: specialties.map((item) => ({ value: String(item.id), label: item.name })) },
+        {
+            name: 'professional_id',
+            label: 'Profesional',
+            options: professionals.map((item) => ({ value: String(item.id), label: item.display_name })),
+        },
+        {
+            name: 'health_insurance_id',
+            label: 'Obra social',
+            options: [
+                ...healthInsurances.map((item) => ({ value: String(item.id), label: item.name })),
+                { value: 'particular', label: 'Particular' },
+            ],
+        },
+    ]);
+
     const hasFilters =
         filters.q.trim() !== '' ||
         filters.specialty_id != null ||
@@ -168,6 +188,7 @@ export default function SurgerySearchPanel({
                 <Results>
                     <Filters
                         applied={applied}
+                        chips={chips}
                         onApply={apply}
                         listExtras={<CriterionSwitch options={criteria} current={by} onSwitch={restart} />}
                         primary={
@@ -261,6 +282,7 @@ export default function SurgerySearchPanel({
                             </>
                         }
                     >
+                        <ListSummary page={surgeries} label="cirugías" />
                         {waitingForText ? (
                             <Empty>Escribí un nombre o DNI para buscar.</Empty>
                         ) : surgeries.data.length === 0 ? (

@@ -2,7 +2,7 @@ import Field from '@/Components/Form/Field';
 import SearchInput, { LockedSearchInput } from '@/Components/Form/SearchInput';
 import { CriterionSwitch, SearchStart, type SearchCriterion, type SearchStartOption } from '@/Components/Search/SearchCriteria';
 import Catalog, { type CatalogTable } from '@/Components/Surfaces/Catalog';
-import type { FilterValues } from '@/Components/Surfaces/Filters';
+import type { FilterChip, FilterValues } from '@/Components/Surfaces/Filters';
 import type { Paginated } from '@/types';
 import { router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
@@ -30,6 +30,8 @@ type Props<T> = {
     /** Refinar-only filters that are not criteria (e.g. Especialidad in Mis pacientes). */
     extraRefine?: ReactNode;
     extraParams?: string[];
+    /** Phones (d80): chips for the `extraParams` (criteria get theirs from `lockedLabel`). */
+    extraChips?: FilterChip[];
     empty: ReactNode;
     table: CatalogTable<T>;
     page?: Paginated<unknown>;
@@ -55,6 +57,7 @@ export default function CriterionCatalog<T>({
     startTitle,
     extraRefine,
     extraParams = [],
+    extraChips = [],
     empty,
     table,
     page,
@@ -141,10 +144,21 @@ export default function CriterionCatalog<T>({
         </Field>
     ) : null;
     const hasRefine = refineCriteria.length > 0 || extraRefine != null;
+    /* Phones (d80): every applied refine criterion (not the locked one, not the text one in the toolbar) as a removable chip. */
+    const chips: FilterChip[] = [
+        ...refineCriteria
+            .filter((criterion) => filled(filters[criterion.param]) && criterion.lockedLabel(filters[criterion.param] ?? '') !== '')
+            .map((criterion) => ({
+                name: criterion.param,
+                label: `${criterion.fieldLabel ?? criterion.label}: ${criterion.lockedLabel(filters[criterion.param] ?? '')}`,
+            })),
+        ...extraChips,
+    ];
 
     return (
         <Catalog
             applied={applied}
+            chips={chips}
             onApply={(data) => visit(data)}
             listExtras={<CriterionSwitch options={criteria} current={by} onSwitch={(key) => restart(key)} />}
             primary={

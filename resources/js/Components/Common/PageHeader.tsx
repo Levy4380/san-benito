@@ -1,5 +1,6 @@
 import BackLink from '@/Components/Common/BackLink';
 import Breadcrumbs, { type Crumb } from '@/Components/Common/Breadcrumbs';
+import { useIsPhone } from '@/lib/use-media-query';
 import { cn } from '@/lib/utils';
 import { ReactNode, useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -36,10 +37,14 @@ export default function PageHeader({ title, crumbs = [], description, actions, b
     const showBack = Boolean(backHref || onBack);
     const back = backLabel ?? 'Atrás';
     const [topbarSlot, setTopbarSlot] = useState<Element | null>(null);
-    const mobileContent = showBack || Boolean(steps) || Boolean(description) || Boolean(actions);
+    const [actionsSlot, setActionsSlot] = useState<Element | null>(null);
+    /* Phones (d80): the actions move to the topbar, compact, next to the trail. */
+    const actionsInTopbar = useIsPhone() && actionsSlot !== null && Boolean(actions);
+    const mobileContent = showBack || Boolean(steps) || Boolean(description) || (Boolean(actions) && !actionsInTopbar);
 
     useIsomorphicLayoutEffect(() => {
         setTopbarSlot(document.querySelector('[data-topbar-crumbs]'));
+        setActionsSlot(document.querySelector('[data-topbar-actions]'));
     }, []);
 
     return (
@@ -74,7 +79,8 @@ export default function PageHeader({ title, crumbs = [], description, actions, b
                     <p className="text-ink-2 m-0 flex w-full items-center text-sm leading-[1.35]">{description}</p>
                 ) : null}
             </div>
-            {actions ? (
+            {actionsInTopbar && actionsSlot ? createPortal(actions, actionsSlot) : null}
+            {actions && !actionsInTopbar ? (
                 <div
                     className={cn(
                         /* Phone: full-width stack; md: wrap to the right; desktop: one row. */
@@ -87,5 +93,15 @@ export default function PageHeader({ title, crumbs = [], description, actions, b
                 </div>
             ) : null}
         </header>
+    );
+}
+
+/** Header action label: full text from 640px, `short` on phones where the action sits in the topbar (d80). */
+export function ActionLabel({ full, short }: { full: string; short: string }) {
+    return (
+        <>
+            <span className="max-sm:hidden">{full}</span>
+            <span className="sm:hidden">{short}</span>
+        </>
     );
 }

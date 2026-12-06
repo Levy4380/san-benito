@@ -91,3 +91,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d86 | Una sola obra social por paciente (columna), afiliado/credencial, correo solo con cuenta, nacimiento sin hora | [patients.md](patients.md) |
 | d87 | «Mi perfil» en lectura con Editar; permisos y jerarquía de edición de datos básicos / sensibles (perfil y fichas) | [permissions.md](permissions.md) |
 | d88 | Altas de staff sin contraseña: invitación por mail con enlace de un solo uso para crearla | [permissions.md](permissions.md) |
+| d89 | «Crear cuenta» desde la ficha de un paciente sin cuenta (pide el correo si falta) e invitación | [permissions.md](permissions.md) |

@@ -38,6 +38,8 @@ class PatientProfileController extends Controller
                 'canEditBasic' => ProfileEditing::canEditBasic($request->user(), $patient->user),
                 'canEditSensitive' => ProfileEditing::canEditSensitive($request->user(), $patient->user),
                 'canInvite' => $patient->user !== null && ProfileEditing::canEditBasic($request->user(), $patient->user),
+                /* d89: a chart without account can get one from the ficha. */
+                'canCreateAccount' => $patient->user === null && ProfileEditing::canEditBasic($request->user(), null),
             ]);
         }
 

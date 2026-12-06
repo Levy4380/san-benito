@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\CreatePatientAccountRequest;
 use App\Models\Patient;
 use App\Models\Professional;
 use App\Models\User;
 use App\Services\AccountInvitationService;
+use App\Services\PatientService;
 use App\Support\ProfileEditing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +22,21 @@ class AccountInvitationController extends Controller
     public function patient(Request $request, Patient $patient, AccountInvitationService $invitations): RedirectResponse
     {
         return $this->resend($request, $patient->user, false, $invitations);
+    }
+
+    /**
+     * d89: «Crear cuenta» for a chart without account: saves the email if the chart had none, creates the account
+     * without password and sends the invitation.
+     */
+    public function createPatientAccount(CreatePatientAccountRequest $request, Patient $patient, PatientService $patients): RedirectResponse
+    {
+        if ($patient->user_id !== null) {
+            return back()->with('toast', ['message' => "{$patient->name} ya tiene cuenta.", 'variant' => 'info']);
+        }
+
+        $user = $patients->createAccountForChart($patient, $request->validated('email'));
+
+        return back()->with('toast', ['message' => "Creamos la cuenta de {$user->name} y le enviamos la invitación a {$user->email}.", 'variant' => 'ok']);
     }
 
     public function professional(Request $request, Professional $professional, AccountInvitationService $invitations): RedirectResponse

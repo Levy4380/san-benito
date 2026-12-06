@@ -1,3 +1,4 @@
+import CreatePatientAccountDialog from '@/Components/Admin/CreatePatientAccountDialog';
 import EditPersonDataDialog from '@/Components/Admin/EditPersonDataDialog';
 import PendingInvitation from '@/Components/Admin/PendingInvitation';
 import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
@@ -7,7 +8,7 @@ import Empty from '@/Components/Surfaces/Empty';
 import Hint from '@/Components/Surfaces/Hint';
 import { getJson } from '@/lib/json';
 import type { HealthInsurance, PatientRecord } from '@/types';
-import { Pencil } from 'lucide-react';
+import { Pencil, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 /** `GET /patients/{patient}`: staff (`patients.catalog.view`) también recibe el catálogo de obras sociales para editarla. */
@@ -20,6 +21,8 @@ type ProfilePayload = {
     canEditSensitive?: boolean;
     /** d88: staff may resend the invitation while the account has no password. */
     canInvite?: boolean;
+    /** d89: the ficha has no account yet and staff may create it. */
+    canCreateAccount?: boolean;
 };
 
 type Props = {
@@ -36,6 +39,7 @@ export default function PatientInfoModal({ patientId, onDismiss }: Props) {
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
     const [editing, setEditing] = useState(false);
+    const [creatingAccount, setCreatingAccount] = useState(false);
     const [reload, setReload] = useState(0);
 
     useEffect(() => {
@@ -85,10 +89,30 @@ export default function PatientInfoModal({ patientId, onDismiss }: Props) {
                         {profile?.canInvite && patient.user?.invitation_pending ? (
                             <PendingInvitation endpoint={`/patients/${patient.id}/invitation`} email={patient.user.email} />
                         ) : null}
+                        {profile?.canCreateAccount && !patient.user ? (
+                            <div className="border-rule bg-paper-2 mb-[var(--space-sm)] grid gap-[var(--space-xs)] rounded-lg border p-[var(--space-sm)]">
+                                <Hint>Sin cuenta: tiene ficha, turnos y agenda, pero no puede ingresar al portal.</Hint>
+                                <div>
+                                    <Btn type="button" size="sm" variant="outline" onClick={() => setCreatingAccount(true)}>
+                                        <UserPlus className="size-[1rem] shrink-0" aria-hidden strokeWidth={2} />
+                                        Crear cuenta
+                                    </Btn>
+                                </div>
+                            </div>
+                        ) : null}
                         <PatientProfileFields patient={patient} className="max-h-[min(60dvh,calc(100dvh-10rem))] overflow-y-auto" />
                     </>
                 ) : null}
             </ConfirmDialog>
+            {creatingAccount && patient ? (
+                <CreatePatientAccountDialog
+                    patientId={patient.id}
+                    name={patient.name}
+                    email={patient.email}
+                    onDismiss={() => setCreatingAccount(false)}
+                    onSaved={() => setReload((value) => value + 1)}
+                />
+            ) : null}
             {editing && editable ? (
                 <EditPersonDataDialog
                     title="Editar datos"

@@ -103,6 +103,13 @@ export function NameCatalogList({ kind, items }: { kind: NameCatalogKind; items:
                                 rows={items}
                                 rowKey={(item) => item.id}
                                 columns={[
+                                    { key: 'name', header: 'Nombre', primary: true, cell: (item) => item.name },
+                                    {
+                                        key: 'professionals',
+                                        header: 'Profesionales',
+                                        fit: true,
+                                        cell: (item) => countLabel(item.professionals_count),
+                                    },
                                     {
                                         key: 'actions',
                                         header: 'Acciones',
@@ -122,13 +129,6 @@ export function NameCatalogList({ kind, items }: { kind: NameCatalogKind; items:
                                                 ]}
                                             />
                                         ),
-                                    },
-                                    { key: 'name', header: 'Nombre', primary: true, cell: (item) => item.name },
-                                    {
-                                        key: 'professionals',
-                                        header: 'Profesionales',
-                                        fit: true,
-                                        cell: (item) => countLabel(item.professionals_count),
                                     },
                                 ]}
                             />

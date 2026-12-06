@@ -34,12 +34,6 @@ export default function AppointmentTable({ appointments, onOpen }: Props) {
             rows={appointments}
             rowKey={(appointment) => appointment.id}
             columns={[
-                {
-                    key: 'actions',
-                    header: 'Acciones',
-                    fit: true,
-                    cell: (appointment) => <AppointmentRowActions appointment={appointment} onOpen={onOpen} />,
-                },
                 { key: 'date', header: 'Fecha', primary: true, fit: true, cell: (appointment) => shortDateLabel(appointment.starts_at) },
                 {
                     key: 'time',
@@ -60,6 +54,12 @@ export default function AppointmentTable({ appointments, onOpen }: Props) {
                     : []),
                 { key: 'specialty', header: 'Especialidad', cell: (appointment) => appointment.specialty?.name },
                 { key: 'status', header: 'Estado', fit: true, cell: (appointment) => <AppointmentStatusBadge status={appointment.status} /> },
+                {
+                    key: 'actions',
+                    header: 'Acciones',
+                    fit: true,
+                    cell: (appointment) => <AppointmentRowActions appointment={appointment} onOpen={onOpen} />,
+                },
             ]}
         />
     );

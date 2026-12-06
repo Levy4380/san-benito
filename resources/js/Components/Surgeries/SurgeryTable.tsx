@@ -38,22 +38,6 @@ export default function SurgeryTable({ surgeries, section, basePath, onOpen, onA
                 rowKey={(surgery) => surgery.id}
                 groupLabel={grouped ? (surgery) => (surgery.opens_scheduled_group ? 'Programadas' : null) : undefined}
                 columns={[
-                    {
-                        key: 'actions',
-                        header: 'Acciones',
-                        fit: true,
-                        cell: (surgery) => (
-                            <SurgeryRowActions
-                                surgery={surgery}
-                                section={section}
-                                basePath={basePath}
-                                onOpen={onOpen}
-                                onApprove={onApprove}
-                                onViewPatient={canViewPatient ? setPatientId : undefined}
-                                overrides={overrides}
-                            />
-                        ),
-                    },
                     { key: 'patient', header: 'Paciente', primary: true, cell: (surgery) => surgery.patient?.name },
                     { key: 'dni', header: 'DNI', mono: true, fit: true, cell: (surgery) => surgery.patient?.dni },
                     {
@@ -75,6 +59,22 @@ export default function SurgeryTable({ surgeries, section, basePath, onOpen, onA
                         : []),
                     { key: 'insurance', header: 'Obra social', cell: (surgery) => surgery.health_insurance?.name ?? 'Particular' },
                     { key: 'status', header: 'Estado', fit: true, cell: (surgery) => <SurgeryStatusBadge surgery={surgery} /> },
+                    {
+                        key: 'actions',
+                        header: 'Acciones',
+                        fit: true,
+                        cell: (surgery) => (
+                            <SurgeryRowActions
+                                surgery={surgery}
+                                section={section}
+                                basePath={basePath}
+                                onOpen={onOpen}
+                                onApprove={onApprove}
+                                onViewPatient={canViewPatient ? setPatientId : undefined}
+                                overrides={overrides}
+                            />
+                        ),
+                    },
                 ]}
             />
             {patientId !== null ? <PatientInfoModal patientId={patientId} onDismiss={() => setPatientId(null)} /> : null}

@@ -106,6 +106,9 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
                             rows,
                             rowKey: ({ patient, linked }) => (linked ? patient.id : `link-${patient.id}`),
                             columns: [
+                                { key: 'name', header: 'Nombre', primary: true, cell: ({ patient }) => patient.name },
+                                { key: 'dni', header: 'DNI', mono: true, fit: true, cell: ({ patient }) => patient.dni },
+                                { key: 'health_insurance', header: 'Obra social', cell: ({ patient }) => patient.health_insurance ?? 'Particular' },
                                 {
                                     key: 'actions',
                                     header: 'Acciones',
@@ -120,9 +123,6 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
                                         />
                                     ),
                                 },
-                                { key: 'name', header: 'Nombre', primary: true, cell: ({ patient }) => patient.name },
-                                { key: 'dni', header: 'DNI', mono: true, fit: true, cell: ({ patient }) => patient.dni },
-                                { key: 'health_insurance', header: 'Obra social', cell: ({ patient }) => patient.health_insurance ?? 'Particular' },
                             ],
                         }}
                         primary={<SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />}

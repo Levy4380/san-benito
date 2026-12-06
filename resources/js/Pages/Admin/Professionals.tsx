@@ -108,6 +108,9 @@ export default function AdminProfessionals({ professionals, specialties, filters
                             rows: professionals,
                             rowKey: (professional) => professional.id,
                             columns: [
+                                { key: 'name', header: 'Nombre', primary: true, cell: (professional) => professional.display_name },
+                                { key: 'license', header: 'Matrícula', mono: true, fit: true, cell: (professional) => professional.license_number },
+                                { key: 'specialties', header: 'Especialidades', cell: (professional) => specialtyNames(professional.specialties) },
                                 {
                                     key: 'actions',
                                     header: 'Acciones',
@@ -148,9 +151,6 @@ export default function AdminProfessionals({ professionals, specialties, filters
                                         />
                                     ),
                                 },
-                                { key: 'name', header: 'Nombre', primary: true, cell: (professional) => professional.display_name },
-                                { key: 'license', header: 'Matrícula', mono: true, fit: true, cell: (professional) => professional.license_number },
-                                { key: 'specialties', header: 'Especialidades', cell: (professional) => specialtyNames(professional.specialties) },
                             ],
                         }}
                         primary={<SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />}

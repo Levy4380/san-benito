@@ -66,7 +66,7 @@ enum Permission: string
     case ProfileSensitiveUpdate = 'profile.sensitive.update';
 
     /**
-     * d87: the any permission covers the own profile too.
+     * d87: own profile; the any permission covers it too (`App\Support\ProfileEditing`).
      */
     public static function canEditOwnBasic(?User $user): bool
     {

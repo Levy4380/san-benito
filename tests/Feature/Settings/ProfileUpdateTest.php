@@ -307,7 +307,7 @@ class ProfileUpdateTest extends TestCase
         $user = User::factory()->create(['name' => 'Sin Rol']);
 
         $this->actingAs($user)
-            ->patch('/settings/profile', ['name' => 'Otro', 'email' => $user->email])
+            ->patchJson('/settings/profile', ['name' => 'Otro', 'email' => $user->email])
             ->assertForbidden();
 
         $this->assertSame('Sin Rol', $user->refresh()->name);

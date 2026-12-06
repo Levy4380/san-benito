@@ -7,6 +7,7 @@ use App\Models\Patient;
 use App\Services\HealthInsuranceService;
 use App\Services\ProfessionalPatientService;
 use App\Services\ProfessionalService;
+use App\Support\ProfileEditing;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -30,6 +31,9 @@ class PatientProfileController extends Controller
                 'patient' => $profile,
                 'healthInsuranceId' => $profile->health_insurance_id,
                 'healthInsurances' => $healthInsurances->options(),
+                /* d87: «Editar» in the ficha. */
+                'canEditBasic' => ProfileEditing::canEditBasic($request->user(), $patient->user),
+                'canEditSensitive' => ProfileEditing::canEditSensitive($request->user(), $patient->user),
             ]);
         }
 

@@ -31,6 +31,7 @@ use App\Http\Controllers\PatientHomeController;
 use App\Http\Controllers\PatientProfileController;
 use App\Http\Controllers\Patient\SearchController as PatientSearchHubController;
 use App\Http\Controllers\PatientSearchController;
+use App\Http\Controllers\PersonDataController;
 use App\Http\Controllers\Professional\AppointmentSearchController as ProfessionalAppointmentSearchController;
 use App\Http\Controllers\Professional\SurgeryController as ProfessionalSurgeryController;
 use App\Http\Controllers\ProfessionalHomeController;
@@ -191,6 +192,13 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(Permission::middleware(Permission::AdminsManage))->group(function () {
         Route::post('/admins', [AdminAdminController::class, 'store'])->name('admins.store');
+    });
+
+    /* d87: «Editar» in the fichas; who may edit whom is decided per request (`ProfileEditing`). */
+    Route::middleware(Permission::middleware(Permission::ProfileBasicUpdate, Permission::ProfileSensitiveUpdate))->group(function () {
+        Route::patch('/patients/{patient}/data', [PersonDataController::class, 'patient'])->whereNumber('patient')->name('patients.data.update');
+        Route::patch('/professionals/{professional}/data', [PersonDataController::class, 'professional'])->whereNumber('professional')->name('professionals.data.update');
+        Route::patch('/admins/{user}/data', [PersonDataController::class, 'staff'])->whereNumber('user')->name('admins.data.update');
     });
 
     Route::prefix('paciente')->name('patient.')->group(function () {

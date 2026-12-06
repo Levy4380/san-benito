@@ -1,14 +1,16 @@
 import CreateAdminModal from '@/Components/Admin/CreateAdminModal';
+import StaffInfoModal from '@/Components/Admin/StaffInfoModal';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
 import SearchInput from '@/Components/Form/SearchInput';
 import Catalog from '@/Components/Surfaces/Catalog';
+import { TableRowActions } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import type { Paginated, RoleName } from '@/types';
 import { Head, router } from '@inertiajs/react';
-import { UserPlus } from 'lucide-react';
+import { Pencil, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 
 type StaffRole = { name: string } | string;
@@ -17,6 +19,7 @@ type StaffUser = {
     id: number;
     name: string;
     email: string;
+    phone: string | null;
     roles?: StaffRole[];
 };
 
@@ -48,6 +51,8 @@ function staffRoleLabel(roles: StaffRole[] | undefined): string {
 export default function AdminAdmins({ users: page, filters, creating: openOnLoad = false }: Props) {
     const users = page.data;
     const [creating, setCreating] = useState(openOnLoad);
+    const [opened, setOpened] = useState<{ id: number; editing: boolean } | null>(null);
+    const info = users.find((user) => user.id === opened?.id) ?? null;
     const closeCreate = () => {
         setCreating(false);
         if (openOnLoad) {
@@ -90,6 +95,26 @@ export default function AdminAdmins({ users: page, filters, creating: openOnLoad
                                 { key: 'name', header: 'Nombre', primary: true, cell: (user) => user.name },
                                 { key: 'email', header: 'Correo', cell: (user) => user.email },
                                 { key: 'role', header: 'Rol', fit: true, cell: (user) => staffRoleLabel(user.roles) },
+                                {
+                                    key: 'actions',
+                                    header: 'Acciones',
+                                    fit: true,
+                                    /* d87: Info = ficha with «Editar». */
+                                    cell: (user) => (
+                                        <TableRowActions
+                                            name={user.name}
+                                            view={{ onClick: () => setOpened({ id: user.id, editing: false }) }}
+                                            actions={[
+                                                {
+                                                    key: 'edit',
+                                                    label: 'Editar datos',
+                                                    icon: Pencil,
+                                                    onSelect: () => setOpened({ id: user.id, editing: true }),
+                                                },
+                                            ]}
+                                        />
+                                    ),
+                                },
                             ],
                         }}
                         primary={<SearchInput id="q" name="q" label="Buscar administrador" defaultValue={filters.q} placeholder="Nombre o correo" />}
@@ -97,6 +122,13 @@ export default function AdminAdmins({ users: page, filters, creating: openOnLoad
                 </StageCard>
             </PageScreen>
             {creating ? <CreateAdminModal onDismiss={closeCreate} /> : null}
+            {info ? (
+                <StaffInfoModal
+                    member={{ id: info.id, name: info.name, email: info.email, phone: info.phone, roleLabel: staffRoleLabel(info.roles) }}
+                    startEditing={opened?.editing ?? false}
+                    onDismiss={() => setOpened(null)}
+                />
+            ) : null}
         </>
     );
 }

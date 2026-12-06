@@ -1,3 +1,4 @@
+import EditPersonDataDialog, { DEGREE_OPTIONS, GENDER_OPTIONS } from '@/Components/Admin/EditPersonDataDialog';
 import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import AssociateHealthInsurancesForm from '@/Components/Professionals/AssociateHealthInsurancesForm';
@@ -9,6 +10,7 @@ import { getJson } from '@/lib/json';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { HealthInsurance, ProfessionalRecord, SharedData, Specialty } from '@/types';
 import { usePage } from '@inertiajs/react';
+import { Pencil } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 type Props = {
@@ -21,7 +23,10 @@ export default function ProfessionalInfoModal({ professional, specialties, onDis
     const { auth } = usePage<SharedData>().props;
     const canAssociateSpecialties = hasPermission(auth.user?.permissions, Permission.SpecialtiesManage);
     const canAssociateHealthInsurances = hasPermission(auth.user?.permissions, Permission.HealthInsurancesManage);
-    const [editing, setEditing] = useState<'specialties' | 'insurances' | null>(null);
+    const [editing, setEditing] = useState<'specialties' | 'insurances' | 'data' | null>(null);
+    /* d87: admin and super admin edit a professional's basic and sensitive data. */
+    const canEditBasic = hasPermission(auth.user?.permissions, Permission.ProfileBasicUpdate);
+    const canEditSensitive = hasPermission(auth.user?.permissions, Permission.ProfileSensitiveUpdate);
 
     const editButton = (panel: 'specialties' | 'insurances') => (
         <Btn type="button" size="xs" variant="outline" className="shrink-0" onClick={() => setEditing(panel)}>
@@ -31,7 +36,19 @@ export default function ProfessionalInfoModal({ professional, specialties, onDis
 
     return (
         <>
-            <ConfirmDialog title={professional.display_name} onDismiss={onDismiss} kind="info">
+            <ConfirmDialog
+                title={professional.display_name}
+                onDismiss={onDismiss}
+                kind="info"
+                headerAction={
+                    canEditBasic || canEditSensitive ? (
+                        <Btn type="button" size="sm" variant="outline" onClick={() => setEditing('data')}>
+                            <Pencil className="size-[1rem] shrink-0" aria-hidden strokeWidth={2} />
+                            Editar
+                        </Btn>
+                    ) : undefined
+                }
+            >
                 <div className="max-h-[min(60dvh,calc(100dvh-10rem))] overflow-y-auto">
                     <ProfessionalProfileFields
                         professional={professional}
@@ -46,6 +63,40 @@ export default function ProfessionalInfoModal({ professional, specialties, onDis
                 </ConfirmDialog>
             ) : null}
             {editing === 'insurances' ? <HealthInsuranceEditor professional={professional} onDismiss={() => setEditing(null)} /> : null}
+            {editing === 'data' ? (
+                <EditPersonDataDialog
+                    title="Editar datos"
+                    name={professional.display_name}
+                    endpoint={`/professionals/${professional.id}/data`}
+                    canEditBasic={canEditBasic}
+                    canEditSensitive={canEditSensitive}
+                    initial={{
+                        name: professional.name,
+                        dni: professional.dni ?? '',
+                        degree: professional.degree,
+                        gender: professional.gender,
+                        license_number: professional.license_number,
+                        phone: professional.phone ?? '',
+                        email: professional.email ?? '',
+                    }}
+                    fields={[
+                        { key: 'name', label: 'Nombre/s y apellido/s', group: 'basic', required: true },
+                        { key: 'dni', label: 'DNI', group: 'sensitive', required: true, mono: true },
+                        { key: 'degree', label: 'Grado', group: 'sensitive', required: true, options: DEGREE_OPTIONS },
+                        { key: 'gender', label: 'Género', group: 'sensitive', required: true, options: GENDER_OPTIONS },
+                        { key: 'license_number', label: 'Matrícula', group: 'sensitive', required: true, mono: true },
+                        { key: 'phone', label: 'Teléfono', group: 'basic', type: 'tel', mono: true },
+                        {
+                            key: 'email',
+                            label: professional.has_account ? 'Correo' : 'Correo (opcional)',
+                            group: 'basic',
+                            type: 'email',
+                            required: professional.has_account,
+                        },
+                    ]}
+                    onDismiss={() => setEditing(null)}
+                />
+            ) : null}
         </>
     );
 }

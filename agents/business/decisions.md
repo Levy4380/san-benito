@@ -72,3 +72,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d64 | Componente Agenda único (sin flechas de día) | [availability.md](availability.md) |
 | d65 | Mis turnos con el componente Agenda | [pages.md](pages.md) |
 | d66 | Turno vs sobreturno y permisos (asignar desde Mis pacientes) | [appointments.md](appointments.md) |
+| d67 | Listados de personas: vistas Lista y Tabla | [pages.md](pages.md) |

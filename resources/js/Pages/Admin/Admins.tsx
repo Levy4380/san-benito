@@ -85,6 +85,16 @@ export default function AdminAdmins({ users, filters, creating: openOnLoad = fal
                             chip: { label: staffRoleLabel(user.roles) },
                             meta: user.email,
                         }))}
+                        table={{
+                            label: 'Administradores',
+                            rows: users,
+                            rowKey: (user) => user.id,
+                            columns: [
+                                { key: 'name', header: 'Nombre', primary: true, cell: (user) => user.name },
+                                { key: 'email', header: 'Correo', cell: (user) => user.email },
+                                { key: 'role', header: 'Rol', fit: true, cell: (user) => staffRoleLabel(user.roles) },
+                            ],
+                        }}
                         primary={<SearchInput id="q" name="q" label="Buscar administrador" defaultValue={filters.q} placeholder="Nombre o correo" />}
                     />
                 </StageCard>

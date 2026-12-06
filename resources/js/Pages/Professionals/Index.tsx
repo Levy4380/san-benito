@@ -8,8 +8,10 @@ import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import ProfessionalProfileFields from '@/Components/Professionals/ProfessionalProfileFields';
 import Catalog from '@/Components/Surfaces/Catalog';
+import { CatalogActionButton } from '@/Components/Surfaces/CatalogCard';
+import { TableActions, TableRecordButtons } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
-import { specialtyChip } from '@/lib/specialties';
+import { specialtyChip, specialtyNames } from '@/lib/specialties';
 import type { ProfessionalRecord, Specialty } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { CalendarClock } from 'lucide-react';
@@ -47,6 +49,37 @@ export default function ProfessionalsIndex({ professionals, specialties, filters
                                 { kind: 'slots', href: `/paciente/profesionales/${professional.id}/horarios` },
                             ],
                         }))}
+                        table={{
+                            label: 'Profesionales',
+                            rows: professionals,
+                            rowKey: (professional) => professional.id,
+                            columns: [
+                                {
+                                    key: 'record',
+                                    header: 'Ficha',
+                                    srHeader: true,
+                                    fit: true,
+                                    cell: (professional) => (
+                                        <TableRecordButtons name={professional.display_name} onInfo={() => setInfo(professional)} />
+                                    ),
+                                },
+                                { key: 'name', header: 'Nombre', primary: true, cell: (professional) => professional.display_name },
+                                { key: 'specialties', header: 'Especialidades', cell: (professional) => specialtyNames(professional.specialties) },
+                                {
+                                    key: 'actions',
+                                    header: 'Acciones',
+                                    fit: true,
+                                    cell: (professional) => (
+                                        <TableActions>
+                                            <CatalogActionButton
+                                                action={{ kind: 'slots', href: `/paciente/profesionales/${professional.id}/horarios` }}
+                                                full
+                                            />
+                                        </TableActions>
+                                    ),
+                                },
+                            ],
+                        }}
                         primary={<SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />}
                         advanced={
                             <Field label="Especialidad" htmlFor="specialty_id" flush className="min-w-0">

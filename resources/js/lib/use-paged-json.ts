@@ -16,7 +16,7 @@ export type PagedJson<T> = {
 };
 
 /**
- * Picker search paged on the server (d77): `GET url&page=N` answers `{ [key]: T[], next_page: number | null }`.
+ * Picker search paged on the server (d78): `GET url&page=N` answers `{ [key]: T[], next_page: number | null }`.
  * A new `url` starts again at page 1; `loadMore` appends the next page. `url = null` clears and skips the request.
  */
 export function usePagedJson<T>(url: string | null, key: string): PagedJson<T> {

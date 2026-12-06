@@ -7,7 +7,7 @@ type Props = {
     className?: string;
 };
 
-/** «Ver más» under a picker's results (d77): appends the next page of the server search. */
+/** «Ver más» under a picker's results (d78): appends the next page of the server search. */
 export default function LoadMoreButton({ loading, onClick, className }: Props) {
     return (
         <Btn

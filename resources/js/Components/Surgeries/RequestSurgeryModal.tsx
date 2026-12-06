@@ -76,7 +76,7 @@ export default function RequestSurgeryModal({
         return () => window.clearTimeout(handle);
     }, [needle]);
 
-    /* d77: 25 per page, «Ver más» appends the next one. */
+    /* d78: 25 per page, «Ver más» appends the next one. */
     const paged = usePagedJson<PatientHit>(
         fixed || tooShort || [...term].length < 2 ? null : `${basePath}/pacientes?q=${encodeURIComponent(term)}`,
         'patients',

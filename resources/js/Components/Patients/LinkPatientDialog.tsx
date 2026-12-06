@@ -15,7 +15,7 @@ type Payload = { candidates: PatientRecord[] };
 
 /**
  * «Vincular paciente» (d74): search the patients not linked to this professional yet (name, DNI or email,
- * 2+ characters, 25 at a time with «Ver más», d77) and link them one by one without leaving «Mis pacientes».
+ * 2+ characters, 25 at a time with «Ver más», d78) and link them one by one without leaving «Mis pacientes».
  */
 export default function LinkPatientDialog({ onDismiss }: { onDismiss: () => void }) {
     const [text, setText] = useState('');

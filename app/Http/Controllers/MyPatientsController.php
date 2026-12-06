@@ -49,7 +49,7 @@ class MyPatientsController extends Controller
     }
 
     /**
-     * «Vincular paciente» (d74): patients not linked to this professional yet, by name, DNI or email (2+ chars, 25 per page, d77).
+     * «Vincular paciente» (d74): patients not linked to this professional yet, by name, DNI or email (2+ chars, 25 per page, d78).
      */
     public function candidates(
         Request $request,

@@ -109,7 +109,7 @@ class PatientService
 
     /**
      * Picker search for booking (D10 by capability): staff see every patient, a professional only
-     * the ones linked to them (D21). Empty term lists everyone alphabetically, `$perPage` at a time (d77).
+     * the ones linked to them (D21). Empty term lists everyone alphabetically, `$perPage` at a time (d78).
      *
      * @return Paginator<int, array{id: int, name: string, dni: string, health_insurance: array{id: int, name: string}|null}>
      */

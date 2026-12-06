@@ -92,7 +92,7 @@ class ProfessionalPatientService
 
         $this->constrainPatients($query, $professional, $healthInsuranceId, $specialtyId);
 
-        /* d77: 25 per page, «Ver más» asks for the next one. */
+        /* d78: 25 per page, «Ver más» asks for the next one. */
         return $query->simplePaginate(25, ['*'], 'page', $page);
     }
 

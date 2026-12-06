@@ -10,7 +10,7 @@ abstract class Controller
     use AuthorizesRequests;
 
     /**
-     * JSON page for the pickers that load more results on demand (d77): `{ <key>: [...], next_page: int|null }`.
+     * JSON page for the pickers that load more results on demand (d78): `{ <key>: [...], next_page: int|null }`.
      *
      * @return array<string, mixed>
      */

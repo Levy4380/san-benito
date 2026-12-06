@@ -16,7 +16,7 @@ type Props = {
 
 /**
  * Async patient search for booking (`GET /patients/search`): staff see every patient, a professional their
- * linked ones, 25 at a time with «Ver más» (d77). Chosen patient collapses to one row with «Cambiar», so the confirm dialog stays short on phone.
+ * linked ones, 25 at a time with «Ver más» (d78). Chosen patient collapses to one row with «Cambiar», so the confirm dialog stays short on phone.
  */
 export default function PatientPicker({ value, onChange, label = 'Paciente' }: Props) {
     const id = useId();

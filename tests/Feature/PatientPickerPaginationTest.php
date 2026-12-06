@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesDomainUsers;
 use Tests\TestCase;
 
-/** d77: the JSON patient searches of pickers and dialogs come 25 per page with `next_page` for «Ver más». */
+/** d78: the JSON patient searches of pickers and dialogs come 25 per page with `next_page` for «Ver más». */
 class PatientPickerPaginationTest extends TestCase
 {
     use CreatesDomainUsers;

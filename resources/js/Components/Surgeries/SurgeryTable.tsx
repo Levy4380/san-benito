@@ -3,7 +3,7 @@ import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import DataTable, { TableRowActions, type RowAction } from '@/Components/Surfaces/DataTable';
 import { SurgeryStatusBadge, useSurgeryActionFlags, type SurgeryActionOverrides } from '@/Components/Surgeries/SurgeryDetailDialog';
 import { hasPermission, Permission } from '@/lib/permissions';
-import { canSeeAppointmentProfessional } from '@/lib/roles';
+import { canSeeAppointmentPatient, canSeeAppointmentProfessional } from '@/lib/roles';
 import { surgeryRange, surgeryShortDate } from '@/lib/surgery';
 import type { SharedData, SurgeryRecord, SurgerySection } from '@/types';
 import { router, usePage } from '@inertiajs/react';
@@ -26,6 +26,8 @@ type Props = SurgeryActionOverrides & {
 export default function SurgeryTable({ surgeries, section, basePath, onOpen, onApprove, grouped = false, ...overrides }: Props) {
     const user = usePage<SharedData>().props.auth.user;
     const showProfessional = canSeeAppointmentProfessional(user?.roles ?? []);
+    /* A patient (d83) sees only their own cirugías: no Paciente / DNI, the doctor is the main column. */
+    const showPatient = canSeeAppointmentPatient(user?.roles ?? []);
     const canViewPatient =
         hasPermission(user?.permissions, Permission.PatientsCatalogView) || hasPermission(user?.permissions, Permission.OwnPatientsView);
     const [patientId, setPatientId] = useState<number | null>(null);
@@ -38,8 +40,19 @@ export default function SurgeryTable({ surgeries, section, basePath, onOpen, onA
                 rowKey={(surgery) => surgery.id}
                 groupLabel={grouped ? (surgery) => (surgery.opens_scheduled_group ? 'Programadas' : null) : undefined}
                 columns={[
-                    { key: 'patient', header: 'Paciente', primary: true, cell: (surgery) => surgery.patient?.name },
-                    { key: 'dni', header: 'DNI', mono: true, fit: true, card: { prefix: 'DNI' }, cell: (surgery) => surgery.patient?.dni },
+                    ...(showPatient
+                        ? [
+                              { key: 'patient', header: 'Paciente', primary: true, cell: (surgery: SurgeryRecord) => surgery.patient?.name },
+                              {
+                                  key: 'dni',
+                                  header: 'DNI',
+                                  mono: true,
+                                  fit: true,
+                                  card: { prefix: 'DNI' },
+                                  cell: (surgery: SurgeryRecord) => surgery.patient?.dni,
+                              },
+                          ]
+                        : []),
                     {
                         key: 'date',
                         header: 'Fecha',
@@ -59,8 +72,9 @@ export default function SurgeryTable({ surgeries, section, basePath, onOpen, onA
                         ? [
                               {
                                   key: 'professional',
-                                  header: 'Solicita',
-                                  card: { line: 2 as const, prefix: 'Solicita' },
+                                  header: showPatient ? 'Solicita' : 'Profesional',
+                                  primary: !showPatient,
+                                  card: showPatient ? { line: 2 as const, prefix: 'Solicita' } : undefined,
                                   cell: (surgery: SurgeryRecord) => surgery.professional?.display_name,
                               },
                           ]
@@ -134,7 +148,7 @@ function SurgeryRowActions({
 
     return (
         <TableRowActions
-            name={surgery.patient?.name ?? 'Cirugía'}
+            name={surgery.patient?.name ?? surgery.professional?.display_name ?? 'Cirugía'}
             view={{ onClick: () => onOpen(surgery.id) }}
             actions={actions}
             extra={flags.showAttendance ? () => <SurgeryAttendance surgery={surgery} /> : undefined}

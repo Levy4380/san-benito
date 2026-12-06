@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 class AdminSurgeryService
 {
     /**
-     * @param  array{q?: string, specialty_id?: int|null, professional_id?: int|null, health_insurance_id?: int|string|null, status?: string|null, date?: string|null}  $filters
+     * @param  array{q?: string, specialty_id?: int|null, professional_id?: int|null, patient_id?: int|null, health_insurance_id?: int|string|null, status?: string|null, date?: string|null}  $filters
      */
     public function paginate(string $section, array $filters, ?int $professionalId = null): LengthAwarePaginator
     {
@@ -145,7 +145,7 @@ class AdminSurgeryService
     }
 
     /**
-     * @param  array{q?: string, specialty_id?: int|null, professional_id?: int|null, health_insurance_id?: int|string|null, status?: string|null, date?: string|null}  $filters
+     * @param  array{q?: string, specialty_id?: int|null, professional_id?: int|null, patient_id?: int|null, health_insurance_id?: int|string|null, status?: string|null, date?: string|null}  $filters
      * @return Builder<Surgery>
      */
     private function filtered(string $section, array $filters, ?int $professionalId = null): Builder
@@ -161,6 +161,10 @@ class AdminSurgeryService
                 $patient->where('patients.name', 'like', $like)
                     ->orWhere('patients.dni', 'like', $like);
             });
+        }
+
+        if (! empty($filters['patient_id'])) {
+            $query->where('patient_id', (int) $filters['patient_id']);
         }
 
         if ($professionalId === null && ! empty($filters['professional_id'])) {

@@ -47,7 +47,8 @@ Catálogo permiso → rutas actuales → roles v1 (`App\Enums\Permission`):
 | `staff.home` | `GET /admin`, render `Admin/Home` (d53), + destino post-login | admin, super_admin |
 | `professionals.browse` | `GET /paciente/profesionales`, `GET /paciente/profesionales/{professional}/horarios` | patient, admin, super_admin |
 | `appointments.book` | `GET /paciente/reserva`, `POST /appointments` (d45) | patient |
-| `own.appointments.view` | `GET /paciente/mis-turnos`, `GET /paciente/mis-turnos/historial` | patient |
+| `own.appointments.view` | `GET /paciente/mis-turnos`, `GET /paciente/buscar/mis-turnos` (d83) | patient |
+| `own.patient_surgeries.view` | `GET /paciente/buscar/mis-cirugias` (d83: sus cirugías como paciente, solo lectura) | patient |
 | `own.appointments.cancel` | `DELETE /appointments/{appointment}, /appointments/{appointment} o /appointments/{appointment}` (alcance propio) | patient, professional |
 | `appointments.cancel` | mismo DELETE (cualquier reserva) | admin, super_admin |
 | `own.appointments.attendance` | `PATCH /appointments/{appointment}/attendance` (reservas de su agenda, D7) | professional |

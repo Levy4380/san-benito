@@ -33,10 +33,17 @@ export type SearchStartOption = SearchCriterionOption & {
     field?: (props: CriterionFieldProps) => ReactNode;
 };
 
-export const appointmentCriteria = (includeProfessional: boolean): SearchCriterionOption[] => [
+export const appointmentCriteria = (includeProfessional: boolean, includePatient = true): SearchCriterionOption[] => [
     { key: 'date', label: 'Fecha', icon: CalendarDays },
     ...(includeProfessional ? [{ key: 'professional' as const, label: 'Doctor', icon: Stethoscope }] : []),
-    { key: 'patient', label: 'Paciente', icon: UserRound },
+    ...(includePatient ? [{ key: 'patient' as const, label: 'Paciente', icon: UserRound }] : []),
+    { key: 'specialty', label: 'Especialidad', icon: HeartPulse },
+];
+
+/** The patient's own Buscador (d83), turnos and cirugías: Doctor, Fecha o Especialidad. */
+export const patientOwnCriteria: SearchCriterionOption[] = [
+    { key: 'professional', label: 'Doctor', icon: Stethoscope },
+    { key: 'date', label: 'Fecha', icon: CalendarDays },
     { key: 'specialty', label: 'Especialidad', icon: HeartPulse },
 ];
 

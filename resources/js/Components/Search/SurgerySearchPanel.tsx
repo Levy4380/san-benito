@@ -5,6 +5,7 @@ import TextInput from '@/Components/Form/TextInput';
 import {
     CriterionSwitch,
     DateCriterionField,
+    patientOwnCriteria,
     SearchStart,
     surgeryCriteria,
     type SearchCriterion,
@@ -46,9 +47,17 @@ type Props = {
     basePath: string;
     /** Row «Acciones» (d71): same capabilities as the page's detail dialog. */
     rowActions: SurgeryActionOverrides & { onApprove?: (surgery: SurgeryRecord) => void };
+    /** The patient's own cirugías (d83): Doctor / Fecha / Especialidad, no patient text field. */
+    ownPatient?: boolean;
 };
 
-function lockedLabel(by: SearchCriterion, filters: FiltersState, professionals: ProfessionalRecord[], healthInsurances: HealthInsurance[]): string {
+function lockedLabel(
+    by: SearchCriterion,
+    filters: FiltersState,
+    professionals: ProfessionalRecord[],
+    specialties: Specialty[],
+    healthInsurances: HealthInsurance[],
+): string {
     if (by === 'date') {
         return filters.date ?? '';
     }
@@ -57,6 +66,9 @@ function lockedLabel(by: SearchCriterion, filters: FiltersState, professionals: 
     }
     if (by === 'patient') {
         return filters.q;
+    }
+    if (by === 'specialty') {
+        return specialties.find((item) => item.id === filters.specialty_id)?.name ?? '';
     }
     if (filters.health_insurance_id === 'particular') {
         return 'Particular';
@@ -77,18 +89,21 @@ export default function SurgerySearchPanel({
     onOpen,
     basePath,
     rowActions,
+    ownPatient = false,
 }: Props) {
     const { url } = usePage();
     /* d81: «Paciente» is a text criterion: `?by=patient` without text already shows the results (empty table). */
-    const by: SearchCriterion | null = serverBy ?? (new URLSearchParams(url.split('?')[1] ?? '').get('by') === 'patient' ? 'patient' : null);
+    const textBy = !ownPatient && new URLSearchParams(url.split('?')[1] ?? '').get('by') === 'patient';
+    const by: SearchCriterion | null = serverBy ?? (textBy ? 'patient' : null);
     const waitingForText = by === 'patient' && filters.q.trim() === '';
-    const criteria = useMemo(() => surgeryCriteria(includeProfessional), [includeProfessional]);
+    const criteria = useMemo(() => (ownPatient ? patientOwnCriteria : surgeryCriteria(includeProfessional)), [ownPatient, includeProfessional]);
+    const showProfessional = includeProfessional || ownPatient;
     const [startWith, setStartWith] = useState<SearchCriterion | null>(null);
 
     const searched = by != null;
     const display = useMemo(
-        () => (by ? lockedLabel(by, filters, professionals, healthInsurances) : ''),
-        [by, filters, professionals, healthInsurances],
+        () => (by ? lockedLabel(by, filters, professionals, specialties, healthInsurances) : ''),
+        [by, filters, professionals, specialties, healthInsurances],
     );
 
     const apply = (data: FilterValues) => {
@@ -106,7 +121,13 @@ export default function SurgerySearchPanel({
         router.get(path, {}, { preserveState: true });
     };
 
-    const PARAM: Record<string, string> = { date: 'date', professional: 'professional_id', patient: 'q', insurance: 'health_insurance_id' };
+    const PARAM: Record<string, string> = {
+        date: 'date',
+        professional: 'professional_id',
+        patient: 'q',
+        specialty: 'specialty_id',
+        insurance: 'health_insurance_id',
+    };
 
     const startOptions: SearchStartOption[] = criteria.map((criterion) => ({
         ...criterion,
@@ -117,11 +138,18 @@ export default function SurgerySearchPanel({
             const items =
                 criterion.key === 'professional'
                     ? professionals.map((professional) => ({ value: String(professional.id), label: professional.display_name }))
-                    : [
-                          ...healthInsurances.map((insurance) => ({ value: String(insurance.id), label: insurance.name })),
-                          { value: 'particular', label: 'Particular' },
-                      ];
-            const pick = criterion.key === 'professional' ? 'Elegí un doctor…' : 'Elegí una obra social…';
+                    : criterion.key === 'specialty'
+                      ? specialties.map((specialty) => ({ value: String(specialty.id), label: specialty.name }))
+                      : [
+                            ...healthInsurances.map((insurance) => ({ value: String(insurance.id), label: insurance.name })),
+                            { value: 'particular', label: 'Particular' },
+                        ];
+            const pick =
+                criterion.key === 'professional'
+                    ? 'Elegí un doctor…'
+                    : criterion.key === 'specialty'
+                      ? 'Elegí una especialidad…'
+                      : 'Elegí una obra social…';
 
             return (
                 <Combobox id={id} value={value} onChange={onChange} searchable placeholder={pick} options={[{ value: '', label: pick }, ...items]} />
@@ -134,13 +162,13 @@ export default function SurgerySearchPanel({
         if (by !== 'date' && filters.date) {
             applied.date = filters.date;
         }
-        if (includeProfessional && by !== 'professional' && filters.professional_id != null) {
+        if (showProfessional && by !== 'professional' && filters.professional_id != null) {
             applied.professional_id = String(filters.professional_id);
         }
         if (by !== 'insurance' && filters.health_insurance_id != null && filters.health_insurance_id !== '') {
             applied.health_insurance_id = String(filters.health_insurance_id);
         }
-        if (filters.specialty_id != null) {
+        if (by !== 'specialty' && filters.specialty_id != null) {
             applied.specialty_id = String(filters.specialty_id);
         }
     }
@@ -187,6 +215,7 @@ export default function SurgerySearchPanel({
             {searched && by ? (
                 <Results>
                     <Filters
+                        locked={ownPatient}
                         applied={applied}
                         chips={chips}
                         onApply={apply}
@@ -199,12 +228,15 @@ export default function SurgerySearchPanel({
                                         label={criteria.find((item) => item.key === by)?.label ?? ''}
                                         htmlFor="locked-primary"
                                         flush
-                                        className="min-w-0 flex-1"
+                                        className={ownPatient ? 'min-w-0' : 'min-w-0 flex-1'}
                                     >
                                         <LockedSearchInput id="locked-primary" value={display} onClear={() => restart(by)} />
                                         {by === 'date' ? <input type="hidden" name="date" value={filters.date ?? ''} /> : null}
                                         {by === 'professional' ? (
                                             <input type="hidden" name="professional_id" value={String(filters.professional_id ?? '')} />
+                                        ) : null}
+                                        {by === 'specialty' ? (
+                                            <input type="hidden" name="specialty_id" value={String(filters.specialty_id ?? '')} />
                                         ) : null}
                                         {by === 'insurance' ? (
                                             <input type="hidden" name="health_insurance_id" value={String(filters.health_insurance_id ?? '')} />
@@ -212,17 +244,19 @@ export default function SurgerySearchPanel({
                                     </Field>
                                 ) : null}
                                 {/* d81: the patient's name or DNI is always typed here, to search or to keep refining. */}
-                                <Field label="Paciente" htmlFor="surgery-q" flush className="min-w-0 flex-1">
-                                    <SearchInput
-                                        key={`${by}-${filters.q}`}
-                                        id="surgery-q"
-                                        name="q"
-                                        label="Paciente"
-                                        placeholder="Nombre o DNI"
-                                        defaultValue={filters.q}
-                                        autoFocus={by === 'patient'}
-                                    />
-                                </Field>
+                                {ownPatient ? null : (
+                                    <Field label="Paciente" htmlFor="surgery-q" flush className="min-w-0 flex-1">
+                                        <SearchInput
+                                            key={`${by}-${filters.q}`}
+                                            id="surgery-q"
+                                            name="q"
+                                            label="Paciente"
+                                            placeholder="Nombre o DNI"
+                                            defaultValue={filters.q}
+                                            autoFocus={by === 'patient'}
+                                        />
+                                    </Field>
+                                )}
                             </div>
                         }
                         advanced={
@@ -232,21 +266,23 @@ export default function SurgerySearchPanel({
                                         <TextInput id="surgery-date" name="date" type="date" defaultValue={filters.date ?? ''} />
                                     </Field>
                                 ) : null}
-                                <Field label="Especialidad" htmlFor="surgery-specialty" flush className="min-w-0">
-                                    <Combobox
-                                        id="surgery-specialty"
-                                        name="specialty_id"
-                                        defaultValue={filters.specialty_id != null ? String(filters.specialty_id) : ''}
-                                        options={[
-                                            { value: '', label: 'Todas' },
-                                            ...specialties.map((specialty) => ({
-                                                value: String(specialty.id),
-                                                label: specialty.name,
-                                            })),
-                                        ]}
-                                    />
-                                </Field>
-                                {includeProfessional && by !== 'professional' ? (
+                                {by !== 'specialty' ? (
+                                    <Field label="Especialidad" htmlFor="surgery-specialty" flush className="min-w-0">
+                                        <Combobox
+                                            id="surgery-specialty"
+                                            name="specialty_id"
+                                            defaultValue={filters.specialty_id != null ? String(filters.specialty_id) : ''}
+                                            options={[
+                                                { value: '', label: 'Todas' },
+                                                ...specialties.map((specialty) => ({
+                                                    value: String(specialty.id),
+                                                    label: specialty.name,
+                                                })),
+                                            ]}
+                                        />
+                                    </Field>
+                                ) : null}
+                                {showProfessional && by !== 'professional' ? (
                                     <Field label="Profesional" htmlFor="surgery-professional" flush className="min-w-0">
                                         <Combobox
                                             id="surgery-professional"

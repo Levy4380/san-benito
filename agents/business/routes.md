@@ -30,7 +30,9 @@ Post-login / post-registro: `portal.home` + rol `patient` → `GET /paciente`; `
 | GET | `/professionals/{professional}/slot-options` | `SlotOptionsController@show` (`date`, `month`) | JSON | horarios para todo picker (d45) |
 | GET | `/patients/search` | `PatientSearchController@index` (`q`) | JSON | picker de paciente (d45) |
 | GET | `/paciente/mis-turnos` | `MyAppointmentsController@index` | `Appointments/Index` | `#page-my` |
-| GET | `/paciente/mis-turnos/historial` | `MyAppointmentsController@history` | `Appointments/History` | `#page-my-history` |
+| GET | `/paciente/mis-turnos/historial` | redirect | → `/paciente/buscar/mis-turnos` | compat (d83) |
+| GET | `/paciente/buscar/mis-turnos` | `Patient\SearchController@appointments` | `Patient/AppointmentSearch` | Buscador › Mis turnos (d83) |
+| GET | `/paciente/buscar/mis-cirugias` | `Patient\SearchController@surgeries` | `Patient/SurgerySearch` | Buscador › Mis cirugías (d83) |
 | GET | `/paciente/mis-turnos/{appointment}/calendario.ics` | `PatientBookingDoneController@calendar` | — (descarga `.ics`) | d77; solo el dueño |
 | DELETE | `/appointments/{appointment}` | `AppointmentCancellationController@destroy` | redirect | cancelar = borrar |
 

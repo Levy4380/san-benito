@@ -1238,16 +1238,21 @@ class ProductRequirementsTest extends TestCase
                 ->where('today', now()->toDateString())
                 ->where('now', now()->format('Y-m-d H:i:s')));
 
+        // d83: el historial pasó al Buscador › Mis turnos (pasados y futuros, solo los propios).
         $this->actingAs($patient->user)
             ->get('/paciente/mis-turnos/historial')
+            ->assertRedirect(route('patient.search.my-appointments'));
+
+        $this->actingAs($patient->user)
+            ->get('/paciente/buscar/mis-turnos?by=date&date='.$past->toDateString())
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('Appointments/History')
+                ->component('Patient/AppointmentSearch')
                 ->has('appointments.data', 1)
                 ->where('appointments.data.0.starts_at', $past->format('Y-m-d H:i:s')));
 
         $this->actingAs($this->makeProfessional()->user)
-            ->get('/paciente/mis-turnos/historial')
+            ->get('/paciente/buscar/mis-turnos')
             ->assertRedirect('/profesional');
     }
 

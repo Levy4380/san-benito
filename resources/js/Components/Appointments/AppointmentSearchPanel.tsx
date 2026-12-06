@@ -9,6 +9,7 @@ import {
     appointmentCriteria,
     CriterionSwitch,
     DateCriterionField,
+    patientOwnCriteria,
     SearchStart,
     type SearchCriterion,
     type SearchStartOption,
@@ -35,7 +36,8 @@ export type AppointmentSearchProps = {
     by: SearchCriterion | null;
     /** Staff only: adds the «Doctor» criterion and filter. A professional searches their own agenda. */
     professionals?: ProfessionalRecord[];
-    patients: PatientRecord[];
+    /** Staff and professionals: adds the «Paciente» criterion and filter. A patient (d83) searches their own turnos. */
+    patients?: PatientRecord[];
     specialties: Specialty[];
 };
 
@@ -57,7 +59,7 @@ function lockedLabel(
     by: SearchCriterion,
     filters: AppointmentFilters,
     professionals: ProfessionalRecord[] | undefined,
-    patients: PatientRecord[],
+    patients: PatientRecord[] | undefined,
     specialties: Specialty[],
 ): string {
     if (by === 'date') {
@@ -67,14 +69,14 @@ function lockedLabel(
         return professionals?.find((item) => item.id === filters.professional_id)?.display_name ?? '';
     }
     if (by === 'patient') {
-        return patients.find((item) => item.id === filters.patient_id)?.name ?? '';
+        return patients?.find((item) => item.id === filters.patient_id)?.name ?? '';
     }
 
     return specialties.find((item) => item.id === filters.specialty_id)?.name ?? '';
 }
 
 /**
- * Buscador de turnos (d49) for staff and professionals: one component, criteria by role.
+ * Buscador de turnos (d49) for staff, professionals and patients (d83): one component, criteria by role.
  * Start step (d79: tiles, value inline) → results with the criterion locked, «Buscar por» switch, Refinar and pagination.
  */
 export default function AppointmentSearchPanel({
@@ -87,7 +89,10 @@ export default function AppointmentSearchPanel({
     specialties,
 }: AppointmentSearchProps & { path: string }) {
     const PATH = path;
-    const CRITERIA = useMemo(() => appointmentCriteria(professionals !== undefined), [professionals]);
+    const CRITERIA = useMemo(
+        () => (patients === undefined ? patientOwnCriteria : appointmentCriteria(professionals !== undefined)),
+        [professionals, patients],
+    );
     const [startWith, setStartWith] = useState<SearchCriterion | null>(null);
     const [openId, setOpenId] = useState<number | null>(null);
     const open = appointments.data.find((appointment) => appointment.id === openId) ?? null;
@@ -125,7 +130,7 @@ export default function AppointmentSearchPanel({
                 criterion.key === 'professional'
                     ? (professionals ?? []).map((professional) => ({ value: String(professional.id), label: professional.display_name }))
                     : criterion.key === 'patient'
-                      ? patients.map((patient) => ({ value: String(patient.id), label: patient.name }))
+                      ? (patients ?? []).map((patient) => ({ value: String(patient.id), label: patient.name }))
                       : specialties.map((specialty) => ({ value: String(specialty.id), label: specialty.name }));
             const pick =
                 criterion.key === 'professional'
@@ -164,7 +169,7 @@ export default function AppointmentSearchPanel({
             label: 'Profesional',
             options: (professionals ?? []).map((item) => ({ value: String(item.id), label: item.display_name })),
         },
-        { name: 'patient_id', label: 'Paciente', options: patients.map((item) => ({ value: String(item.id), label: item.name })) },
+        { name: 'patient_id', label: 'Paciente', options: (patients ?? []).map((item) => ({ value: String(item.id), label: item.name })) },
         {
             name: 'specialty_id',
             label: 'Especialidad',
@@ -236,7 +241,7 @@ export default function AppointmentSearchPanel({
                                             />
                                         </Field>
                                     ) : null}
-                                    {by !== 'patient' ? (
+                                    {by !== 'patient' && patients ? (
                                         <Field label="Paciente" htmlFor="patient_id" flush className="min-w-0">
                                             <Combobox
                                                 id="patient_id"

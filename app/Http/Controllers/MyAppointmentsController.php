@@ -20,13 +20,4 @@ class MyAppointmentsController extends Controller
             'now' => now()->format('Y-m-d H:i:s'),
         ]);
     }
-
-    public function history(Request $request, PatientService $patients, AppointmentService $appointments): Response
-    {
-        $patient = $patients->forUser($request->user());
-
-        return Inertia::render('Appointments/History', [
-            'appointments' => $appointments->pastForPatient($patient),
-        ]);
-    }
 }

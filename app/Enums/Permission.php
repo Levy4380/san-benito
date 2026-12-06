@@ -13,6 +13,8 @@ enum Permission: string
 
     case OwnAppointmentsView = 'own.appointments.view';
     case OwnAppointmentsCancel = 'own.appointments.cancel';
+    /** Patient: Buscador «Mis cirugías» (the surgeries where they are the patient). */
+    case OwnPatientSurgeriesView = 'own.patient_surgeries.view';
     case OwnAppointmentsAssign = 'own.appointments.assign';
     case OwnAppointmentsAttendance = 'own.appointments.attendance';
     case OwnAppointmentsReschedule = 'own.appointments.reschedule';
@@ -113,6 +115,7 @@ enum Permission: string
                 self::AppointmentsBook,
                 self::OwnAppointmentsView,
                 self::OwnAppointmentsCancel,
+                self::OwnPatientSurgeriesView,
             ],
             'professional' => [
                 self::PortalHome,

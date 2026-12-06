@@ -9,7 +9,6 @@ use App\Models\AvailabilityWindow;
 use App\Models\Patient;
 use App\Models\Professional;
 use App\Models\User;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -325,21 +324,6 @@ class AppointmentService
             ->upcoming()
             ->with(['professional.specialties', 'specialty'])
             ->get();
-    }
-
-    /**
-     * «Historial de turnos», newest first, 25 per page (d72).
-     *
-     * @return LengthAwarePaginator<int, Appointment>
-     */
-    public function pastForPatient(Patient $patient): LengthAwarePaginator
-    {
-        return Appointment::query()
-            ->forPatient($patient)
-            ->past()
-            ->with(['professional.specialties', 'specialty'])
-            ->paginate(25)
-            ->withQueryString();
     }
 
     /**

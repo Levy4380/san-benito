@@ -74,6 +74,9 @@ const portalNav: NavEntry[] = [
         children: [
             { href: '/profesional/buscar/mis-turnos', label: 'Mis turnos', permission: Permission.OwnAgendaView },
             { href: '/profesional/buscar/mis-cirugias', label: 'Mis cirugías', permission: Permission.OwnSurgeriesView },
+            /* Patient (d83): their turnos and cirugías, past and future; replaces «Historial de turnos». */
+            { href: '/paciente/buscar/mis-turnos', label: 'Mis turnos', permission: Permission.OwnAppointmentsView },
+            { href: '/paciente/buscar/mis-cirugias', label: 'Mis cirugías', permission: Permission.OwnPatientSurgeriesView },
         ],
     },
 ];
@@ -156,7 +159,12 @@ export function groupForPath(path: string): string | null {
         return 'buscador';
     }
 
-    if (path === '/profesional/buscar' || path.startsWith('/profesional/buscar/')) {
+    if (
+        path === '/profesional/buscar' ||
+        path.startsWith('/profesional/buscar/') ||
+        path === '/paciente/buscar' ||
+        path.startsWith('/paciente/buscar/')
+    ) {
         return 'buscador-portal';
     }
 
@@ -177,7 +185,12 @@ export function groupIsCurrent(group: NavGroup, path: string): boolean {
     }
 
     if (group.id === 'buscador-portal') {
-        return path === '/profesional/buscar' || path.startsWith('/profesional/buscar/');
+        return (
+            path === '/profesional/buscar' ||
+            path.startsWith('/profesional/buscar/') ||
+            path === '/paciente/buscar' ||
+            path.startsWith('/paciente/buscar/')
+        );
     }
 
     if (group.id === 'cirugias') {

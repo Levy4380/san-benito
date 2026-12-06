@@ -60,6 +60,23 @@ final class SearchCriteria
     }
 
     /**
+     * Patient's own Buscador (turnos y cirugías): Doctor, Fecha o Especialidad. The patient is always the actor.
+     */
+    public static function patientBy(Request $request): ?string
+    {
+        $by = $request->string('by')->toString();
+
+        $ok = match ($by) {
+            'date' => $request->filled('date'),
+            'professional' => $request->integer('professional_id') > 0,
+            'specialty' => $request->integer('specialty_id') > 0,
+            default => false,
+        };
+
+        return $ok ? $by : null;
+    }
+
+    /**
      * @return LengthAwarePaginator<int, never>
      */
     public static function emptyPaginator(Request $request, int $perPage = 25): LengthAwarePaginator

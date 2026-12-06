@@ -34,10 +34,10 @@ type Props<T> = {
 /* Phones: tighter cells; the table scrolls sideways inside its surface. */
 const cellPad = 'px-[0.6rem] py-[0.5rem] md:px-[var(--space-sm)] md:py-[0.6rem]';
 
-/** Reusable table: hairline surface, sticky header, columns configured per listing. */
+/** Reusable table: hairline surface that ends at the last row (scrolls when taller than the space), sticky header. */
 export default function DataTable<T>({ columns, rows, rowKey, label, groupLabel, className }: Props<T>) {
     return (
-        <div className={cn('border-rule bg-paper min-h-0 w-full flex-1 overflow-auto rounded-[var(--radius-card)] border', className)}>
+        <div className={cn('border-rule bg-paper min-h-0 w-full flex-[0_1_auto] overflow-auto rounded-[var(--radius-card)] border', className)}>
             <table className="text-ink w-full border-separate border-spacing-0 text-left text-sm" aria-label={label}>
                 <thead>
                     <tr>

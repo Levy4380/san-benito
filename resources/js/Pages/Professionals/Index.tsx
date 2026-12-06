@@ -89,7 +89,7 @@ export default function ProfessionalsIndex({ professionals: page, specialties, f
                 </StageCard>
             </PageScreen>
             {info ? (
-                <ConfirmDialog title={info.display_name} message="Datos del profesional." onDismiss={() => setInfo(null)} kind="info">
+                <ConfirmDialog title={info.display_name} onDismiss={() => setInfo(null)} kind="info">
                     <ProfessionalProfileFields professional={info} />
                     <DialogActions>
                         <Btn asChild>

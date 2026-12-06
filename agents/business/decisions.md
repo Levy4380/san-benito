@@ -79,3 +79,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d73 | Buscadores: X para limpiar dentro del campo y «Refinar búsqueda» en drawer | [pages.md](pages.md) |
 | d74 | Mis pacientes busca solo vinculados; Vincular paciente en modal | [patients.md](patients.md) |
 | d75 | Tablas: «Info» en vez de «Ver» y Acciones en drawer | [pages.md](pages.md) |
+| d76 | Fichas de paciente y profesional en bloques compactos | [pages.md](pages.md) |

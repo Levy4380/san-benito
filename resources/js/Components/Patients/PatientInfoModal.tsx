@@ -62,7 +62,7 @@ export default function PatientInfoModal({ patientId, onDismiss }: Props) {
 
     return (
         <>
-            <ConfirmDialog title={patient?.name ?? 'Paciente'} message="Datos del paciente." onDismiss={onDismiss} kind="info">
+            <ConfirmDialog title={patient?.name ?? 'Paciente'} onDismiss={onDismiss} kind="info">
                 {failed ? (
                     <Empty>No se pudo cargar la ficha.</Empty>
                 ) : loading && !patient ? (

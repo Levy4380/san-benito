@@ -31,7 +31,7 @@ export default function ProfessionalInfoModal({ professional, specialties, onDis
 
     return (
         <>
-            <ConfirmDialog title={professional.display_name} message="Datos del profesional." onDismiss={onDismiss} kind="info">
+            <ConfirmDialog title={professional.display_name} onDismiss={onDismiss} kind="info">
                 <div className="max-h-[min(60dvh,calc(100dvh-10rem))] overflow-y-auto">
                     <ProfessionalProfileFields
                         professional={professional}
@@ -45,9 +45,7 @@ export default function ProfessionalInfoModal({ professional, specialties, onDis
                     <AssociateSpecialtiesForm professional={professional} specialties={specialties} onSaved={() => setEditing(null)} />
                 </ConfirmDialog>
             ) : null}
-            {editing === 'insurances' ? (
-                <HealthInsuranceEditor professional={professional} onDismiss={() => setEditing(null)} />
-            ) : null}
+            {editing === 'insurances' ? <HealthInsuranceEditor professional={professional} onDismiss={() => setEditing(null)} /> : null}
         </>
     );
 }

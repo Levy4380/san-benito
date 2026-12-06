@@ -21,7 +21,11 @@ Every day button is named with the full date, “hoy”, its legend state and an
 
 ## Agenda — `Agenda` (d64)
 
-`Components/Agenda/Agenda` is the one agenda: Mi agenda on the phone (below `lg`), the staff «Ver agenda» modal (`AgendaDialog`), Cirugías › Calendario (admin and portal, every width), «Asignar turno» (`BookingDialog`), «Reprogramar turno» and Mis turnos (d65). It is, top to bottom:
+`Components/Agenda/Agenda` is the one agenda: Mi agenda, the staff «Ver agenda» modal (`AgendaDialog`), Cirugías › Calendario (admin and portal), «Asignar turno» (`BookingDialog`), «Reprogramar turno» and Mis turnos (d65).
+
+**Week or day (d68):** pass a `WeekAgenda` as `week` and the agenda shows it whenever its own box is at least 832px wide (`useAgendaMode`, a `ResizeObserver` on the agenda, not a viewport breakpoint), and the day otherwise. Inside a modal (`role="dialog"` / `aria-modal`) it is always the day. `dayClassName` styles only the day view (e.g. `mx-auto max-w-[48rem]`, which would cramp the week). Screens whose chrome also changes with the view (Mi agenda) call `useAgendaMode()` on their own wrapper.
+
+The day view is, top to bottom:
 
 1. `« [📅 fecha ▾] »` — « » move the strip **and** the selected day one week; there are **no day arrows** (the strip already moves one day). The date button takes the rest of the row.
 2. The 7-day strip (weekday + number, dot = day with items, today underlined, closed day greyed, days before `minDate` disabled). The strip starts on the selected day and stays put while the picked day is inside it; `weekStart` makes it controlled (Mi agenda passes the server's week).
@@ -43,7 +47,7 @@ A wizard step that paints days follows the same single tree: phone = calendar �
 
 ## WeekAgenda
 
-`Components/Agenda/WeekAgenda`: one column per day (sticky day header with an optional pencil button; today's header in accent), an hour gutter, bands `--tl-window-bg`, free cells always visible (inside a band: dashed accent «HH:MM + Asignar turno» on `--tl-paint-bg`; outside: dashed ink-2 «HH:MM + Sobreturno»), blocks `--tl-busy-*` and surgery blocks `--tl-surgery-*` (violet), past veil `--tl-past-bg`, closed day `bg-day-closed`. Row height `--tl-week-step-h` per slot. Above the grid a centered bar «« [rango ▾] »» Hoy (no day arrows, d64), actions on the right; the range button swaps the grid for `CalendarMonth`. `DayTimeline` blocks accept `tone: 'surgery'` with the same violet tokens.
+`Components/Agenda/WeekAgenda`: one column per day (sticky day header with an optional pencil button; today's header in accent), an hour gutter, bands `--tl-window-bg`, free cells always visible (inside a band: dashed accent «HH:MM + Asignar turno» on `--tl-paint-bg`; outside: dashed ink-2 «HH:MM + Sobreturno»), blocks `--tl-busy-*` and surgery blocks `--tl-surgery-*` (violet), past veil `--tl-past-bg`, closed day `bg-day-closed`. Row height `--tl-week-step-h` per slot. Above the grid a centered bar «« [rango ▾] »» Hoy (no day arrows, d64), actions on the right; the range button swaps the grid for `CalendarMonth`. `minDate` keeps the range from starting before it (Mis turnos: today). Without `onFreeSelect` / `onDayEdit` it is read-only. `DayTimeline` blocks accept `tone: 'surgery'` with the same violet tokens.
 
 ## DayTimeline
 

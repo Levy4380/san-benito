@@ -6,6 +6,7 @@ import { addDays, formatDateLabel, todayKey, wallDate } from '@/lib/datetime';
 import { cn } from '@/lib/utils';
 import { CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { useAgendaMode } from './useAgendaMode';
 
 const WEEK = 7;
 
@@ -32,6 +33,13 @@ export type AgendaProps = {
     marks?: Iterable<string>;
     /** The day itself (usually a bare `DayTimeline`). */
     children?: ReactNode;
+    /**
+     * The week (usually a `WeekAgenda`), shown instead of the strip and the day when the agenda has room for it
+     * (d68). Never inside a modal. Leave it out and the agenda always shows the day.
+     */
+    week?: ReactNode;
+    /** Classes for the day view only (e.g. a max width that would cramp the week). */
+    dayClassName?: string;
     className?: string;
 };
 
@@ -44,8 +52,9 @@ function weekdayShort(date: string): string {
 }
 
 /**
- * The one agenda (Mi agenda on the phone, «Ver agenda», cirugías, asignar y reprogramar turnos):
- * « [fecha ▾] » to jump a week, the 7-day strip, and the day below. The date button folds the month
+ * The one agenda (Mi agenda, Mis turnos, «Ver agenda», cirugías, asignar y reprogramar turnos):
+ * « [fecha ▾] » to jump a week, the 7-day strip, and the day below. With `week`, it shows the week instead
+ * whenever it has room and is not in a modal (d68). The date button folds the month
  * calendar over the strip and the day; picking a date, or a click outside, folds it again.
  * Contextual actions (the bar above, the button below) are not part of it: each screen puts its own.
  */
@@ -61,8 +70,11 @@ export default function Agenda({
     weekStart,
     marks,
     children,
+    week,
+    dayClassName,
     className,
 }: AgendaProps) {
+    const [rootRef, mode] = useAgendaMode();
     const clinic = useClinic();
     const calendarId = useId();
     const [calendarOpen, setCalendarOpen] = useState(false);
@@ -111,110 +123,120 @@ export default function Agenda({
         go(minDate && target < minDate ? minDate : target, addDays(start, delta));
     };
 
-    return (
-        <div data-agenda="" className={cn('flex min-h-0 w-full flex-1 flex-col gap-[var(--space-xs)] overflow-hidden', className)}>
-            <div className="flex shrink-0 items-center gap-[0.4rem]">
-                <Btn
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className={iconBtn}
-                    aria-label="Semana anterior"
-                    title="Semana anterior"
-                    disabled={backDisabled}
-                    onClick={() => jump(-WEEK)}
-                >
-                    <ChevronsLeft className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                </Btn>
-                <Btn
-                    type="button"
-                    variant="outline"
-                    ref={toggleRef}
-                    className="min-w-0 flex-1 justify-between"
-                    aria-expanded={calendarOpen}
-                    aria-controls={calendarId}
-                    onClick={() => setCalendarOpen((open) => !open)}
-                >
-                    <CalendarDays className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                    <span className="min-w-0 flex-1 truncate text-left">{dateLabel}</span>
-                    <ChevronDown
-                        className={cn('size-[1.05rem] shrink-0 transition-transform', calendarOpen && 'rotate-180')}
-                        aria-hidden
-                        strokeWidth={2}
-                    />
-                </Btn>
-                <Btn
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className={iconBtn}
-                    aria-label="Semana siguiente"
-                    title="Semana siguiente"
-                    disabled={!selected}
-                    onClick={() => jump(WEEK)}
-                >
-                    <ChevronsRight className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                </Btn>
+    if (week && mode === 'week') {
+        return (
+            <div ref={rootRef} data-agenda="week" className={cn('flex min-h-0 w-full flex-1 flex-col overflow-hidden', className)}>
+                {week}
             </div>
+        );
+    }
 
-            {calendarOpen ? (
-                <div id={calendarId} ref={calendarRef} className="flex min-h-0 flex-1 flex-col items-center justify-center py-[var(--space-md)]">
-                    {/* CalendarMonth fills its parent's height from md+ (container queries), so it gets one. */}
-                    <div className="flex w-full max-w-[28rem] flex-col md:h-[min(24rem,100%)]">
-                        <CalendarMonth
-                            month={month || `${day.slice(0, 7)}-01`}
-                            selected={selected}
-                            tones={tones}
-                            today={todayDate}
-                            minDate={minDate}
-                            onSelect={pick}
-                            onMonthChange={onMonthChange}
-                            legend={legend}
+    return (
+        <div ref={rootRef} data-agenda="day" className={cn('flex min-h-0 w-full flex-1 flex-col overflow-hidden', className)}>
+            <div className={cn('flex min-h-0 w-full flex-1 flex-col gap-[var(--space-xs)]', dayClassName)}>
+                <div className="flex shrink-0 items-center gap-[0.4rem]">
+                    <Btn
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className={iconBtn}
+                        aria-label="Semana anterior"
+                        title="Semana anterior"
+                        disabled={backDisabled}
+                        onClick={() => jump(-WEEK)}
+                    >
+                        <ChevronsLeft className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                    </Btn>
+                    <Btn
+                        type="button"
+                        variant="outline"
+                        ref={toggleRef}
+                        className="min-w-0 flex-1 justify-between"
+                        aria-expanded={calendarOpen}
+                        aria-controls={calendarId}
+                        onClick={() => setCalendarOpen((open) => !open)}
+                    >
+                        <CalendarDays className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                        <span className="min-w-0 flex-1 truncate text-left">{dateLabel}</span>
+                        <ChevronDown
+                            className={cn('size-[1.05rem] shrink-0 transition-transform', calendarOpen && 'rotate-180')}
+                            aria-hidden
+                            strokeWidth={2}
                         />
-                    </div>
+                    </Btn>
+                    <Btn
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className={iconBtn}
+                        aria-label="Semana siguiente"
+                        title="Semana siguiente"
+                        disabled={!selected}
+                        onClick={() => jump(WEEK)}
+                    >
+                        <ChevronsRight className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                    </Btn>
                 </div>
-            ) : (
-                <>
-                    <div className="grid shrink-0 grid-cols-7 gap-[0.3rem]" role="group" aria-label="Días de la semana">
-                        {days.map((date) => {
-                            const on = date === selected;
-                            const closed = clinicHours(date, clinic) === null;
-                            const before = minDate !== undefined && date < minDate;
 
-                            return (
-                                <button
-                                    key={date}
-                                    type="button"
-                                    aria-pressed={on}
-                                    aria-label={formatDateLabel(date) + (date === todayDate ? ', hoy' : '') + (closed ? ', cerrado' : '')}
-                                    disabled={before}
-                                    onClick={() => go(date, start)}
-                                    className={cn(
-                                        'focus-visible:outline-focus flex min-h-[3.25rem] min-w-0 cursor-pointer flex-col items-center justify-center gap-[0.1rem] rounded-[var(--radius-input)] border outline-none focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40',
-                                        on ? 'border-accent bg-accent text-paper' : 'border-rule bg-paper text-ink hover:bg-paper-2',
-                                        closed && !on && 'bg-day-closed/50',
-                                    )}
-                                >
-                                    <span className="text-[0.7rem] capitalize">{weekdayShort(date)}</span>
-                                    <span className={cn('font-mono text-sm font-semibold', date === todayDate && !on && 'underline')}>
-                                        {Number(date.slice(8, 10))}
-                                    </span>
-                                    <span
-                                        aria-hidden
+                {calendarOpen ? (
+                    <div id={calendarId} ref={calendarRef} className="flex min-h-0 flex-1 flex-col items-center justify-center py-[var(--space-md)]">
+                        {/* CalendarMonth fills its parent's height from md+ (container queries), so it gets one. */}
+                        <div className="flex w-full max-w-[28rem] flex-col md:h-[min(24rem,100%)]">
+                            <CalendarMonth
+                                month={month || `${day.slice(0, 7)}-01`}
+                                selected={selected}
+                                tones={tones}
+                                today={todayDate}
+                                minDate={minDate}
+                                onSelect={pick}
+                                onMonthChange={onMonthChange}
+                                legend={legend}
+                            />
+                        </div>
+                    </div>
+                ) : (
+                    <>
+                        <div className="grid shrink-0 grid-cols-7 gap-[0.3rem]" role="group" aria-label="Días de la semana">
+                            {days.map((date) => {
+                                const on = date === selected;
+                                const closed = clinicHours(date, clinic) === null;
+                                const before = minDate !== undefined && date < minDate;
+
+                                return (
+                                    <button
+                                        key={date}
+                                        type="button"
+                                        aria-pressed={on}
+                                        aria-label={formatDateLabel(date) + (date === todayDate ? ', hoy' : '') + (closed ? ', cerrado' : '')}
+                                        disabled={before}
+                                        onClick={() => go(date, start)}
                                         className={cn(
-                                            'size-[0.3rem] rounded-full',
-                                            marked.has(date) ? (on ? 'bg-paper' : 'bg-accent') : 'bg-transparent',
+                                            'focus-visible:outline-focus flex min-h-[3.25rem] min-w-0 cursor-pointer flex-col items-center justify-center gap-[0.1rem] rounded-[var(--radius-input)] border outline-none focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40',
+                                            on ? 'border-accent bg-accent text-paper' : 'border-rule bg-paper text-ink hover:bg-paper-2',
+                                            closed && !on && 'bg-day-closed/50',
                                         )}
-                                    />
-                                </button>
-                            );
-                        })}
-                    </div>
-                    <div className="flex min-h-0 flex-1 flex-col">
-                        {children ?? <DayTimeline className="min-h-[12rem] flex-1" date={day} stepMinutes={20} bands={[]} blocks={[]} />}
-                    </div>
-                </>
-            )}
+                                    >
+                                        <span className="text-[0.7rem] capitalize">{weekdayShort(date)}</span>
+                                        <span className={cn('font-mono text-sm font-semibold', date === todayDate && !on && 'underline')}>
+                                            {Number(date.slice(8, 10))}
+                                        </span>
+                                        <span
+                                            aria-hidden
+                                            className={cn(
+                                                'size-[0.3rem] rounded-full',
+                                                marked.has(date) ? (on ? 'bg-paper' : 'bg-accent') : 'bg-transparent',
+                                            )}
+                                        />
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <div className="flex min-h-0 flex-1 flex-col">
+                            {children ?? <DayTimeline className="min-h-[12rem] flex-1" date={day} stepMinutes={20} bands={[]} blocks={[]} />}
+                        </div>
+                    </>
+                )}
+            </div>
         </div>
     );
 }

@@ -11,6 +11,7 @@ import {
     type ScheduleData,
     type ScheduleRule,
 } from '@/Components/Agenda/SchedulePanels';
+import { useAgendaMode } from '@/Components/Agenda/useAgendaMode';
 import WeekAgenda, { type WeekBlock, type WeekFreeSlot } from '@/Components/Agenda/WeekAgenda';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
@@ -50,7 +51,7 @@ type Props = {
     tones: Record<string, 'empty' | 'has' | 'full'>;
     month: string;
     now: string;
-    /** d62: the 7 days shown as columns from lg up (and the phone strip). */
+    /** d62: the 7 days shown as columns when the agenda has room (d68), and the strip otherwise. */
     week: Week;
     /** Staff page of one professional (d62); absent = the professional's own «Mi agenda». */
     staff?: { professionalId: number; name: string; acceptedHealthInsuranceIds: number[] };
@@ -69,8 +70,8 @@ const overlapsDay = (date: string, item: { starts_at: string; ends_at: string })
     wallDate(item.starts_at) <= date && wallDate(item.ends_at) >= date && item.ends_at > `${date} 00:00:00`;
 
 /**
- * «Mi agenda» and the staff agenda page of a professional (d59, d62). From lg up: the week, one column per day,
- * with free slots, sobreturnos, reservations and the professional's surgeries (d61). Below lg: the day view
+ * «Mi agenda» and the staff agenda page of a professional (d59, d62). With room for it (d68): the week, one column
+ * per day, with free slots, sobreturnos, reservations and the professional's surgeries (d61). Otherwise: the day view
  * (`Agenda`: « » to jump a week, the 7-day strip and the day), with the section bar (`AgendaToolbar`) above and
  * «Otro horario este día» below.
  */
@@ -96,7 +97,8 @@ export default function Agenda({
         requestedSection === 'horarios' || requestedSection === 'excepciones' ? 'config' : requestedSection === 'reprogramar' ? 'pend' : null,
     );
     const [configTab, setConfigTab] = useState<ConfigTab>(() => (requestedSection === 'excepciones' ? 'excs' : 'rules'));
-    const wide = useWide();
+    const [agendaRef, agendaMode] = useAgendaMode();
+    const wide = agendaMode === 'week';
     const [editor, setEditor] = useState<Editor | null>(null);
     const [assigning, setAssigning] = useState<{ startsAt: string; overbook: boolean; endsAt?: string } | null>(null);
     const [openAppointmentId, setOpenAppointmentId] = useState<number | null>(null);
@@ -369,79 +371,84 @@ export default function Agenda({
         <>
             <Head title={staff ? `Agenda de ${staff.name}` : 'Mi agenda'} />
             <PageScreen layout="split" header={<PageHeader title={title} crumbs={crumbs} />}>
-                <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] max-lg:hidden">
-                    {pendingNotice}
-                    <WeekAgenda
-                        start={week.start}
-                        days={week.days}
-                        now={now}
-                        stepMinutes={step}
-                        bands={week.windows.map((window) => ({
-                            key: window.id ?? window.starts_at,
-                            starts_at: window.starts_at,
-                            ends_at: window.ends_at,
-                        }))}
-                        blocks={[...week.appointments.map(appointmentBlock), ...surgeryBlocks]}
-                        freeSlots={weekFreeSlots}
-                        onFreeSelect={canAssign || canOverbook ? pickSlot : undefined}
-                        onBlockSelect={(block) => selectBlock(block.key)}
-                        onDayEdit={canProgram ? editDay : undefined}
-                        onStartChange={goStart}
-                        month={month}
-                        tones={tones}
-                        legend={legend}
-                        onMonthChange={changeMonth}
-                        actions={deskActions}
-                    />
-                </div>
-                <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] lg:hidden">
-                    <AgendaToolbar
-                        items={canProgram ? [{ key: 'config' as const, label: configLabel }] : []}
-                        active={section === 'config' ? 'config' : null}
-                        onToggle={() => (section === 'config' ? closePanels() : openSection('config'))}
-                    />
-                    {section === 'config' ? (
-                        <section aria-label={panelTitle} className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] overflow-y-auto">
-                            {editor ? <h2 className="m-0 text-[length:var(--text-md)] font-semibold">{panelTitle}</h2> : null}
-                            {sectionBody}
-                        </section>
-                    ) : (
-                        <>
+                <div ref={agendaRef} className="flex min-h-0 flex-1 flex-col">
+                    {wide ? (
+                        <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)]">
                             {pendingNotice}
-                            <AgendaView
-                                weekStart={week.start}
-                                marks={busyDays}
+                            <WeekAgenda
+                                start={week.start}
+                                days={week.days}
+                                now={now}
+                                stepMinutes={step}
+                                bands={week.windows.map((window) => ({
+                                    key: window.id ?? window.starts_at,
+                                    starts_at: window.starts_at,
+                                    ends_at: window.ends_at,
+                                }))}
+                                blocks={[...week.appointments.map(appointmentBlock), ...surgeryBlocks]}
+                                freeSlots={weekFreeSlots}
+                                onFreeSelect={canAssign || canOverbook ? pickSlot : undefined}
+                                onBlockSelect={(block) => selectBlock(block.key)}
+                                onDayEdit={canProgram ? editDay : undefined}
+                                onStartChange={goStart}
                                 month={month}
-                                selected={selectedDate}
                                 tones={tones}
-                                today={now}
                                 legend={legend}
-                                onSelect={goDay}
                                 onMonthChange={changeMonth}
-                            >
-                                <DayTimeline
-                                    className="min-h-[12rem] flex-1"
-                                    date={selectedDate}
-                                    now={now}
-                                    stepMinutes={step}
-                                    bands={windows.map((window) => ({
-                                        key: window.id ?? window.starts_at,
-                                        starts_at: window.starts_at,
-                                        ends_at: window.ends_at,
-                                    }))}
-                                    blocks={[...appointments.map(appointmentBlock), ...daySurgeries]}
-                                    onBlockSelect={selectBlock}
-                                    freeSlots={dayFreeSlots}
-                                    onFreeSelect={dayFreeSlots.length > 0 ? pickSlot : undefined}
-                                />
-                            </AgendaView>
-                            {canProgram && clinicHours(selectedDate, clinic) !== null && selectedDate >= todayKey ? (
-                                <Btn type="button" variant="outline" className="w-full shrink-0" onClick={() => editDay(selectedDate)}>
-                                    <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                    Otro horario este día
-                                </Btn>
-                            ) : null}
-                        </>
+                                actions={deskActions}
+                            />
+                        </div>
+                    ) : (
+                        <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)]">
+                            <AgendaToolbar
+                                items={canProgram ? [{ key: 'config' as const, label: configLabel }] : []}
+                                active={section === 'config' ? 'config' : null}
+                                onToggle={() => (section === 'config' ? closePanels() : openSection('config'))}
+                            />
+                            {section === 'config' ? (
+                                <section aria-label={panelTitle} className="flex min-h-0 flex-1 flex-col gap-[var(--space-xs)] overflow-y-auto">
+                                    {editor ? <h2 className="m-0 text-[length:var(--text-md)] font-semibold">{panelTitle}</h2> : null}
+                                    {sectionBody}
+                                </section>
+                            ) : (
+                                <>
+                                    {pendingNotice}
+                                    <AgendaView
+                                        weekStart={week.start}
+                                        marks={busyDays}
+                                        month={month}
+                                        selected={selectedDate}
+                                        tones={tones}
+                                        today={now}
+                                        legend={legend}
+                                        onSelect={goDay}
+                                        onMonthChange={changeMonth}
+                                    >
+                                        <DayTimeline
+                                            className="min-h-[12rem] flex-1"
+                                            date={selectedDate}
+                                            now={now}
+                                            stepMinutes={step}
+                                            bands={windows.map((window) => ({
+                                                key: window.id ?? window.starts_at,
+                                                starts_at: window.starts_at,
+                                                ends_at: window.ends_at,
+                                            }))}
+                                            blocks={[...appointments.map(appointmentBlock), ...daySurgeries]}
+                                            onBlockSelect={selectBlock}
+                                            freeSlots={dayFreeSlots}
+                                            onFreeSelect={dayFreeSlots.length > 0 ? pickSlot : undefined}
+                                        />
+                                    </AgendaView>
+                                    {canProgram && clinicHours(selectedDate, clinic) !== null && selectedDate >= todayKey ? (
+                                        <Btn type="button" variant="outline" className="w-full shrink-0" onClick={() => editDay(selectedDate)}>
+                                            <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                            Otro horario este día
+                                        </Btn>
+                                    ) : null}
+                                </>
+                            )}
+                        </div>
                     )}
                 </div>
             </PageScreen>
@@ -481,21 +488,4 @@ export default function Agenda({
             {openAppointment ? <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} /> : null}
         </>
     );
-}
-
-/** lg (1024px) and up: the week grid; panels open as modals there, as full screens below (d63). */
-function useWide(): boolean {
-    const query = '(min-width: 1024px)';
-    const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
-
-    useEffect(() => {
-        const media = window.matchMedia(query);
-        const update = () => setWide(media.matches);
-        update();
-        media.addEventListener('change', update);
-
-        return () => media.removeEventListener('change', update);
-    }, []);
-
-    return wide;
 }

@@ -23,7 +23,7 @@ Nav groups use an eyebrow label. One active item per role nav (`.nav-btn`, see [
 
 Three stacked paper blocks separated by `--space-2xs` (the body padding is the frame): **topbar → main → bottom bar**. Only `main` scrolls.
 
-- **Topbar** `--mobile-header-h` (3rem / 2.75rem): the page breadcrumbs (house icon → home, closest parent, current page truncated). Pages without a `PageHeader` (the homes) show the brand instead — small logo + brand name, links home. No hamburger, no avatar. Respects `safe-area-inset-top`. Phones (<640px): the `PageHeader` actions are portaled to the right of the trail (`[data-topbar-actions]`), 2.5rem tall; long labels use `ActionLabel` (short text on phone).
+- **Topbar** `--mobile-header-h` (3rem / 2.75rem): the page breadcrumbs (house icon → home, closest parent, current page truncated). Pages without a `PageHeader` (the homes) show the brand instead — small logo + brand name, links home. No hamburger, no avatar. Respects `safe-area-inset-top`. The topbar hosts no actions (d92).
 - **Bottom bar** `--bottom-nav-h` 3.75rem + `safe-area-inset-bottom`: **Inicio + the role's daily destinations + “Más”**. Inicio sits at the left as an icon-only paper circle (3.625rem, `aria-label` «Inicio») raised 1.25rem above the bar, with a 5px paper-2 ring (reads as a notch) and a soft shadow; when current, its border turns accent. The other tabs are icon over label (0.75rem); the active one gets an accent-soft fill (`rounded-full`) wrapping icon and label, accent label at weight 600, `aria-current="page"`. Destinations per role: [../business/pages.md](../business/pages.md).
 - **Más** opens an `info` dialog (bottom sheet on phone) with the rest of the nav map grouped as in the sidebar and the account block (name, role, Mi perfil, Cerrar sesión). It slides up on open (`animate-sheet-up`, 280ms) and back down on close (`animate-sheet-down`, 200ms), with the scrim fading; `prefers-reduced-motion` drops both. “Más” is highlighted when the current page is not one of the tabs. Navigating closes it at once.
 - One nav map for both chromes: `resources/js/lib/nav.ts` (`navFor` for the sidebar and “Más”, `bottomTabsFor` for the tabs).
@@ -34,7 +34,7 @@ Main padding under the topbar: `--space-sm` on all sides (<1200); on phone (≤7
 
 Breadcrumbs, not title + subtitle. `PageHeader` shows the trail **Inicio › … › Página** (`Breadcrumbs`). **Inicio** goes to `/` (redirects to the role home). The current page is the last step and the only `<h1>`. Intermediate steps follow the nav hierarchy: links when they have a screen, plain text when they are a group without a screen.
 
-Desktop: one row, `Inicio › … › Página` on the left (`--text-lg`; parents ink-2 links, current ink 600 as the `<h1>`), actions on the right, min height `--control-h`. Below 1200 the trail moves to the topbar; the page header keeps only visible content (wizard «Atrás», steps, live context, actions) and the `<h1>` stays in `main` as `sr-only`. Homes (no `PageHeader`) keep the brand in the topbar.
+Desktop: one row, `Inicio › … › Página` on the left (`--text-lg`; parents ink-2 links, current ink 600 as the `<h1>`), min height `--control-h`. Below 1200 the trail moves to the topbar; the page header keeps only visible content (wizard «Atrás», steps, live context) and the `<h1>` stays in `main` as `sr-only`. Homes (no `PageHeader`) keep the brand in the topbar.
 
 No static subtitles. `description` is only for context that changes with the page (e.g. what is being scheduled).
 
@@ -49,3 +49,5 @@ Header actions (`.header-actions`): one primary (optional) + outline siblings; n
 - Auth card `min(100%, 26rem)`. Logo 7rem circular on white. Soft radial wash allowed **only** on auth (`ellipse` cool tint on paper).
 - Home watermark: logo top-right, opacity 0.1, pointer-events none.
 - Upcoming card: hairline, radius-card, left-aligned list; row hover tints the title accent.
+
+Page actions (d92): `PageHeader` has no `actions`. Pass them to `PageScreen actions={…}`: one row inside the shell above the content (`data-page-actions`), right-aligned from md, full width with equal buttons on phones. No actions, no row.

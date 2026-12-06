@@ -70,17 +70,13 @@ export default function AdminAdmins({ users: page, filters, creating: openOnLoad
         <>
             <Head title="Administradores" />
             <PageScreen
-                header={
-                    <PageHeader
-                        title="Administradores"
-                        actions={
-                            <Btn type="button" aria-haspopup="dialog" onClick={() => setCreating(true)}>
-                                <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                Crear administrador
-                            </Btn>
-                        }
-                    />
+                actions={
+                    <Btn type="button" aria-haspopup="dialog" onClick={() => setCreating(true)}>
+                        <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                        Crear administrador
+                    </Btn>
                 }
+                header={<PageHeader title="Administradores" />}
             >
                 <StageCard>
                     <Catalog

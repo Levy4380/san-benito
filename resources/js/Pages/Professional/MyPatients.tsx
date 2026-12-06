@@ -1,5 +1,5 @@
 import BookingDialog from '@/Components/Booking/BookingDialog';
-import PageHeader, { ActionLabel } from '@/Components/Common/PageHeader';
+import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
@@ -52,19 +52,15 @@ export default function MyPatients({ patients: page, healthInsurances, specialti
         <>
             <Head title="Mis pacientes" />
             <PageScreen
-                header={
-                    <PageHeader
-                        title="Mis pacientes"
-                        actions={
-                            canLink ? (
-                                <Btn type="button" onClick={() => setLinkOpen(true)}>
-                                    <Link2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                    <ActionLabel full="Vincular paciente" short="Vincular" />
-                                </Btn>
-                            ) : null
-                        }
-                    />
+                actions={
+                    canLink ? (
+                        <Btn type="button" onClick={() => setLinkOpen(true)}>
+                            <Link2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                            Vincular paciente
+                        </Btn>
+                    ) : null
                 }
+                header={<PageHeader title="Mis pacientes" />}
             >
                 <StageCard>
                     {/* d79: paso previo (nombre/DNI/correo u obra social); Refinar tiene el otro criterio. */}

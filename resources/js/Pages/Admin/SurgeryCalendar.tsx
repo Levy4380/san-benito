@@ -292,21 +292,15 @@ export default function AdminSurgeryCalendar({
             <Head title="Calendario de cirugías" />
             <PageScreen
                 layout="split"
-                header={
-                    <PageHeader
-                        title="Calendario"
-                        crumbs={[{ label: hideProfessional ? 'Mis cirugías' : 'Cirugías' }]}
-                        description={subtitle}
-                        actions={
-                            canCreate ? (
-                                <Btn type="button" onClick={() => setRequesting(true)}>
-                                    <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                    Solicitar cirugía
-                                </Btn>
-                            ) : null
-                        }
-                    />
+                actions={
+                    canCreate ? (
+                        <Btn type="button" onClick={() => setRequesting(true)}>
+                            <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                            Solicitar cirugía
+                        </Btn>
+                    ) : null
                 }
+                header={<PageHeader title="Calendario" crumbs={[{ label: hideProfessional ? 'Mis cirugías' : 'Cirugías' }]} description={subtitle} />}
             >
                 {controls ? (
                     /* Scheduling: the day and the hour controls side by side from lg; stacked (scrolling) below. */

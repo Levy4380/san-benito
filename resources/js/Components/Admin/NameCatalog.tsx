@@ -1,6 +1,6 @@
 import CreateNameModal from '@/Components/Admin/CreateNameModal';
 import SettingsSection, { settingsSubmitClass } from '@/Components/Admin/SettingsSection';
-import PageHeader, { ActionLabel } from '@/Components/Common/PageHeader';
+import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { useConfirm } from '@/Components/Feedback/ConfirmModal';
@@ -80,18 +80,13 @@ export function NameCatalogList({ kind, page }: { kind: NameCatalogKind; page: P
         <>
             <Head title={kind.title} />
             <PageScreen
-                header={
-                    <PageHeader
-                        title={kind.title}
-                        crumbs={[CONFIGURATION_CRUMB]}
-                        actions={
-                            <Btn type="button" onClick={() => setCreating(true)}>
-                                <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                <ActionLabel full={createLabel} short="Crear" />
-                            </Btn>
-                        }
-                    />
+                actions={
+                    <Btn type="button" onClick={() => setCreating(true)}>
+                        <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                        {createLabel}
+                    </Btn>
                 }
+                header={<PageHeader title={kind.title} crumbs={[CONFIGURATION_CRUMB]} />}
             >
                 <StageCard>
                     <Results>

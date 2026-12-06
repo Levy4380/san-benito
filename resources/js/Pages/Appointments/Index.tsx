@@ -80,21 +80,17 @@ export default function MyAppointments({ appointments, surgeries, today, now }: 
             <Head title="Mis turnos" />
             <PageScreen
                 layout="split"
-                header={
-                    <PageHeader
-                        title="Mis turnos"
-                        actions={
-                            <>
-                                <Btn asChild>
-                                    <Link href="/paciente/reserva">
-                                        <NotebookPen className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                        Reservar turno
-                                    </Link>
-                                </Btn>
-                            </>
-                        }
-                    />
+                actions={
+                    <>
+                        <Btn asChild>
+                            <Link href="/paciente/reserva">
+                                <NotebookPen className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                Reservar turno
+                            </Link>
+                        </Btn>
+                    </>
                 }
+                header={<PageHeader title="Mis turnos" />}
             >
                 <div id="my-body" className="flex min-h-0 w-full flex-1 flex-col">
                     <Agenda

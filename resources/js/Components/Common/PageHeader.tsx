@@ -1,6 +1,5 @@
 import BackLink from '@/Components/Common/BackLink';
 import Breadcrumbs, { type Crumb } from '@/Components/Common/Breadcrumbs';
-import { useIsPhone } from '@/lib/use-media-query';
 import { cn } from '@/lib/utils';
 import { ReactNode, useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -14,7 +13,6 @@ type Props = {
     crumbs?: Crumb[];
     /** Only for context that changes with the page state (e.g. what is being scheduled). No static blurbs (d58). */
     description?: ReactNode;
-    actions?: ReactNode;
     /** Wizard step back («Atrás»). Hierarchy goes in `crumbs`, not here. */
     backHref?: string;
     backLabel?: string;
@@ -29,22 +27,18 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
 
 /**
  * Page header (d58): breadcrumbs «Inicio › … › Página» instead of title + subtitle.
- * - ≥1200px: the trail sits on the left (current page = h1), actions on the right.
+ * - ≥1200px: the trail sits on the left (current page = h1).
  * - <1200px: the trail is portaled into the topbar (replaces the brand) and the h1 stays here for
- *   screen readers only; the header keeps only what is visible (wizard back, steps, live context, actions).
+ *   screen readers only; the header keeps only what is visible (wizard back, steps, live context).
  */
-export default function PageHeader({ title, crumbs = [], description, actions, backHref, backLabel, onBack, steps }: Props) {
+export default function PageHeader({ title, crumbs = [], description, backHref, backLabel, onBack, steps }: Props) {
     const showBack = Boolean(backHref || onBack);
     const back = backLabel ?? 'Atrás';
     const [topbarSlot, setTopbarSlot] = useState<Element | null>(null);
-    const [actionsSlot, setActionsSlot] = useState<Element | null>(null);
-    /* Phones (d80): the actions move to the topbar, compact, next to the trail. */
-    const actionsInTopbar = useIsPhone() && actionsSlot !== null && Boolean(actions);
-    const mobileContent = showBack || Boolean(steps) || Boolean(description) || (Boolean(actions) && !actionsInTopbar);
+    const mobileContent = showBack || Boolean(steps) || Boolean(description);
 
     useIsomorphicLayoutEffect(() => {
         setTopbarSlot(document.querySelector('[data-topbar-crumbs]'));
-        setActionsSlot(document.querySelector('[data-topbar-actions]'));
     }, []);
 
     return (
@@ -79,29 +73,6 @@ export default function PageHeader({ title, crumbs = [], description, actions, b
                     <p className="text-ink-2 m-0 flex w-full items-center text-sm leading-[1.35]">{description}</p>
                 ) : null}
             </div>
-            {actionsInTopbar && actionsSlot ? createPortal(actions, actionsSlot) : null}
-            {actions && !actionsInTopbar ? (
-                <div
-                    className={cn(
-                        /* Phone: full-width stack; md: wrap to the right; desktop: one row. */
-                        'flex w-full flex-col items-stretch gap-[0.45rem]',
-                        'md:ml-auto md:w-auto md:max-w-full md:flex-row md:flex-wrap md:items-end md:gap-[0.5rem]',
-                        'min-[1200px]:shrink-0 min-[1200px]:flex-nowrap',
-                    )}
-                >
-                    {actions}
-                </div>
-            ) : null}
         </header>
-    );
-}
-
-/** Header action label: full text from 640px, `short` on phones where the action sits in the topbar (d80). */
-export function ActionLabel({ full, short }: { full: string; short: string }) {
-    return (
-        <>
-            <span className="max-sm:hidden">{full}</span>
-            <span className="sm:hidden">{short}</span>
-        </>
     );
 }

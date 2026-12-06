@@ -75,7 +75,8 @@ export default function SurgeriesPage({
     const staff = scope === 'staff';
     const permissions = usePage<SharedData>().props.auth.user?.permissions;
     const title = section === 'search' ? paths.group : SECTIONS[section];
-    const crumbs = section === 'search' ? [{ label: 'Buscador' }] : [{ label: paths.group, href: `${paths.base}/calendario` }];
+    /* d69: only staff has the surgeries calendar; the professional's lists are the group's only pages. */
+    const crumbs = section === 'search' ? [{ label: 'Buscador' }] : [staff ? { label: paths.group, href: `${paths.base}/calendario` } : { label: paths.group }];
     const { ask, dialog } = useConfirm();
     const [openId, setOpenId] = useState<number | null>(openSurgery?.id ?? null);
     const [requesting, setRequesting] = useState(false);
@@ -130,12 +131,14 @@ export default function SurgeriesPage({
                         crumbs={crumbs}
                         actions={
                             <>
-                                <Btn asChild variant="outline">
-                                    <Link href={`${paths.base}/calendario?from=${section}`}>
-                                        <Calendar className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                        Calendario
-                                    </Link>
-                                </Btn>
+                                {staff ? (
+                                    <Btn asChild variant="outline">
+                                        <Link href={`${paths.base}/calendario?from=${section}`}>
+                                            <Calendar className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                            Calendario
+                                        </Link>
+                                    </Btn>
+                                ) : null}
                                 {canCreate ? (
                                     <Btn type="button" onClick={() => setRequesting(true)}>
                                         <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />

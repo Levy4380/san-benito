@@ -13,6 +13,7 @@ use App\Services\AdminSurgeryService;
 use App\Services\ClinicScheduleService;
 use App\Services\ProfessionalService;
 use App\Services\SurgeryService;
+use App\Services\WeeklyScheduleService;
 use App\Support\SearchCriteria;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -104,22 +105,6 @@ class SurgeryController extends Controller
         return response()->json([
             'patients' => $surgeries->searchLinkedPatients($professional, $request->string('q')->toString()),
         ]);
-    }
-
-    public function calendar(
-        Request $request,
-        AdminSurgeryService $surgeries,
-        ClinicScheduleService $clinic,
-        ProfessionalService $professionals,
-    ): Response {
-        $this->authorize('viewAny', Surgery::class);
-
-        $professional = $professionals->forUser($request->user());
-
-        return Inertia::render(
-            'Professional/SurgeryCalendar',
-            $this->calendarProps($request, null, $clinic, $surgeries, $professional),
-        );
     }
 
     public function schedule(
@@ -278,6 +263,10 @@ class SurgeryController extends Controller
             'suggestion' => $this->suggestion($date, $busyForSchedule, $clinic, $doctorAppointments),
             'gaps' => $this->freeGaps($date, $busyForSchedule, $clinic, $doctorAppointments),
             'doctorAppointments' => $doctorAppointments,
+            /* d70: the requesting professional's franjas of the day, to tell «dentro» from «fuera de franja». */
+            'doctorWindows' => $scheduling === null
+                ? []
+                : app(WeeklyScheduleService::class)->franjasOn($scheduling->professional, $date),
             'tones' => $tones,
             'daySurgeries' => $daySurgeries,
             'busySurgeries' => $busyForSchedule,

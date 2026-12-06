@@ -237,7 +237,7 @@ Route::middleware('auth')->group(function () {
                 ->name('search.my-surgeries');
             Route::get('/historial/mis-cirugias', fn (Request $request) => redirect()->route('professional.search.my-surgeries', $request->query()))->name('legacy.history.my-surgeries');
             Route::get('/cirugias', [ProfessionalSurgeryController::class, 'index'])->name('surgeries.index');
-            Route::get('/cirugias/calendario', [ProfessionalSurgeryController::class, 'calendar'])->name('surgeries.calendar');
+            /* d69: no `/cirugias/calendario` for the professional; the only calendar is `programar`. */
         });
 
         Route::middleware(Permission::middleware(Permission::OwnSurgeriesCreate))->group(function () {

@@ -117,7 +117,6 @@ export default function Agenda({
     const step = professional.slot_duration_minutes;
     const basePath = staff ? `/admin/profesionales/${staff.professionalId}/agenda` : '/profesional/agenda';
     const scheduleUrl = staff ? `/professionals/${staff.professionalId}` : '/agenda';
-    const surgeriesHref = staff ? '/admin/cirugias/calendario' : '/profesional/cirugias/calendario';
     const title = staff ? 'Agenda' : 'Mi agenda';
     const crumbs = staff ? [{ label: 'Profesionales', href: '/admin/profesionales' }, { label: staff.name }] : [];
 
@@ -231,7 +230,19 @@ export default function Agenda({
     const selectBlock = (key: string | number) => {
         if (typeof key === 'string' && key.startsWith('surgery-')) {
             const surgery = week.surgeries.find((item) => `surgery-${item.id}` === key);
-            router.visit(`${surgeriesHref}?date=${surgery?.starts_at?.slice(0, 10) ?? selectedDate}`);
+            if (staff) {
+                router.visit(`/admin/cirugias/calendario?date=${surgery?.starts_at?.slice(0, 10) ?? selectedDate}`);
+
+                return;
+            }
+
+            /* d69: the professional has no surgeries calendar; open the surgery in its list (Aprobadas, or the Buscador once it ended). */
+            const upcoming = surgery?.ends_at != null && surgery.ends_at > now;
+            router.visit(
+                upcoming
+                    ? `/profesional/cirugias?section=approved&surgery=${surgery?.id}`
+                    : `/profesional/buscar/mis-cirugias?surgery=${surgery?.id}`,
+            );
 
             return;
         }

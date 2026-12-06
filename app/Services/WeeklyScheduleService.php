@@ -72,6 +72,27 @@ class WeeklyScheduleService
     }
 
     /**
+     * The professional's franjas (schedule or exception, `source` rule) of one wall date, clipped to that day, as
+     * `Y-m-d H:i:s` pairs. Stored puntual windows (sobreturnos) are left out: what they hold is «fuera de franja» (d70).
+     *
+     * @return list<array{starts_at: string, ends_at: string}>
+     */
+    public function franjasOn(Professional $professional, string $date): array
+    {
+        $dayStart = Carbon::parse($date)->startOfDay();
+        $dayEnd = $dayStart->copy()->addDay();
+
+        return $this->effectiveWindows($professional, $dayStart, $dayEnd->copy()->subSecond())
+            ->filter(fn (AvailabilityWindow $window): bool => $window->getAttribute('source') === 'rule')
+            ->map(fn (AvailabilityWindow $window): array => [
+                'starts_at' => $window->starts_at->max($dayStart)->format('Y-m-d H:i:s'),
+                'ends_at' => $window->ends_at->min($dayEnd)->format('Y-m-d H:i:s'),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
      * Future reservations that no effective window covers whole («Turnos a reprogramar», d63).
      *
      * @return Collection<int, array{appointment: Appointment, reason: string}>

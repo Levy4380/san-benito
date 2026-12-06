@@ -11,6 +11,7 @@ use App\Models\Surgery;
 use App\Services\AdminSurgeryService;
 use App\Services\ClinicScheduleService;
 use App\Services\SurgeryService;
+use App\Services\WeeklyScheduleService;
 use App\Support\SearchCriteria;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -261,6 +262,10 @@ class SurgeryController extends Controller
             'suggestion' => $this->suggestion($date, $daySurgeries, $clinic, $doctorAppointments),
             'gaps' => $this->freeGaps($date, $daySurgeries, $clinic, $doctorAppointments),
             'doctorAppointments' => $doctorAppointments,
+            /* d70: the requesting professional's franjas of the day, to tell «dentro» from «fuera de franja». */
+            'doctorWindows' => $scheduling === null
+                ? []
+                : app(WeeklyScheduleService::class)->franjasOn($scheduling->professional, $date),
             'tones' => $tones,
             'daySurgeries' => $daySurgeries,
         ];

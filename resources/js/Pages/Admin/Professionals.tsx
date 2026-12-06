@@ -1,7 +1,7 @@
 import CreateProfessionalModal from '@/Components/Admin/CreateProfessionalModal';
 import ProfessionalInfoModal from '@/Components/Admin/ProfessionalInfoModal';
 import BookingDialog from '@/Components/Booking/BookingDialog';
-import PageHeader from '@/Components/Common/PageHeader';
+import PageHeader, { ActionLabel } from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
@@ -82,7 +82,7 @@ export default function AdminProfessionals({ professionals: professionalPage, sp
                         actions={
                             <Btn type="button" onClick={() => setCreating(true)}>
                                 <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                Crear profesional
+                                <ActionLabel full="Crear profesional" short="Crear" />
                             </Btn>
                         }
                     />
@@ -105,7 +105,13 @@ export default function AdminProfessionals({ professionals: professionalPage, sp
                             rows: professionals,
                             rowKey: (professional) => professional.id,
                             columns: [
-                                { key: 'name', header: 'Nombre', primary: true, cell: (professional) => professional.display_name },
+                                {
+                                    key: 'name',
+                                    header: 'Nombre',
+                                    primary: true,
+                                    card: { avatar: true },
+                                    cell: (professional) => professional.display_name,
+                                },
                                 { key: 'license', header: 'Matrícula', mono: true, fit: true, cell: (professional) => professional.license_number },
                                 { key: 'specialties', header: 'Especialidades', cell: (professional) => specialtyNames(professional.specialties) },
                                 {

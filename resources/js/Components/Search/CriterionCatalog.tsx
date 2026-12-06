@@ -2,7 +2,7 @@ import Field from '@/Components/Form/Field';
 import { LockedSearchInput } from '@/Components/Form/SearchInput';
 import { CriterionSwitch, SearchStart, type SearchCriterion, type SearchStartOption } from '@/Components/Search/SearchCriteria';
 import Catalog, { type CatalogTable } from '@/Components/Surfaces/Catalog';
-import type { FilterValues } from '@/Components/Surfaces/Filters';
+import type { FilterChip, FilterValues } from '@/Components/Surfaces/Filters';
 import type { Paginated } from '@/types';
 import { router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
@@ -29,6 +29,8 @@ type Props<T> = {
     /** Refinar-only filters that are not criteria (e.g. Especialidad in Mis pacientes). */
     extraRefine?: ReactNode;
     extraParams?: string[];
+    /** Phones (d80): chips for the `extraParams` (criteria get theirs from `lockedLabel`). */
+    extraChips?: FilterChip[];
     empty: ReactNode;
     table: CatalogTable<T>;
     page?: Paginated<unknown>;
@@ -55,6 +57,7 @@ export default function CriterionCatalog<T>({
     allLabel,
     extraRefine,
     extraParams = [],
+    extraChips = [],
     empty,
     table,
     page,
@@ -115,9 +118,24 @@ export default function CriterionCatalog<T>({
         applied[param] = filters[param] ?? '';
     }
 
+    /* Phones (d80): every applied criterion other than the locked one, as a removable chip. */
+    const chips: FilterChip[] = [
+        ...criteria
+            .filter(
+                (criterion) =>
+                    criterion.key !== by && filled(filters[criterion.param]) && criterion.lockedLabel(filters[criterion.param] ?? '') !== '',
+            )
+            .map((criterion) => ({
+                name: criterion.param,
+                label: `${criterion.fieldLabel ?? criterion.label}: ${criterion.lockedLabel(filters[criterion.param] ?? '')}`,
+            })),
+        ...extraChips,
+    ];
+
     return (
         <Catalog
             applied={applied}
+            chips={chips}
             onApply={(data) => visit(data)}
             locked
             listExtras={<CriterionSwitch options={criteria} current={by} onSwitch={(key) => restart(key)} />}

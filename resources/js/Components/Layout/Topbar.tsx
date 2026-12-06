@@ -35,6 +35,11 @@ export default function Topbar() {
                 <span className="font-display text-ink text-[1rem] font-bold tracking-[-0.02em]">San Benito</span>
             </Link>
             <div data-topbar-crumbs="" className="flex min-w-0 flex-1 items-center empty:hidden" />
+            {/* Phones (d80): the page's create action, compact, next to the trail. */}
+            <div
+                data-topbar-actions=""
+                className="flex shrink-0 items-center gap-[0.35rem] empty:hidden [&>*]:h-[2.5rem] [&>*]:min-h-[2.5rem] [&>*]:px-[0.75rem] [&>*]:text-sm [&>*]:font-semibold"
+            />
         </header>
     );
 }

@@ -1,7 +1,7 @@
 import DataTable, { type DataTableColumn } from '@/Components/Surfaces/DataTable';
 import Empty from '@/Components/Surfaces/Empty';
-import Filters, { type FilterValues } from '@/Components/Surfaces/Filters';
-import Pagination from '@/Components/Surfaces/Pagination';
+import Filters, { type FilterChip, type FilterValues } from '@/Components/Surfaces/Filters';
+import Pagination, { ListSummary } from '@/Components/Surfaces/Pagination';
 import Results from '@/Components/Surfaces/Results';
 import type { Paginated } from '@/types';
 import type { Key, ReactNode } from 'react';
@@ -18,6 +18,8 @@ type Props<T> = {
     primary: ReactNode;
     advanced?: ReactNode;
     applied?: FilterValues;
+    /** Phones (d80): applied advanced filters as removable chips. */
+    chips?: FilterChip[];
     onApply: (data: FilterValues) => void;
     empty: ReactNode;
     table: CatalogTable<T>;
@@ -32,10 +34,11 @@ type Props<T> = {
 };
 
 /** Filtered listing: toolbar + always a table (d71, no view switch). */
-export default function Catalog<T>({ primary, advanced, applied, onApply, empty, table, page, pageLabel, locked, listExtras }: Props<T>) {
+export default function Catalog<T>({ primary, advanced, applied, chips, onApply, empty, table, page, pageLabel, locked, listExtras }: Props<T>) {
     return (
         <Results>
-            <Filters primary={primary} advanced={advanced} applied={applied} onApply={onApply} locked={locked} listExtras={listExtras}>
+            <Filters primary={primary} advanced={advanced} applied={applied} chips={chips} onApply={onApply} locked={locked} listExtras={listExtras}>
+                {page ? <ListSummary page={page} label={pageLabel} /> : null}
                 {table.rows.length === 0 ? (
                     <Empty>{empty}</Empty>
                 ) : (

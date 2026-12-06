@@ -49,6 +49,20 @@ export function shortDateLabel(dateKey: string): string {
     return new Date(year, (month ?? 1) - 1, day).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
+/** «Hoy · lunes 7 dic», «Mañana · …», «Ayer · …» or «jueves 10 dic»: day header of turno lists (d80). */
+export function dayHeading(dateKey: string, today: string = todayKey()): string {
+    const key = dateKey.slice(0, 10);
+    const [year, month, day] = key.split('-').map(Number);
+    const label = new Date(year, (month ?? 1) - 1, day)
+        .toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'short' })
+        .replace(/[,.]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const relative = key === today ? 'Hoy' : key === addDays(today, 1) ? 'Mañana' : key === addDays(today, -1) ? 'Ayer' : null;
+
+    return relative ? `${relative} · ${label}` : label;
+}
+
 export function minutesBetween(start: string, end: string): number {
     const [startHour, startMinute] = start.split(':').map(Number);
     const [endHour, endMinute] = end.split(':').map(Number);

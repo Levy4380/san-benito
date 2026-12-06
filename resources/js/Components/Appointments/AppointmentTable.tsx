@@ -9,7 +9,7 @@ import RescheduleAppointmentModal from '@/Components/Appointments/RescheduleAppo
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import DataTable, { TableRowActions, type RowAction } from '@/Components/Surfaces/DataTable';
 import { appointmentStarted } from '@/lib/appointment-status';
-import { shortDateLabel, wallTime } from '@/lib/datetime';
+import { dayHeading, shortDateLabel, wallTime } from '@/lib/datetime';
 import { canSeeAppointmentPatient, canSeeAppointmentProfessional } from '@/lib/roles';
 import type { AppointmentRecord, SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
@@ -33,27 +33,54 @@ export default function AppointmentTable({ appointments, onOpen }: Props) {
             label="Turnos"
             rows={appointments}
             rowKey={(appointment) => appointment.id}
+            /* Phones (d80): cards grouped by day, start time on the left, who as the title. */
+            cardGroup={(appointment) => dayHeading(appointment.starts_at)}
             columns={[
-                { key: 'date', header: 'Fecha', primary: true, fit: true, cell: (appointment) => shortDateLabel(appointment.starts_at) },
+                {
+                    key: 'date',
+                    header: 'Fecha',
+                    primary: true,
+                    fit: true,
+                    card: { role: 'hidden' },
+                    cell: (appointment) => shortDateLabel(appointment.starts_at),
+                },
                 {
                     key: 'time',
                     header: 'Hora',
                     mono: true,
                     fit: true,
+                    card: { role: 'lead', render: (appointment) => wallTime(appointment.starts_at) },
                     cell: (appointment) => `${wallTime(appointment.starts_at)} — ${wallTime(appointment.ends_at)}`,
                 },
-                ...(showPatient ? [{ key: 'patient', header: 'Paciente', cell: (appointment: AppointmentRecord) => appointment.patient?.name }] : []),
+                ...(showPatient
+                    ? [
+                          {
+                              key: 'patient',
+                              header: 'Paciente',
+                              card: { role: 'title' as const },
+                              cell: (appointment: AppointmentRecord) => appointment.patient?.name,
+                          },
+                      ]
+                    : []),
                 ...(showProfessional
                     ? [
                           {
                               key: 'professional',
                               header: 'Profesional',
+                              /* Without the patient column (patient's own turnos) the professional is the title. */
+                              card: showPatient ? undefined : { role: 'title' as const },
                               cell: (appointment: AppointmentRecord) => appointment.professional?.display_name,
                           },
                       ]
                     : []),
                 { key: 'specialty', header: 'Especialidad', cell: (appointment) => appointment.specialty?.name },
-                { key: 'status', header: 'Estado', fit: true, cell: (appointment) => <AppointmentStatusBadge status={appointment.status} /> },
+                {
+                    key: 'status',
+                    header: 'Estado',
+                    fit: true,
+                    card: { role: 'status' },
+                    cell: (appointment) => <AppointmentStatusBadge status={appointment.status} />,
+                },
                 {
                     key: 'actions',
                     header: 'Acciones',

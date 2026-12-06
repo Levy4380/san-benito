@@ -18,6 +18,7 @@ In listings with `Filters` / `Catalog` the stage card does not stack every filte
 - No advanced filters: only the primary field (with its magnifier).
 - Fixed-criterion search: the primary field is **read-only** (`LockedSearchInput`) with the clear X inside, no **Buscar**; order = primary + **Refinar búsqueda**. No separate clear button anywhere.
 - Toolbar stays on one row on phone too.
+- Phones (<640px): `chips` (from `filterChips`) render under the field as `accent-soft` pills with an X (32px, 44px hit area); removing one re-applies without it. The filter button shows their count instead of the dot.
 
 ## Table (`DataTable`)
 
@@ -26,6 +27,7 @@ In listings with `Filters` / `Catalog` the stage card does not stack every filte
 - Surface: hairline, radius-card, paper; ends at the last row (no empty box below), scrolls inside the results recuadro (sideways on phones, with tighter cells); header row sticky, styled like the week calendar header: `paper`, ink, `text-sm` medium, centered, 2.6rem tall; vertical hairlines between columns in header and body.
 - Rows: hairline between them, hover `--color-hover-ink`. Primary column (name): Inter Tight 600. Identifiers: mono. Button columns `fit` (shrink to content, no wrap).
 - `TableRowActions`: the last column (`fit`, right edge) of every table holds exactly two `sm` outline buttons, **Info** (info icon; was «Ver») and **Acciones** (list icon). Info opens the row's ficha / detail (modal or page; disabled with a tooltip when there is nothing to open). Acciones opens a `drawer` (`ConfirmDialog kind="drawer"`: right side panel on md+, bottom sheet on phones) titled «Acciones» with the row name as subtitle and one full-width outline button per action (danger actions use `danger`); picking one closes the drawer first, then runs it. Optional `extra` controls (e.g. Atendido / Ausente) sit above the list. No actions: Acciones is disabled («Sin acciones disponibles»).
+- **Phones (<640px): card list** (`useIsPhone`). Same rows inside the same hairline surface, hairline between cards, no sideways scroll. Card = `<button>` (left: avatar with initials when the title column has `card.avatar`, or the `lead` column in mono; center: title Inter Tight 600 truncated + `status` badge on the right, then 1–2 ink-2 lines `a · b` truncated; right: info icon in an `accent-soft` circle) + a 44px ⋮ `<button>` (`aria-label` «Acciones de …»). Columns choose their slot with `card` (`role` title/lead/status/hidden, `line` 1|2, `prefix`, `render`, `detail`); defaults: `primary` = title, others line 1. The `actions` column (key `actions`) is the card: `TableRowActions` reads the card context. Tapping the card opens one `drawer`: title = name, subtitle = lead + line 1, `dl` 2-column grid (xs ink-2 label, value), a «Ver ficha completa» outline button (the Info target), then «ACCIONES» and the same action list. ⋮ opens the plain Acciones drawer. `cardGroup` adds sticky day bands (`paper-2`, xs uppercase).
 - `groupLabel`: a full-width band row (`paper-2`, semibold) before a row that opens a group (e.g. «Programadas»).
 
 ## Person actions are all outline

@@ -1,6 +1,6 @@
 import CreateNameModal from '@/Components/Admin/CreateNameModal';
 import SettingsSection, { settingsSubmitClass } from '@/Components/Admin/SettingsSection';
-import PageHeader from '@/Components/Common/PageHeader';
+import PageHeader, { ActionLabel } from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { useConfirm } from '@/Components/Feedback/ConfirmModal';
@@ -87,7 +87,7 @@ export function NameCatalogList({ kind, page }: { kind: NameCatalogKind; page: P
                         actions={
                             <Btn type="button" onClick={() => setCreating(true)}>
                                 <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                {createLabel}
+                                <ActionLabel full={createLabel} short="Crear" />
                             </Btn>
                         }
                     />

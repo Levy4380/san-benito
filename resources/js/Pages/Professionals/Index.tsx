@@ -48,7 +48,13 @@ export default function ProfessionalsIndex({ professionals: page, specialties, f
                             rows: professionals,
                             rowKey: (professional) => professional.id,
                             columns: [
-                                { key: 'name', header: 'Nombre', primary: true, cell: (professional) => professional.display_name },
+                                {
+                                    key: 'name',
+                                    header: 'Nombre',
+                                    primary: true,
+                                    card: { avatar: true },
+                                    cell: (professional) => professional.display_name,
+                                },
                                 { key: 'specialties', header: 'Especialidades', cell: (professional) => specialtyNames(professional.specialties) },
                                 {
                                     key: 'actions',

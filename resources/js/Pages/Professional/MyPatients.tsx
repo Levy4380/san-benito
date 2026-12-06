@@ -1,5 +1,5 @@
 import BookingDialog from '@/Components/Booking/BookingDialog';
-import PageHeader from '@/Components/Common/PageHeader';
+import PageHeader, { ActionLabel } from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
@@ -10,6 +10,7 @@ import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import { patientCatalogCriteria } from '@/Components/Search/catalogCriteria';
 import CriterionCatalog from '@/Components/Search/CriterionCatalog';
 import { TableRowActions, type RowAction } from '@/Components/Surfaces/DataTable';
+import { filterChips } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { HealthInsurance, Paginated, PatientRecord, SharedData, Specialty } from '@/types';
@@ -58,7 +59,7 @@ export default function MyPatients({ patients: page, healthInsurances, specialti
                             canLink ? (
                                 <Btn type="button" onClick={() => setLinkOpen(true)}>
                                     <Link2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                    Vincular paciente
+                                    <ActionLabel full="Vincular paciente" short="Vincular" />
                                 </Btn>
                             ) : null
                         }
@@ -75,6 +76,13 @@ export default function MyPatients({ patients: page, healthInsurances, specialti
                         startTitle="¿Cómo querés buscar entre tus pacientes?"
                         allLabel="Todos los pacientes"
                         extraParams={['specialty_id']}
+                        extraChips={filterChips({ specialty_id: filters.specialty_id }, [
+                            {
+                                name: 'specialty_id',
+                                label: 'Especialidad',
+                                options: specialties.map((item) => ({ value: String(item.id), label: item.name })),
+                            },
+                        ])}
                         page={page}
                         pageLabel="pacientes"
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no tenés pacientes vinculados.'}
@@ -83,8 +91,8 @@ export default function MyPatients({ patients: page, healthInsurances, specialti
                             rows: patients,
                             rowKey: (patient) => patient.id,
                             columns: [
-                                { key: 'name', header: 'Nombre', primary: true, cell: (patient) => patient.name },
-                                { key: 'dni', header: 'DNI', mono: true, fit: true, cell: (patient) => patient.dni },
+                                { key: 'name', header: 'Nombre', primary: true, card: { avatar: true }, cell: (patient) => patient.name },
+                                { key: 'dni', header: 'DNI', mono: true, fit: true, card: { prefix: 'DNI' }, cell: (patient) => patient.dni },
                                 { key: 'health_insurance', header: 'Obra social', cell: (patient) => patient.health_insurance ?? 'Particular' },
                                 {
                                     key: 'actions',

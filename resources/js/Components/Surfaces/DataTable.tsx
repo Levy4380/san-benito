@@ -2,7 +2,7 @@ import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import { cn } from '@/lib/utils';
 import { Link } from '@inertiajs/react';
-import { Eye, ListChecks, type LucideIcon } from 'lucide-react';
+import { Info, ListChecks, type LucideIcon } from 'lucide-react';
 import { Fragment, useState, type Key, type ReactNode } from 'react';
 
 export type DataTableColumn<T> = {
@@ -109,7 +109,7 @@ export type RowAction = {
     danger?: boolean;
 };
 
-/** «Ver» target: a callback (modal) or a page; `null` = nothing to open (button disabled, `reason` as tooltip). */
+/** «Info» target (d75, was «Ver»): a callback (modal) or a page; `null` = nothing to open (button disabled, `reason` as tooltip). */
 export type RowView = { onClick: () => void } | { href: string } | null;
 
 type RowActionsProps = {
@@ -125,13 +125,13 @@ type RowActionsProps = {
 const rowIcon = 'size-[1.05rem] shrink-0';
 
 /**
- * Every table row has two buttons (d71): «Ver» opens the row's ficha / detail (modal or page) and «Acciones»
+ * Every table row has two buttons (d71, d75): «Info» opens the row's ficha / detail (modal or page) and «Acciones»
  * opens a modal with what the viewer may do with it, by permissions. No actions: «Acciones» is disabled.
  */
 export function TableRowActions({ name, view, viewDisabledReason, actions, extra }: RowActionsProps) {
     const [open, setOpen] = useState(false);
     const close = () => setOpen(false);
-    const viewAria = `Ver ${name}`;
+    const viewAria = `Info de ${name}`;
     const actionsAria = `Acciones de ${name}`;
     const empty = actions.length === 0 && !extra;
 
@@ -140,8 +140,8 @@ export function TableRowActions({ name, view, viewDisabledReason, actions, extra
             {view && 'href' in view ? (
                 <Btn size="sm" variant="outline" asChild>
                     <Link href={view.href} aria-label={viewAria} title={viewAria}>
-                        <Eye className={rowIcon} aria-hidden strokeWidth={2} />
-                        Ver
+                        <Info className={rowIcon} aria-hidden strokeWidth={2} />
+                        Info
                     </Link>
                 </Btn>
             ) : (
@@ -155,8 +155,8 @@ export function TableRowActions({ name, view, viewDisabledReason, actions, extra
                     aria-haspopup="dialog"
                     onClick={view?.onClick}
                 >
-                    <Eye className={rowIcon} aria-hidden strokeWidth={2} />
-                    Ver
+                    <Info className={rowIcon} aria-hidden strokeWidth={2} />
+                    Info
                 </Btn>
             )}
             <Btn
@@ -173,7 +173,7 @@ export function TableRowActions({ name, view, viewDisabledReason, actions, extra
                 Acciones
             </Btn>
             {open ? (
-                <ConfirmDialog title="Acciones" message={name} onDismiss={close} kind="confirm">
+                <ConfirmDialog title="Acciones" message={name} onDismiss={close} kind="drawer">
                     <div className="grid gap-[0.5rem]">
                         {extra ? <div className="flex flex-wrap gap-[0.5rem] *:flex-1">{extra(close)}</div> : null}
                         {actions.map((action) => (

@@ -2,9 +2,11 @@ import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal
 import { Btn } from '@/Components/Form/Btn';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
+import LoadMoreButton from '@/Components/Form/LoadMoreButton';
 import TextInput from '@/Components/Form/TextInput';
 import { controlClass } from '@/lib/clinico-control';
 import { useJsonResource } from '@/lib/use-json-resource';
+import { usePagedJson } from '@/lib/use-paged-json';
 import { cn } from '@/lib/utils';
 import type { HealthInsurance, ProfessionalRecord } from '@/types';
 import { useForm } from '@inertiajs/react';
@@ -51,8 +53,6 @@ export default function RequestSurgeryModal({
     });
     const { data: options, loading, failed: loadFailed } = useJsonResource<CreateOptions>(`${basePath}/crear`);
     const [query, setQuery] = useState('');
-    const [results, setResults] = useState<PatientHit[]>([]);
-    const [searched, setSearched] = useState('');
     const [picked, setPicked] = useState<PatientHit | null>(null);
     const needle = query.trim();
     const tooShort = [...needle].length < 2;
@@ -68,33 +68,21 @@ export default function RequestSurgeryModal({
         // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the matched obra social changes
     }, [fixedInsuranceId]);
 
+    const [term, setTerm] = useState('');
+
     useEffect(() => {
-        if (fixed || tooShort) {
-            setResults([]);
-            setSearched('');
+        const handle = window.setTimeout(() => setTerm(needle), 200);
 
-            return;
-        }
+        return () => window.clearTimeout(handle);
+    }, [needle]);
 
-        const controller = new AbortController();
-        const handle = window.setTimeout(() => {
-            fetch(`${basePath}/pacientes?q=${encodeURIComponent(needle)}`, {
-                headers: { Accept: 'application/json' },
-                signal: controller.signal,
-            })
-                .then((response) => response.json())
-                .then((body: { patients?: PatientHit[] }) => {
-                    setResults(body.patients ?? []);
-                    setSearched(needle);
-                })
-                .catch(() => undefined);
-        }, 200);
-
-        return () => {
-            window.clearTimeout(handle);
-            controller.abort();
-        };
-    }, [basePath, fixed, needle, tooShort]);
+    /* d77: 25 per page, «Ver más» appends the next one. */
+    const paged = usePagedJson<PatientHit>(
+        fixed || tooShort || [...term].length < 2 ? null : `${basePath}/pacientes?q=${encodeURIComponent(term)}`,
+        'patients',
+    );
+    const results = paged.items;
+    const searched = paged.loaded && !paged.loading ? term : '';
 
     const choose = (patient: PatientHit) => {
         setPicked(patient);
@@ -182,6 +170,7 @@ export default function RequestSurgeryModal({
                                             </span>
                                         </button>
                                     ))}
+                                    {paged.hasMore ? <LoadMoreButton loading={paged.loadingMore} onClick={paged.loadMore} /> : null}
                                 </div>
                             ) : null}
                         </>

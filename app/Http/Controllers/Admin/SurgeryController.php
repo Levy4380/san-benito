@@ -86,9 +86,10 @@ class SurgeryController extends Controller
     {
         $this->authorize('create', Surgery::class);
 
-        return response()->json([
-            'patients' => $surgeries->searchPatients($request->string('q')->toString()),
-        ]);
+        return response()->json($this->pageJson(
+            'patients',
+            $surgeries->searchPatients($request->string('q')->toString(), max(1, $request->integer('page', 1))),
+        ));
     }
 
     public function markRequested(Surgery $surgery, SurgeryService $surgeries): RedirectResponse

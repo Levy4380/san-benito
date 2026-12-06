@@ -49,7 +49,7 @@ class MyPatientsController extends Controller
     }
 
     /**
-     * «Vincular paciente» (d74): patients not linked to this professional yet, by name, DNI or email (2+ chars, up to 25).
+     * «Vincular paciente» (d74): patients not linked to this professional yet, by name, DNI or email (2+ chars, 25 per page, d77).
      */
     public function candidates(
         Request $request,
@@ -59,9 +59,10 @@ class MyPatientsController extends Controller
         $professional = $professionals->forUser($request->user());
         $term = $request->string('q')->toString();
 
-        return response()->json([
-            'candidates' => $links->searchRegisteredPatients($term, $professional),
-        ]);
+        return response()->json($this->pageJson(
+            'candidates',
+            $links->searchRegisteredPatients($term, $professional, page: max(1, $request->integer('page', 1))),
+        ));
     }
 
     public function store(

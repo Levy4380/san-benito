@@ -101,9 +101,10 @@ class SurgeryController extends Controller
 
         $professional = $professionals->forUser($request->user());
 
-        return response()->json([
-            'patients' => $surgeries->searchLinkedPatients($professional, $request->string('q')->toString()),
-        ]);
+        return response()->json($this->pageJson(
+            'patients',
+            $surgeries->searchLinkedPatients($professional, $request->string('q')->toString(), max(1, $request->integer('page', 1))),
+        ));
     }
 
     public function calendar(

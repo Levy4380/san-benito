@@ -21,6 +21,7 @@ Dialog behaviour (one base, `ConfirmDialog`):
 - **Confirm modal**: page-level, not `window.confirm`. Paper dialog, radius-card, hairline, `--shadow-lg`. Backdrop `--color-scrim` (`oklch(22% 0.02 255 / 0.42)`). Title display `--text-md`; message ink-2. See «Dialog actions» above.
 - **Async actions (one rule)**: create → confirmation with a summary or a form dialog; destructive → confirm `danger` (focus starts on Cerrar); **every** async action shows pending: the triggering button is disabled, `aria-busy`, and its label switches to a gerund («Guardando…», «Vinculando…»). No double submits. Data a dialog needs is loaded with `useJsonResource`; a failed load shows «No se pudieron cargar los datos.» + **Reintentar** (`ResourceState`).
 - **Pagination**: one `Pagination` (nav «Paginación»): Anterior | «Página X de Y» + total | Siguiente, outline `sm` buttons with text (never icon-only). Hidden with a single page.
+- **Load more** (`LoadMoreButton`): in pickers and dialogs whose results load as JSON, one outline `sm` button «Ver más» («Cargando…» while busy) centered under the results appends the next page; hidden when there is none.
 - **Route loader**: 3px top bar, accent → `oklch(62% 0.16 230)` gradient; main dims to 0.55 and ignores pointer while loading.
 
 ---

@@ -1,9 +1,11 @@
 import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
 import ResourceState from '@/Components/Feedback/ResourceState';
 import { Btn } from '@/Components/Form/Btn';
+import LoadMoreButton from '@/Components/Form/LoadMoreButton';
 import SearchInput from '@/Components/Form/SearchInput';
 import Empty from '@/Components/Surfaces/Empty';
-import { useJsonResource } from '@/lib/use-json-resource';
+import type { JsonResource } from '@/lib/use-json-resource';
+import { usePagedJson } from '@/lib/use-paged-json';
 import type { PatientRecord } from '@/types';
 import { router } from '@inertiajs/react';
 import { Link2 } from 'lucide-react';
@@ -13,7 +15,7 @@ type Payload = { candidates: PatientRecord[] };
 
 /**
  * «Vincular paciente» (d74): search the patients not linked to this professional yet (name, DNI or email,
- * 2+ characters) and link them one by one without leaving «Mis pacientes».
+ * 2+ characters, 25 at a time with «Ver más», d77) and link them one by one without leaving «Mis pacientes».
  */
 export default function LinkPatientDialog({ onDismiss }: { onDismiss: () => void }) {
     const [text, setText] = useState('');
@@ -27,7 +29,13 @@ export default function LinkPatientDialog({ onDismiss }: { onDismiss: () => void
     }, [text]);
 
     const ready = term.length >= 2;
-    const resource = useJsonResource<Payload>(ready ? `/my-patients/candidates?q=${encodeURIComponent(term)}` : null);
+    const paged = usePagedJson<PatientRecord>(ready ? `/my-patients/candidates?q=${encodeURIComponent(term)}` : null, 'candidates');
+    const resource: JsonResource<Payload> = {
+        data: paged.loaded ? { candidates: paged.items } : null,
+        loading: paged.loading,
+        failed: paged.failed,
+        reload: paged.reload,
+    };
 
     const link = (patient: PatientRecord) => {
         if (linking !== null) {
@@ -68,34 +76,38 @@ export default function LinkPatientDialog({ onDismiss }: { onDismiss: () => void
                             candidates.length === 0 ? (
                                 <Empty className="m-0">No hay pacientes sin vincular que coincidan.</Empty>
                             ) : (
-                                <ul className="m-0 grid list-none gap-[var(--space-xs)] p-0" aria-label="Pacientes sin vincular">
-                                    {candidates.map((patient) => (
-                                        <li
-                                            key={patient.id}
-                                            className="border-rule flex items-center gap-[var(--space-sm)] rounded-[var(--radius-card)] border px-[var(--space-sm)] py-[0.6rem]"
-                                        >
-                                            <div className="min-w-0 flex-1">
-                                                <p className="font-display text-ink m-0 truncate font-semibold">{patient.name}</p>
-                                                <p className="text-ink-2 m-0 text-sm">
-                                                    <span className="font-mono">DNI {patient.dni}</span> · {patient.health_insurance ?? 'Particular'}
-                                                </p>
-                                            </div>
-                                            <Btn
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                className="shrink-0"
-                                                disabled={linking !== null}
-                                                aria-busy={linking === patient.id}
-                                                aria-label={`Vincular a ${patient.name}`}
-                                                onClick={() => link(patient)}
+                                <div className="grid gap-[var(--space-sm)]">
+                                    <ul className="m-0 grid list-none gap-[var(--space-xs)] p-0" aria-label="Pacientes sin vincular">
+                                        {candidates.map((patient) => (
+                                            <li
+                                                key={patient.id}
+                                                className="border-rule flex items-center gap-[var(--space-sm)] rounded-[var(--radius-card)] border px-[var(--space-sm)] py-[0.6rem]"
                                             >
-                                                <Link2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                                {linking === patient.id ? 'Vinculando…' : 'Vincular'}
-                                            </Btn>
-                                        </li>
-                                    ))}
-                                </ul>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="font-display text-ink m-0 truncate font-semibold">{patient.name}</p>
+                                                    <p className="text-ink-2 m-0 text-sm">
+                                                        <span className="font-mono">DNI {patient.dni}</span> ·{' '}
+                                                        {patient.health_insurance ?? 'Particular'}
+                                                    </p>
+                                                </div>
+                                                <Btn
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="shrink-0"
+                                                    disabled={linking !== null}
+                                                    aria-busy={linking === patient.id}
+                                                    aria-label={`Vincular a ${patient.name}`}
+                                                    onClick={() => link(patient)}
+                                                >
+                                                    <Link2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                                    {linking === patient.id ? 'Vinculando…' : 'Vincular'}
+                                                </Btn>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    {paged.hasMore ? <LoadMoreButton loading={paged.loadingMore} onClick={paged.loadMore} /> : null}
+                                </div>
                             )
                         }
                     </ResourceState>

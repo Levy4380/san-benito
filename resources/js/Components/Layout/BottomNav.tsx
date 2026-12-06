@@ -4,14 +4,13 @@ import { focusVisibleClass } from '@/lib/clinico-control';
 import {
     bottomTabsFor,
     isActiveRoute,
+    isNavGroup,
+    isNavSection,
     navFor,
     overflowNav,
     roleLabelFor,
     surgeryListBase,
     surgerySection,
-    isNavGroup,
-    isNavSection,
-    type BottomTab,
     type NavEntry,
 } from '@/lib/nav';
 import { primaryRole } from '@/lib/roles';
@@ -23,11 +22,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 const tabClass = cn(
     'text-ink-2 flex min-w-0 flex-1 flex-col items-center justify-center gap-[0.15rem] rounded-full border-0 bg-transparent px-[0.35rem] py-[0.3rem] text-[0.75rem] leading-[1.1] font-medium no-underline',
-    'duration-short hover:text-ink transition-[background-color,color] ease-out',
+    'hover:text-ink transition-colors duration-[380ms] ease-out motion-reduce:transition-none',
     focusVisibleClass,
 );
-/** Active tab: the soft accent fill wraps icon and label together. */
-const tabActiveClass = 'bg-accent-soft font-semibold text-accent hover:text-accent';
+/** Active tab: accent label; its icon rises in the bubble (see `TabIcon`). */
+const tabActiveClass = 'font-semibold text-accent hover:text-accent';
 
 /** Matches the sheet-down keyframe in app.css: the «Más» sheet unmounts once it has slid out. */
 const SHEET_EXIT_MS = 200;
@@ -35,9 +34,9 @@ const SHEET_EXIT_MS = 200;
 type SheetState = 'closed' | 'open' | 'closing';
 
 /**
- * Phone / tablet navigation (<1200px): Inicio as a raised icon-only circle at the left, the role's
- * daily destinations, and «Más», always at thumb reach. «Más» slides up a sheet with the rest of
- * the map and the account.
+ * Phone / tablet navigation (<1200px): Inicio, the role's daily destinations, and «Más», always at
+ * thumb reach. The current one lifts its icon into a white circle that rises above the bar. «Más»
+ * slides up a sheet with the rest of the map and the account.
  */
 export default function BottomNav() {
     const page = usePage<SharedData>();
@@ -61,11 +60,10 @@ export default function BottomNav() {
     }
 
     const tabs = bottomTabsFor(user.roles, user.permissions);
-    const home = tabs.find((tab) => tab.home);
-    const rest = tabs.filter((tab) => !tab.home);
     const more = overflowNav(navFor(user.permissions), tabs);
     const tabActive = tabs.some((tab) => tab.match(path));
     const moreOpen = sheet !== 'closed';
+    const moreActive = moreOpen || !tabActive;
 
     const closeSheet = () => {
         if (sheet !== 'open') {
@@ -89,14 +87,13 @@ export default function BottomNav() {
                 className="bg-paper relative z-[60] shrink-0 rounded-[var(--app-radius)] px-[var(--space-3xs)] pb-[var(--safe-bottom)] min-[1200px]:hidden"
             >
                 <ul className="m-0 flex h-[var(--bottom-nav-h)] list-none items-stretch gap-[0.15rem] p-[0.2rem]">
-                    {home ? <HomeTab tab={home} active={home.match(path)} /> : null}
-                    {rest.map((tab) => {
+                    {tabs.map((tab) => {
                         const active = tab.match(path);
 
                         return (
                             <li key={tab.href} className="flex min-w-0 flex-1">
                                 <Link href={tab.href} aria-current={active ? 'page' : undefined} className={cn(tabClass, active && tabActiveClass)}>
-                                    <TabIcon>
+                                    <TabIcon active={active}>
                                         <tab.icon className="size-[1.25rem]" aria-hidden strokeWidth={active ? 2.4 : 2} />
                                     </TabIcon>
                                     <span className="max-w-full truncate">{tab.label}</span>
@@ -109,10 +106,10 @@ export default function BottomNav() {
                             type="button"
                             aria-haspopup="dialog"
                             aria-expanded={moreOpen}
-                            className={cn(tabClass, 'cursor-pointer', (moreOpen || !tabActive) && tabActiveClass)}
+                            className={cn(tabClass, 'cursor-pointer', moreActive && tabActiveClass)}
                             onClick={() => setSheet('open')}
                         >
-                            <TabIcon>
+                            <TabIcon active={moreActive}>
                                 <Menu className="size-[1.25rem]" aria-hidden strokeWidth={2} />
                             </TabIcon>
                             <span>Más</span>
@@ -139,50 +136,36 @@ export default function BottomNav() {
 }
 
 /**
- * Inicio: a white circle that rises above the bar. The paper-2 ring matches the shell gap, so the
- * bar reads as notched around it; the accent border marks it as the current page.
+ * The tab icon. On the current tab it sits in a white circle lifted above the bar's top edge; the
+ * paper-2 ring matches the shell gap, so the bar reads as notched around it. The circle is always
+ * rendered (invisible when idle) so moving the current page animates the old bubble down and the
+ * new one up.
  */
-function HomeTab({ tab, active }: { tab: BottomTab; active: boolean }) {
+function TabIcon({ active, children }: { active: boolean; children: ReactNode }) {
     return (
-        <li className="relative flex w-[4.25rem] shrink-0 justify-center">
-            <Link
-                href={tab.href}
-                aria-label={tab.label}
-                aria-current={active ? 'page' : undefined}
+        <span className="relative grid h-[1.375rem] w-full place-items-center">
+            <span
                 className={cn(
-                    'bg-paper text-accent absolute top-[-1.25rem] left-1/2 grid size-[3.625rem] -translate-x-1/2 place-items-center rounded-full border no-underline',
-                    'duration-short shadow-[0_0_0_5px_var(--color-paper-2),0_6px_14px_oklch(22%_0.02_255/0.16)] transition-[border-color] ease-out',
-                    active ? 'border-accent border-2' : 'border-rule',
-                    focusVisibleClass,
+                    'absolute top-1/2 left-1/2 grid size-[3.125rem] -translate-x-1/2 place-items-center rounded-full border-2',
+                    'ease-bubble transition-[translate,background-color,border-color,box-shadow] duration-[380ms] motion-reduce:transition-none',
+                    active
+                        ? 'bg-paper border-accent -translate-y-[calc(50%+1rem)] shadow-[0_0_0_5px_var(--color-paper-2),0_6px_14px_oklch(22%_0.02_255/0.16)]'
+                        : '-translate-y-1/2 border-transparent bg-transparent shadow-[0_0_0_0_transparent,0_0_0_transparent]',
                 )}
             >
-                <tab.icon className="size-[1.6rem]" aria-hidden strokeWidth={active ? 2.4 : 2} />
-            </Link>
-        </li>
+                {children}
+            </span>
+        </span>
     );
 }
 
-function TabIcon({ children }: { children: ReactNode }) {
-    return <span className="grid h-[1.375rem] place-items-center">{children}</span>;
-}
-
 const rowClass = cn(
-    'flex min-h-[var(--control-h)] w-full min-w-0 items-center gap-[0.6rem] rounded-md px-[0.75rem] text-[length:var(--text-md)] text-ink no-underline hover:bg-paper-2',
+    'text-ink hover:bg-paper-2 flex min-h-[var(--control-h)] w-full min-w-0 items-center gap-[0.6rem] rounded-md px-[0.75rem] text-[length:var(--text-md)] no-underline',
     focusVisibleClass,
 );
 const activeClass = 'bg-accent text-accent-ink hover:bg-accent';
 
-function MoreList({
-    entries,
-    path,
-    url,
-    counts,
-}: {
-    entries: NavEntry[];
-    path: string;
-    url: string;
-    counts: SharedData['surgeryNavCounts'];
-}) {
+function MoreList({ entries, path, url, counts }: { entries: NavEntry[]; path: string; url: string; counts: SharedData['surgeryNavCounts'] }) {
     const section = surgerySection(url, path);
 
     return (
@@ -192,7 +175,12 @@ function MoreList({
                     return (
                         <MoreGroup key={item.id} label={item.label}>
                             {item.items.map((link) => (
-                                <MoreLink key={link.href} href={link.href} active={isActiveRoute(path, link.href)} icon={<link.icon className="size-[1.1rem] shrink-0" aria-hidden />}>
+                                <MoreLink
+                                    key={link.href}
+                                    href={link.href}
+                                    active={isActiveRoute(path, link.href)}
+                                    icon={<link.icon className="size-[1.1rem] shrink-0" aria-hidden />}
+                                >
                                     {link.label}
                                 </MoreLink>
                             ))}
@@ -206,7 +194,11 @@ function MoreList({
                     return (
                         <MoreGroup key={item.id} label={item.label}>
                             {item.href ? (
-                                <MoreLink href={item.href} active={path === item.href} icon={<item.icon className="size-[1.1rem] shrink-0" aria-hidden />}>
+                                <MoreLink
+                                    href={item.href}
+                                    active={path === item.href}
+                                    icon={<item.icon className="size-[1.1rem] shrink-0" aria-hidden />}
+                                >
                                     Calendario
                                 </MoreLink>
                             ) : null}
@@ -231,7 +223,12 @@ function MoreList({
                 }
 
                 return (
-                    <MoreLink key={item.href} href={item.href} active={isActiveRoute(path, item.href)} icon={<item.icon className="size-[1.1rem] shrink-0" aria-hidden />}>
+                    <MoreLink
+                        key={item.href}
+                        href={item.href}
+                        active={isActiveRoute(path, item.href)}
+                        icon={<item.icon className="size-[1.1rem] shrink-0" aria-hidden />}
+                    >
                         {item.label}
                     </MoreLink>
                 );
@@ -243,7 +240,7 @@ function MoreList({
 function MoreGroup({ label, children }: { label: string; children: ReactNode }) {
     return (
         <section className="grid gap-[0.15rem]">
-            <h3 className="m-0 px-[0.75rem] pb-[0.15rem] font-sans text-xs font-semibold tracking-[0.04em] text-ink-2 uppercase">{label}</h3>
+            <h3 className="text-ink-2 m-0 px-[0.75rem] pb-[0.15rem] font-sans text-xs font-semibold tracking-[0.04em] uppercase">{label}</h3>
             {children}
         </section>
     );

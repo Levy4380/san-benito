@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
  * One payload for every slot picker (patient, the agenda owner, staff). What changes per viewer is
  * decided here, by capability (D10), so the client only reads flags:
  * - `offerMode`: `all` (every free slot, d42/d45) or `first-per-day` (patient, d39);
- * - `canOverbook`: staff with `appointments.overbook`, or the owner with `own.appointments.overbook` (d59, d65), may
+ * - `canOverbook`: staff with `appointments.overbook`, or the owner with `own.appointments.overbook` (d59, d66), may
  *   book outside windows (sobreturno); patients never;
  * - `timeline`: windows + bookings of the day, only for staff and the owner.
  */

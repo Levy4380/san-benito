@@ -12,7 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** Reprogramar turno (d51): staff any appointment, the professional their own agenda; both may overbook (d65). */
+/** Reprogramar turno (d51): staff any appointment, the professional their own agenda; both may overbook (d66). */
 class AppointmentRescheduleController extends Controller
 {
     public function options(Request $request, Appointment $appointment, AgendaService $agenda): JsonResponse
@@ -53,7 +53,7 @@ class AppointmentRescheduleController extends Controller
         ]);
     }
 
-    /** d65: staff with `appointments.overbook`, or the professional of that agenda with `own.appointments.overbook`. */
+    /** d66: staff with `appointments.overbook`, or the professional of that agenda with `own.appointments.overbook`. */
     private function mayOverbook(User $user, Appointment $appointment): bool
     {
         if (Permission::AppointmentsReschedule->allows($user) && Permission::AppointmentsOverbook->allows($user)) {

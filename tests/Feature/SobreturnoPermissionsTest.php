@@ -15,7 +15,7 @@ use Tests\Concerns\CreatesDomainUsers;
 use Tests\TestCase;
 
 /**
- * d65 — Turno dentro de franja: admin, professional (su agenda) y paciente (reserva). Sobreturno (fuera de
+ * d66 — Turno dentro de franja: admin, professional (su agenda) y paciente (reserva). Sobreturno (fuera de
  * franja): solo admin (`appointments.overbook`) y el professional en su propia agenda (`own.appointments.overbook`).
  */
 class SobreturnoPermissionsTest extends TestCase

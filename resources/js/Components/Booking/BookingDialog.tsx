@@ -24,7 +24,7 @@ type Props = {
 /**
  * Pick day + slot for a professional, then confirm (`BookingConfirmDialog`). Same component for the
  * agenda owner and staff: `slot-options` says what each one may offer (d42, d45). Inside a franja the
- * timeline offers «+ Asignar turno»; outside every franja, with `canOverbook`, «+ Asignar sobreturno» (d65),
+ * timeline offers «+ Asignar turno»; outside every franja, with `canOverbook`, «+ Asignar sobreturno» (d66),
  * so a day without franjas still lets the doctor or staff pick any free time.
  */
 export default function BookingDialog({ professionalId, patient, onDismiss }: Props) {

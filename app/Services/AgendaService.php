@@ -249,7 +249,7 @@ class AgendaService
                 ->with(['patient', 'specialty', 'professional.specialties'])
                 ->orderBy('starts_at')
                 ->get(),
-            /* d61/d65: the professional's scheduled surgeries block the day (no sobreturno over them). */
+            /* d61/d66: the professional's scheduled surgeries block the day (no sobreturno over them). */
             'surgeries' => Surgery::query()
                 ->with(['patient'])
                 ->scheduledForProfessionalOverlapping($professional->id, $dayStart, $dayEnd)

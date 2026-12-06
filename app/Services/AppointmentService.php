@@ -98,7 +98,7 @@ class AppointmentService
     /**
      * The professional books a linked patient on their own agenda. A free calculated slot only inserts the
      * appointment; any other future start becomes a sobreturno (short window + insert, same contract as
-     * staff, d59) when the professional may overbook (`own.appointments.overbook`, d65).
+     * staff, d59) when the professional may overbook (`own.appointments.overbook`, d66).
      *
      * @return array{appointment: Appointment, overbook: bool}
      */
@@ -135,7 +135,7 @@ class AppointmentService
 
     /**
      * Staff books a slot for any patient. If `$startsAt` is already a free calculated slot, only inserts the
-     * appointment. Otherwise, with `$allowOverbook` (`appointments.overbook`, d65), creates a short window of
+     * appointment. Otherwise, with `$allowOverbook` (`appointments.overbook`, d66), creates a short window of
      * `slot_duration_minutes` (sobreturno) and then inserts. The professional_patient link is created if missing.
      *
      * @return array{appointment: Appointment, overbook: bool}
@@ -214,7 +214,7 @@ class AppointmentService
     /**
      * Moves a reservation that has not started to another slot of the same professional (d51): UPDATE of the
      * same row (keeps id, patient, specialty; clears the attendance mark). `$allowOverbook` (staff, or the
-     * professional of the agenda, d65): a start
+     * professional of the agenda, d66): a start
      * outside every window becomes a sobreturno (short window + move), same contract as `assignAsStaff`.
      *
      * @return array{appointment: Appointment, overbook: bool}

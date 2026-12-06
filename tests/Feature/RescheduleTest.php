@@ -55,7 +55,7 @@ class RescheduleTest extends TestCase
         $own = $this->appointmentAt('2026-12-02 09:00:00', $professional);
         $staff = $this->appointmentAt('2026-12-02 09:20:00', $professional);
 
-        // d65: the professional manages their own agenda freely, also outside every franja.
+        // d66: the professional manages their own agenda freely, also outside every franja.
         $this->actingAs($professional->user)
             ->patch("/appointments/{$own->id}/reschedule", ['starts_at' => '2026-12-02 15:00:00'])
             ->assertSessionHasNoErrors()

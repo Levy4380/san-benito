@@ -72,7 +72,7 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
             key: patient.id,
             title: patient.name,
             ...patientCard(patient),
-            /* Three actions: Ficha, Asignar (turno or sobreturno, d65) and Solicitar (cirugía). */
+            /* Three actions: Ficha, Asignar (turno or sobreturno, d66) and Solicitar (cirugía). */
             actions: [
                 { kind: 'info' as const, name: patient.name, label: 'Ficha', onClick: () => setInfoId(patient.id) },
                 { kind: 'assign' as const, short: true, onClick: () => setAssigning(patient) },

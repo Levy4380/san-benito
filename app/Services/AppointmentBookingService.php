@@ -11,9 +11,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * One entry point for every booking (D10: decided by capability, never by route or payload shape):
- * - staff (`appointments.assign`): any patient, free slot; sobreturno with `appointments.overbook` (d65);
+ * - staff (`appointments.assign`): any patient, free slot; sobreturno with `appointments.overbook` (d66);
  * - the professional of the agenda (`own.appointments.assign`): linked patients, free slot; sobreturno with
- *   `own.appointments.overbook` (d59, d65);
+ *   `own.appointments.overbook` (d59, d66);
  * - patient (`appointments.book`): themselves, first offerable slot of the day (d39). Never outside a franja.
  */
 class AppointmentBookingService

@@ -11,8 +11,7 @@ import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import Catalog from '@/Components/Surfaces/Catalog';
-import { CatalogActionButton } from '@/Components/Surfaces/CatalogCard';
-import { TableActions, TableRecordButtons } from '@/Components/Surfaces/DataTable';
+import { TableActionGrid } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
@@ -84,46 +83,29 @@ export default function AdminPatients({ patients, healthInsurances, professional
                             rowKey: (patient) => patient.id,
                             columns: [
                                 {
-                                    key: 'record',
-                                    header: 'Ficha y agenda',
-                                    srHeader: true,
+                                    key: 'actions',
+                                    header: 'Acciones',
                                     fit: true,
                                     cell: (patient) => (
-                                        <TableRecordButtons
-                                            name={patient.name}
-                                            onInfo={() => setInfoId(patient.id)}
-                                            onAgenda={() => setAgendaId(patient.id)}
+                                        <TableActionGrid
+                                            columns={[
+                                                [
+                                                    { kind: 'info', name: patient.name, label: 'Ver ficha', onClick: () => setInfoId(patient.id) },
+                                                    { kind: 'agenda', name: patient.name, onClick: () => setAgendaId(patient.id) },
+                                                ],
+                                                [
+                                                    ...(canAssign ? [{ kind: 'assign' as const, onClick: () => setAssigning(patient) }] : []),
+                                                    ...(canRequestSurgery
+                                                        ? [{ kind: 'surgery' as const, name: patient.name, onClick: () => setRequesting(patient) }]
+                                                        : []),
+                                                ],
+                                            ]}
                                         />
                                     ),
                                 },
                                 { key: 'name', header: 'Nombre', primary: true, cell: (patient) => patient.name },
                                 { key: 'dni', header: 'DNI', mono: true, fit: true, cell: (patient) => patient.dni },
                                 { key: 'health_insurance', header: 'Obra social', cell: (patient) => patient.health_insurance ?? 'Particular' },
-                                ...(canAssign || canRequestSurgery
-                                    ? [
-                                          {
-                                              key: 'actions',
-                                              header: 'Acciones',
-                                              fit: true,
-                                              cell: (patient: PatientRecord) => (
-                                                  <TableActions>
-                                                      {canAssign ? (
-                                                          <CatalogActionButton
-                                                              action={{ kind: 'assign', onClick: () => setAssigning(patient) }}
-                                                              full
-                                                          />
-                                                      ) : null}
-                                                      {canRequestSurgery ? (
-                                                          <CatalogActionButton
-                                                              action={{ kind: 'surgery', name: patient.name, onClick: () => setRequesting(patient) }}
-                                                              full
-                                                          />
-                                                      ) : null}
-                                                  </TableActions>
-                                              ),
-                                          },
-                                      ]
-                                    : []),
                             ],
                         }}
                         primary={<SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />}

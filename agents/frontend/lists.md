@@ -25,12 +25,11 @@ In listings with `Filters` / `Catalog` the stage card does not stack every filte
 
 - Surface: hairline, radius-card, paper; scrolls inside the results recuadro (sideways on phones, with tighter cells; the view switch shows on phones when there is a table); header row sticky on `paper-2`, `text-xs` ink-2.
 - Rows: hairline between them, hover `--color-hover-ink`. Primary column (name): Inter Tight 600. Identifiers: mono. Button columns `fit` (shrink to content, no wrap).
-- `TableRecordButtons`: record column, **Ver ficha** on top and **Ver agenda** below, same width. Without agenda: one outline button of double height, icon above the text.
-- `TableActions`: action buttons stacked (one on top of the other, same width), `btn-sm`, full labels (`CatalogActionButton` with `full`).
+- `TableActionGrid`: every action of a row in one cell, a 2×2 grid filled column by column (e.g. [Ver ficha / Ver agenda] · [Asignar turno / Solicitar cirugía]). A column with a single action spans both rows: one button of double height, icon above the text. Buttons use `CatalogActionButton` with `full` (full labels).
 
 ## Person actions are all outline
 
-Every action button of a person card or table row (`CatalogActionButton`, `TableRecordButtons`) is `outline`: white, accent fill on hover. None weighs more than another, so none is filled.
+Every action button of a person card or table row (`CatalogActionButton`, `TableActionGrid`) is `outline`: white, accent fill on hover. None weighs more than another, so none is filled.
 
 ## Card (structured `CatalogCard`)
 

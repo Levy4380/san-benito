@@ -1,6 +1,5 @@
-import { Btn } from '@/Components/Form/Btn';
+import { CatalogActionButton, type CatalogAction } from '@/Components/Surfaces/CatalogCard';
 import { cn } from '@/lib/utils';
-import { CalendarDays, IdCard } from 'lucide-react';
 import type { Key, ReactNode } from 'react';
 
 export type DataTableColumn<T> = {
@@ -82,50 +81,28 @@ export default function DataTable<T>({ columns, rows, rowKey, label, className }
     );
 }
 
-type RecordButtonsProps = {
-    /** Person's name for the accessible labels. */
-    name: string;
-    onInfo: () => void;
-    /** Without agenda (the viewer cannot see it) the «Ver ficha» button is alone, double height, icon over the text. */
-    onAgenda?: () => void;
-};
-
-/** First column of a person table: «Ver ficha» on top, «Ver agenda» below. */
-export function TableRecordButtons({ name, onInfo, onAgenda }: RecordButtonsProps) {
-    const infoIcon = <IdCard className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />;
-
-    if (!onAgenda) {
-        return (
-            <Btn
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-[calc(var(--control-h-sm)*2+0.35rem)] w-full flex-col gap-[0.2rem] py-[0.35rem]"
-                aria-label={`Ver ficha de ${name}`}
-                title={`Ver ficha de ${name}`}
-                onClick={onInfo}
-            >
-                {infoIcon}
-                Ver ficha
-            </Btn>
-        );
-    }
+/**
+ * Every action of a row together (d67): a 2×2 grid filled column by column, e.g. [Ver ficha / Ver agenda] ·
+ * [Asignar turno / Solicitar cirugía]. A column with a single action grows to both rows (icon above the text).
+ */
+export function TableActionGrid({ columns }: { columns: CatalogAction[][] }) {
+    const groups = columns.filter((group) => group.length > 0);
 
     return (
-        <div className="flex flex-col items-stretch gap-[0.35rem]">
-            <Btn type="button" size="sm" variant="outline" aria-label={`Ver ficha de ${name}`} title={`Ver ficha de ${name}`} onClick={onInfo}>
-                {infoIcon}
-                Ver ficha
-            </Btn>
-            <Btn type="button" size="sm" variant="outline" aria-label={`Ver agenda de ${name}`} title={`Ver agenda de ${name}`} onClick={onAgenda}>
-                <CalendarDays className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                Ver agenda
-            </Btn>
+        <div className="grid [grid-auto-columns:minmax(max-content,1fr)] grid-flow-col grid-rows-2 gap-[0.35rem]">
+            {groups.flatMap((group, column) =>
+                group.length === 1 ? (
+                    <div key={`${column}-0`} className="row-span-2 grid *:h-full! *:w-full *:flex-col *:gap-[0.2rem] *:py-[0.35rem]">
+                        <CatalogActionButton action={group[0]} full />
+                    </div>
+                ) : (
+                    group.slice(0, 2).map((action, row) => (
+                        <div key={`${column}-${row}`} className="grid *:w-full">
+                            <CatalogActionButton action={action} full />
+                        </div>
+                    ))
+                ),
+            )}
         </div>
     );
-}
-
-/** Actions cell: buttons stacked, one on top of the other, same width. */
-export function TableActions({ children }: { children: ReactNode }) {
-    return <div className="flex flex-col items-stretch gap-[0.35rem]">{children}</div>;
 }

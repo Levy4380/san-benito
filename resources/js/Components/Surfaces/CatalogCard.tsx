@@ -62,8 +62,8 @@ const infoPhoneClass = 'max-md:w-[var(--control-h-sm)] max-md:px-0';
  */
 export function CatalogActionButton({ action, full = false }: { action: CatalogAction; full?: boolean }) {
     if (action.kind === 'info') {
-        const aria = action.name ? `Abrir ficha de ${action.name}` : 'Abrir ficha';
         const label = action.label ?? 'Abrir ficha';
+        const aria = action.name ? `${label} de ${action.name}` : label;
         const icon = <IdCard className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />;
 
         if ('onClick' in action) {

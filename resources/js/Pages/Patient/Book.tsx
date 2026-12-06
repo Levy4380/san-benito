@@ -10,7 +10,7 @@ import SearchInput from '@/Components/Form/SearchInput';
 import CatalogCard from '@/Components/Surfaces/CatalogCard';
 import Empty from '@/Components/Surfaces/Empty';
 import Results, { ResultList } from '@/Components/Surfaces/Results';
-import { focusVisibleClass } from '@/lib/clinico-control';
+import { choiceTileClass, focusVisibleClass } from '@/lib/clinico-control';
 import { formatDateLabel, shortDateLabel, wallTime } from '@/lib/datetime';
 import { specialtyChip, specialtyNames } from '@/lib/specialties';
 import { cn } from '@/lib/utils';
@@ -238,20 +238,20 @@ function CoverageStep({ insurance, onPick }: { insurance: { id: number; name: st
 
 function CoverageButton({ icon: Icon, label, onClick, delay = false }: { icon: LucideIcon; label: string; onClick: () => void; delay?: boolean }) {
     return (
-        <CatalogCard
+        <button
+            type="button"
+            onClick={onClick}
             className={cn(
-                'items-center justify-center gap-[0.75rem] text-center transition-[border-color,background-color,transform,box-shadow] md:min-h-[9.5rem] md:hover:-translate-y-[3px] md:hover:shadow-md',
-                'max-md:min-h-[4.5rem] max-md:flex-row max-md:justify-start max-md:text-left',
+                choiceTileClass,
+                'gap-[0.75rem] px-[var(--space-sm)] py-[0.7rem] text-center md:min-h-[9.5rem] md:flex-col',
+                'max-md:min-h-[4.5rem] max-md:justify-start max-md:text-left',
                 'motion-safe:animate-[rise-in_340ms_var(--ease-out)_both]',
                 delay && 'motion-safe:[animation-delay:60ms]',
             )}
-            onClick={onClick}
         >
-            <span className="bg-accent-soft !text-accent flex size-[3.25rem] shrink-0 items-center justify-center rounded-[0.85rem] max-md:size-[2.75rem]">
-                <Icon className="size-[1.6rem] max-md:size-[1.35rem]" aria-hidden strokeWidth={1.75} />
-            </span>
-            <strong className="min-w-0 truncate !text-[length:var(--text-lg)]">{label}</strong>
-        </CatalogCard>
+            <Icon className="size-[1.75rem] shrink-0 max-md:size-[1.5rem]" aria-hidden strokeWidth={1.75} />
+            <strong className="font-display min-w-0 truncate text-[length:var(--text-lg)] font-semibold">{label}</strong>
+        </button>
     );
 }
 

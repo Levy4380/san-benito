@@ -66,6 +66,16 @@ Leading glyph is Lucide `ChevronLeft` (`1.05em`, `shrink-0`) so it scales with t
 Full width, slightly taller than `--control-h` (+0.25rem), `--text-md`, weight 600.
 First is primary; the rest outline. A secondary row is a 2- or 3-col grid of outline buttons at weight 500.
 
+## Choice tile — paso previo (`choiceTileClass`)
+
+The option tiles of a start step («¿Cómo querés buscar?», «Elegí tu cobertura», any first choice of a buscador or wizard) are **buttons, not cards**. Use `choiceTileClass` from `@/lib/clinico-control`:
+
+- Idle: border `--color-rule`, **no fill** (transparent), icon and label `--color-ink`. The icon is a bare Lucide glyph (`currentColor`), no tinted circle or square behind it.
+- Hover: fills accent like every button (`bg-accent`, `border-accent`, text and icon `--color-accent-ink`). Active: 1px down.
+- Layout (icon above label, sizes, rise-in animation) is added by the caller; do not add lift, shadow or `bg-paper`.
+
+Result lists (rows/cards that show data) keep `CatalogCard`; only the choice of a start step uses this tile.
+
 ## Dialog actions
 
 See [dialogs.md](dialogs.md).

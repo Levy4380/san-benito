@@ -29,6 +29,7 @@ use App\Http\Controllers\MyPatientsController;
 use App\Http\Controllers\PatientBookingDoneController;
 use App\Http\Controllers\PatientHomeController;
 use App\Http\Controllers\PatientProfileController;
+use App\Http\Controllers\Patient\SearchController as PatientSearchHubController;
 use App\Http\Controllers\PatientSearchController;
 use App\Http\Controllers\Professional\AppointmentSearchController as ProfessionalAppointmentSearchController;
 use App\Http\Controllers\Professional\SurgeryController as ProfessionalSurgeryController;
@@ -206,10 +207,15 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware(Permission::middleware(Permission::OwnAppointmentsView))->group(function () {
             Route::get('/mis-turnos', [MyAppointmentsController::class, 'index'])->name('my-appointments');
-            Route::get('/mis-turnos/historial', [MyAppointmentsController::class, 'history'])->name('my-appointments.history');
+            Route::get('/buscar/mis-turnos', [PatientSearchHubController::class, 'appointments'])->name('search.my-appointments');
+            Route::get('/mis-turnos/historial', fn () => redirect()->route('patient.search.my-appointments'))->name('legacy.history.my-appointments');
             Route::get('/mis-turnos/{appointment}/calendario.ics', [PatientBookingDoneController::class, 'calendar'])
                 ->whereNumber('appointment')
                 ->name('my-appointments.calendar');
+        });
+
+        Route::middleware(Permission::middleware(Permission::OwnPatientSurgeriesView))->group(function () {
+            Route::get('/buscar/mis-cirugias', [PatientSearchHubController::class, 'surgeries'])->name('search.my-surgeries');
         });
 
         Route::middleware(Permission::middleware(Permission::ProfessionalsBrowse))->group(function () {

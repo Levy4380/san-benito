@@ -4,6 +4,7 @@ export const Permission = {
     ProfessionalsBrowse: 'professionals.browse',
     AppointmentsBook: 'appointments.book',
     OwnAppointmentsView: 'own.appointments.view',
+    OwnPatientSurgeriesView: 'own.patient_surgeries.view',
     OwnAppointmentsCancel: 'own.appointments.cancel',
     OwnAppointmentsAssign: 'own.appointments.assign',
     OwnAppointmentsAttendance: 'own.appointments.attendance',

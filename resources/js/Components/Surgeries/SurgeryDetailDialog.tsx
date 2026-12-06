@@ -6,7 +6,7 @@ import { Btn } from '@/Components/Form/Btn';
 import { appointmentStarted, appointmentStatus } from '@/lib/appointment-status';
 import { formatDateLabel } from '@/lib/datetime';
 import { hasPermission, Permission } from '@/lib/permissions';
-import { canSeeAppointmentProfessional } from '@/lib/roles';
+import { canSeeAppointmentPatient, canSeeAppointmentProfessional } from '@/lib/roles';
 import { SURGERY_ATTENDANCE_LABEL, SURGERY_STATUS_LABEL, surgeryRange } from '@/lib/surgery';
 import type { SharedData, SurgeryRecord, SurgerySection } from '@/types';
 import { router, usePage } from '@inertiajs/react';
@@ -104,6 +104,8 @@ export default function SurgeryDetailDialog({
     const patient = surgery.patient;
     const professional = surgery.professional;
     const showProfessional = canSeeAppointmentProfessional(auth.user?.roles ?? []);
+    /* The patient (d83) is looking at their own cirugía: no «Paciente» block. */
+    const showPatient = canSeeAppointmentPatient(auth.user?.roles ?? []);
     const scheduled = surgery.starts_at && surgery.ends_at ? { starts: surgery.starts_at, ends: surgery.ends_at } : null;
 
     return (
@@ -135,14 +137,16 @@ export default function SurgeryDetailDialog({
                         ],
                     ]}
                 />
-                <DetailBlock
-                    title="Paciente"
-                    rows={[
-                        ['Nombre', patient?.name ?? ''],
-                        ['DNI', patient?.dni ?? ''],
-                        ['Correo', patient?.email ?? ''],
-                    ]}
-                />
+                {showPatient ? (
+                    <DetailBlock
+                        title="Paciente"
+                        rows={[
+                            ['Nombre', patient?.name ?? ''],
+                            ['DNI', patient?.dni ?? ''],
+                            ['Correo', patient?.email ?? ''],
+                        ]}
+                    />
+                ) : null}
                 {showProfessional ? (
                     <DetailBlock
                         title="Profesional"

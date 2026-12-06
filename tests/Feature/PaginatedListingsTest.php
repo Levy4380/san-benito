@@ -144,10 +144,10 @@ class PaginatedListingsTest extends TestCase
         }
 
         $this->actingAs($patient->user)
-            ->get('/paciente/mis-turnos/historial')
+            ->get('/paciente/buscar/mis-turnos?by=specialty&specialty_id='.$specialtyId)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('Appointments/History')
+                ->component('Patient/AppointmentSearch')
                 ->has('appointments.data', 25)
                 ->where('appointments.total', 26)
                 ->where('appointments.data.0.starts_at', fn (string $value) => str_starts_with($value, now()->subDay()->toDateString())));

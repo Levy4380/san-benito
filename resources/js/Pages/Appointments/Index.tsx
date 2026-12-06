@@ -8,7 +8,7 @@ import { Btn } from '@/Components/Form/Btn';
 import { addDays, formatDateLabel, wallDate } from '@/lib/datetime';
 import type { AppointmentRecord } from '@/types';
 import { Head, Link } from '@inertiajs/react';
-import { History, NotebookPen } from 'lucide-react';
+import { NotebookPen } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
@@ -19,8 +19,8 @@ type Props = {
 
 /**
  * «Mis turnos» (d65): the shared `Agenda` — « [fecha ▾] », the 7-day strip (dot = day with a turno) and the day —
- * from today on, with today selected on arrival; the week when it has room (d68). Past turnos live in
- * «Historial de turnos».
+ * from today on, with today selected on arrival; the week when it has room (d68). Past turnos live in the
+ * sidebar Buscador › Mis turnos (d83).
  */
 export default function MyAppointments({ appointments, today, now }: Props) {
     const days = appointments.map((appointment) => wallDate(appointment.starts_at));
@@ -61,12 +61,6 @@ export default function MyAppointments({ appointments, today, now }: Props) {
                         title="Mis turnos"
                         actions={
                             <>
-                                <Btn variant="outline" asChild>
-                                    <Link href="/paciente/mis-turnos/historial">
-                                        <History className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                        Historial de turnos
-                                    </Link>
-                                </Btn>
                                 <Btn asChild>
                                     <Link href="/paciente/reserva">
                                         <NotebookPen className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />

@@ -94,8 +94,6 @@ export default function AdminProfessionals({ professionals: professionalPage, sp
                         onApply={apply}
                         page={professionalPage}
                         pageLabel="profesionales"
-                        searched={hasFilters}
-                        onClear={() => router.get('/admin/profesionales', {}, { preserveState: false })}
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}
                         table={{
                             label: 'Profesionales',

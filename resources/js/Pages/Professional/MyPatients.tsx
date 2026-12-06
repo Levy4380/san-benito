@@ -79,8 +79,6 @@ export default function MyPatients({ patients: page, candidates, healthInsurance
                         onApply={apply}
                         page={page}
                         pageLabel="pacientes"
-                        searched={hasFilters}
-                        onClear={() => router.get('/profesional/mis-pacientes', {}, { preserveState: false })}
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no tenés pacientes vinculados.'}
                         table={{
                             label: 'Mis pacientes',

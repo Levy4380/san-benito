@@ -1,4 +1,4 @@
-import PageHeader from '@/Components/Common/PageHeader';
+import PageHeader, { ActionLabel } from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { useConfirm } from '@/Components/Feedback/ConfirmModal';
@@ -9,8 +9,8 @@ import SearchInput from '@/Components/Form/SearchInput';
 import type { SearchCriterion } from '@/Components/Search/SearchCriteria';
 import SurgerySearchPanel from '@/Components/Search/SurgerySearchPanel';
 import Empty from '@/Components/Surfaces/Empty';
-import Filters, { type FilterValues } from '@/Components/Surfaces/Filters';
-import Pagination from '@/Components/Surfaces/Pagination';
+import Filters, { filterChips, type FilterValues } from '@/Components/Surfaces/Filters';
+import Pagination, { ListSummary } from '@/Components/Surfaces/Pagination';
 import Results from '@/Components/Surfaces/Results';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import SurgeryDetailDialog from '@/Components/Surgeries/SurgeryDetailDialog';
@@ -123,6 +123,31 @@ export default function SurgeriesPage({
         applied.status = filters.status ?? '';
     }
 
+    const chips = filterChips(applied, [
+        {
+            name: 'status',
+            label: 'Estado',
+            options: [
+                { value: 'to_schedule', label: 'A programar' },
+                { value: 'scheduled', label: 'Programada' },
+            ],
+        },
+        { name: 'specialty_id', label: 'Especialidad', options: specialties.map((item) => ({ value: String(item.id), label: item.name })) },
+        {
+            name: 'professional_id',
+            label: 'Profesional',
+            options: (professionals ?? []).map((item) => ({ value: String(item.id), label: item.display_name })),
+        },
+        {
+            name: 'health_insurance_id',
+            label: 'Obra social',
+            options: [
+                ...healthInsurances.map((item) => ({ value: String(item.id), label: item.name })),
+                { value: 'particular', label: 'Particular' },
+            ],
+        },
+    ]);
+
     return (
         <>
             <Head title={SECTIONS[section]} />
@@ -136,13 +161,13 @@ export default function SurgeriesPage({
                                 <Btn asChild variant="outline">
                                     <Link href={`${paths.base}/calendario?from=${section}`}>
                                         <Calendar className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                        Calendario
+                                        <span className="max-sm:sr-only">Calendario</span>
                                     </Link>
                                 </Btn>
                                 {canCreate ? (
                                     <Btn type="button" onClick={() => setRequesting(true)}>
                                         <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                        Solicitar cirugía
+                                        <ActionLabel full="Solicitar cirugía" short="Solicitar" />
                                     </Btn>
                                 ) : null}
                             </>
@@ -169,6 +194,7 @@ export default function SurgeriesPage({
                         <Results>
                             <Filters
                                 applied={applied}
+                                chips={chips}
                                 onApply={apply}
                                 primary={
                                     <SearchInput
@@ -243,6 +269,7 @@ export default function SurgeriesPage({
                                     </>
                                 }
                             >
+                                <ListSummary page={surgeries} label="cirugías" />
                                 {surgeries.data.length === 0 ? (
                                     <Empty>{hasFilters ? 'No hay cirugías con esos filtros.' : 'No hay cirugías en esta sección.'}</Empty>
                                 ) : (

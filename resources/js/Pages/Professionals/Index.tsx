@@ -9,7 +9,7 @@ import SearchInput from '@/Components/Form/SearchInput';
 import ProfessionalProfileFields from '@/Components/Professionals/ProfessionalProfileFields';
 import Catalog from '@/Components/Surfaces/Catalog';
 import { TableRowActions } from '@/Components/Surfaces/DataTable';
-import type { FilterValues } from '@/Components/Surfaces/Filters';
+import { filterChips, type FilterValues } from '@/Components/Surfaces/Filters';
 import { specialtyNames } from '@/lib/specialties';
 import type { Paginated, ProfessionalRecord, Specialty } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
@@ -38,6 +38,14 @@ export default function ProfessionalsIndex({ professionals: page, specialties, f
                 <StageCard>
                     <Catalog
                         applied={{ specialty_id: filters.specialty_id || 'all' }}
+                        chips={filterChips({ specialty_id: filters.specialty_id }, [
+                            {
+                                name: 'specialty_id',
+                                label: 'Especialidad',
+                                clear: 'all',
+                                options: specialties.map((item) => ({ value: String(item.id), label: item.name })),
+                            },
+                        ])}
                         onApply={apply}
                         page={page}
                         pageLabel="profesionales"
@@ -47,7 +55,13 @@ export default function ProfessionalsIndex({ professionals: page, specialties, f
                             rows: professionals,
                             rowKey: (professional) => professional.id,
                             columns: [
-                                { key: 'name', header: 'Nombre', primary: true, cell: (professional) => professional.display_name },
+                                {
+                                    key: 'name',
+                                    header: 'Nombre',
+                                    primary: true,
+                                    card: { avatar: true },
+                                    cell: (professional) => professional.display_name,
+                                },
                                 { key: 'specialties', header: 'Especialidades', cell: (professional) => specialtyNames(professional.specialties) },
                                 {
                                     key: 'actions',

@@ -39,11 +39,12 @@ export default function SurgeryTable({ surgeries, section, basePath, onOpen, onA
                 groupLabel={grouped ? (surgery) => (surgery.opens_scheduled_group ? 'Programadas' : null) : undefined}
                 columns={[
                     { key: 'patient', header: 'Paciente', primary: true, cell: (surgery) => surgery.patient?.name },
-                    { key: 'dni', header: 'DNI', mono: true, fit: true, cell: (surgery) => surgery.patient?.dni },
+                    { key: 'dni', header: 'DNI', mono: true, fit: true, card: { prefix: 'DNI' }, cell: (surgery) => surgery.patient?.dni },
                     {
                         key: 'date',
                         header: 'Fecha',
                         fit: true,
+                        card: { line: 1 },
                         cell: (surgery) =>
                             surgery.starts_at && surgery.ends_at ? (
                                 <>
@@ -55,10 +56,23 @@ export default function SurgeryTable({ surgeries, section, basePath, onOpen, onA
                             ),
                     },
                     ...(showProfessional
-                        ? [{ key: 'professional', header: 'Solicita', cell: (surgery: SurgeryRecord) => surgery.professional?.display_name }]
+                        ? [
+                              {
+                                  key: 'professional',
+                                  header: 'Solicita',
+                                  card: { line: 2 as const, prefix: 'Solicita' },
+                                  cell: (surgery: SurgeryRecord) => surgery.professional?.display_name,
+                              },
+                          ]
                         : []),
-                    { key: 'insurance', header: 'Obra social', cell: (surgery) => surgery.health_insurance?.name ?? 'Particular' },
-                    { key: 'status', header: 'Estado', fit: true, cell: (surgery) => <SurgeryStatusBadge surgery={surgery} /> },
+                    { key: 'insurance', header: 'Obra social', card: { line: 2 }, cell: (surgery) => surgery.health_insurance?.name ?? 'Particular' },
+                    {
+                        key: 'status',
+                        header: 'Estado',
+                        fit: true,
+                        card: { role: 'status' },
+                        cell: (surgery) => <SurgeryStatusBadge surgery={surgery} />,
+                    },
                     {
                         key: 'actions',
                         header: 'Acciones',

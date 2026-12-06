@@ -2,7 +2,7 @@ import CreatePatientModal from '@/Components/Admin/CreatePatientModal';
 import PatientAgendaModal from '@/Components/Admin/PatientAgendaModal';
 import BookingDialog from '@/Components/Booking/BookingDialog';
 import PickProfessionalDialog, { type ProfessionalOption } from '@/Components/Booking/PickProfessionalDialog';
-import PageHeader from '@/Components/Common/PageHeader';
+import PageHeader, { ActionLabel } from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
@@ -12,7 +12,7 @@ import SearchInput from '@/Components/Form/SearchInput';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import Catalog from '@/Components/Surfaces/Catalog';
 import { TableRowActions } from '@/Components/Surfaces/DataTable';
-import type { FilterValues } from '@/Components/Surfaces/Filters';
+import { filterChips, type FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { HealthInsurance, Paginated, PatientRecord, SharedData } from '@/types';
@@ -40,6 +40,7 @@ export default function AdminPatients({ patients: page, healthInsurances, profes
     const canRequestSurgery = hasPermission(permissions, Permission.SurgeriesCreate);
     const hasFilters = filters.q.trim() !== '' || (filters.health_insurance_id !== '' && filters.health_insurance_id !== 'all');
 
+    const insuranceOptions = healthInsurances.map((healthInsurance) => ({ value: String(healthInsurance.id), label: healthInsurance.name }));
     const agenda = patients.find((patient) => patient.id === agendaId) ?? null;
 
     const apply = (data: FilterValues) => {
@@ -56,7 +57,7 @@ export default function AdminPatients({ patients: page, healthInsurances, profes
                         actions={
                             <Btn type="button" onClick={() => setCreating(true)}>
                                 <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                Crear paciente
+                                <ActionLabel full="Crear paciente" short="Crear" />
                             </Btn>
                         }
                     />
@@ -65,6 +66,9 @@ export default function AdminPatients({ patients: page, healthInsurances, profes
                 <StageCard>
                     <Catalog
                         applied={{ health_insurance_id: filters.health_insurance_id || 'all' }}
+                        chips={filterChips({ health_insurance_id: filters.health_insurance_id }, [
+                            { name: 'health_insurance_id', label: 'Obra social', clear: 'all', options: insuranceOptions },
+                        ])}
                         onApply={apply}
                         page={page}
                         pageLabel="pacientes"
@@ -74,8 +78,8 @@ export default function AdminPatients({ patients: page, healthInsurances, profes
                             rows: patients,
                             rowKey: (patient) => patient.id,
                             columns: [
-                                { key: 'name', header: 'Nombre', primary: true, cell: (patient) => patient.name },
-                                { key: 'dni', header: 'DNI', mono: true, fit: true, cell: (patient) => patient.dni },
+                                { key: 'name', header: 'Nombre', primary: true, card: { avatar: true }, cell: (patient) => patient.name },
+                                { key: 'dni', header: 'DNI', mono: true, fit: true, card: { prefix: 'DNI' }, cell: (patient) => patient.dni },
                                 { key: 'health_insurance', header: 'Obra social', cell: (patient) => patient.health_insurance ?? 'Particular' },
                                 {
                                     key: 'actions',

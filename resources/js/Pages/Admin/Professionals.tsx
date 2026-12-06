@@ -1,7 +1,7 @@
 import CreateProfessionalModal from '@/Components/Admin/CreateProfessionalModal';
 import ProfessionalInfoModal from '@/Components/Admin/ProfessionalInfoModal';
 import BookingDialog from '@/Components/Booking/BookingDialog';
-import PageHeader from '@/Components/Common/PageHeader';
+import PageHeader, { ActionLabel } from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
@@ -10,7 +10,7 @@ import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import Catalog from '@/Components/Surfaces/Catalog';
 import { TableRowActions } from '@/Components/Surfaces/DataTable';
-import type { FilterValues } from '@/Components/Surfaces/Filters';
+import { filterChips, type FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
 import { specialtyNames } from '@/lib/specialties';
@@ -82,7 +82,7 @@ export default function AdminProfessionals({ professionals: professionalPage, sp
                         actions={
                             <Btn type="button" onClick={() => setCreating(true)}>
                                 <UserPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                Crear profesional
+                                <ActionLabel full="Crear profesional" short="Crear" />
                             </Btn>
                         }
                     />
@@ -91,6 +91,14 @@ export default function AdminProfessionals({ professionals: professionalPage, sp
                 <StageCard>
                     <Catalog
                         applied={{ specialty_id: filters.specialty_id || 'all' }}
+                        chips={filterChips({ specialty_id: filters.specialty_id }, [
+                            {
+                                name: 'specialty_id',
+                                label: 'Especialidad',
+                                clear: 'all',
+                                options: specialties.map((item) => ({ value: String(item.id), label: item.name })),
+                            },
+                        ])}
                         onApply={apply}
                         page={professionalPage}
                         pageLabel="profesionales"
@@ -100,7 +108,13 @@ export default function AdminProfessionals({ professionals: professionalPage, sp
                             rows: professionals,
                             rowKey: (professional) => professional.id,
                             columns: [
-                                { key: 'name', header: 'Nombre', primary: true, cell: (professional) => professional.display_name },
+                                {
+                                    key: 'name',
+                                    header: 'Nombre',
+                                    primary: true,
+                                    card: { avatar: true },
+                                    cell: (professional) => professional.display_name,
+                                },
                                 { key: 'license', header: 'Matrícula', mono: true, fit: true, cell: (professional) => professional.license_number },
                                 { key: 'specialties', header: 'Especialidades', cell: (professional) => specialtyNames(professional.specialties) },
                                 {

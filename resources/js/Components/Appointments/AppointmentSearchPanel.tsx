@@ -7,10 +7,10 @@ import { LockedSearchInput } from '@/Components/Form/SearchInput';
 import TextInput from '@/Components/Form/TextInput';
 import { appointmentCriteria, SearchCriterionForm, SearchHub, type SearchCriterion } from '@/Components/Search/SearchCriteria';
 import Empty from '@/Components/Surfaces/Empty';
-import Filters, { type FilterValues } from '@/Components/Surfaces/Filters';
-import Pagination from '@/Components/Surfaces/Pagination';
+import Filters, { filterChips, type FilterValues } from '@/Components/Surfaces/Filters';
+import Pagination, { ListSummary } from '@/Components/Surfaces/Pagination';
 import Results from '@/Components/Surfaces/Results';
-import { formatDateLabel } from '@/lib/datetime';
+import { formatDateLabel, shortDateLabel } from '@/lib/datetime';
 import type { AppointmentRecord, Paginated, PatientRecord, ProfessionalRecord, Specialty } from '@/types';
 import { router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
@@ -155,6 +155,22 @@ export default function AppointmentSearchPanel({
         }
     }
 
+    const chips = filterChips(applied, [
+        { name: 'date', label: 'Fecha', format: shortDateLabel },
+        {
+            name: 'professional_id',
+            label: 'Profesional',
+            options: (professionals ?? []).map((item) => ({ value: String(item.id), label: item.display_name })),
+        },
+        { name: 'patient_id', label: 'Paciente', options: patients.map((item) => ({ value: String(item.id), label: item.name })) },
+        {
+            name: 'specialty_id',
+            label: 'Especialidad',
+            clear: 'all',
+            options: specialties.map((item) => ({ value: String(item.id), label: item.name })),
+        },
+    ]);
+
     return (
         <>
             <StageCard>
@@ -227,6 +243,7 @@ export default function AppointmentSearchPanel({
                         <Filters
                             locked
                             applied={applied}
+                            chips={chips}
                             onApply={apply}
                             primary={
                                 <Field
@@ -302,6 +319,7 @@ export default function AppointmentSearchPanel({
                                 </>
                             }
                         >
+                            <ListSummary page={appointments} label="turnos" />
                             {appointments.data.length === 0 ? (
                                 <Empty>No hay turnos con esos filtros.</Empty>
                             ) : (

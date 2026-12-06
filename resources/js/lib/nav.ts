@@ -228,10 +228,10 @@ export function roleLabelFor(role: RoleName): string {
 }
 
 /**
- * A tab of the phone / tablet bottom bar. `match` decides when it is the current one; `home` marks
- * the role's Inicio, drawn as the raised icon-only circle at the left of the bar.
+ * A tab of the phone / tablet bottom bar. `match` decides when it is the current one; the current
+ * tab is drawn with its icon in a raised circle above the bar.
  */
-export type BottomTab = { href: string; label: string; icon: LucideIcon; match: (path: string) => boolean; home?: true };
+export type BottomTab = { href: string; label: string; icon: LucideIcon; match: (path: string) => boolean };
 
 const under = (prefix: string) => (path: string) => path === prefix || path.startsWith(`${prefix}/`);
 
@@ -251,7 +251,6 @@ export function bottomTabsFor(roles: RoleName[], permissions: string[]): BottomT
                       icon: Home,
                       permission: Permission.PortalHome,
                       match: (path) => path === '/paciente',
-                      home: true,
                   },
                   {
                       href: '/paciente/reserva',
@@ -276,7 +275,6 @@ export function bottomTabsFor(roles: RoleName[], permissions: string[]): BottomT
                         icon: Home,
                         permission: Permission.PortalHome,
                         match: (path) => path === '/profesional',
-                        home: true,
                     },
                     {
                         href: '/profesional/agenda',
@@ -294,7 +292,7 @@ export function bottomTabsFor(roles: RoleName[], permissions: string[]): BottomT
                     },
                 ]
               : [
-                    { href: '/admin', label: 'Inicio', icon: Home, permission: Permission.StaffHome, match: (path) => path === '/admin', home: true },
+                    { href: '/admin', label: 'Inicio', icon: Home, permission: Permission.StaffHome, match: (path) => path === '/admin' },
                     {
                         href: '/admin/cirugias/calendario',
                         label: 'Cirugías',

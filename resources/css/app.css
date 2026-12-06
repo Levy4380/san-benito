@@ -30,6 +30,8 @@
 @theme {
     --radius-sm: 4px;
     --duration-short: 180ms;
+    /* Barra mobile: la burbuja del ítem activo sube con un leve rebote (380ms) al cambiar de página. */
+    --ease-bubble: cubic-bezier(0.34, 1.45, 0.64, 1);
     /* Atendido / Ausente (D7): botones de marca en «Detalle del turno» (faint = reposo, soft = hover). */
     --color-ok: oklch(52% 0.13 150);
     --color-ok-soft: oklch(96% 0.035 150);

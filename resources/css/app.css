@@ -241,7 +241,7 @@
     }
 }
 
-/* d75: booking wizard motion. Steps slide in by direction; «Listo» pops and draws its check.
+/* d77: booking wizard motion. Steps slide in by direction; «Listo» pops and draws its check.
    Used through `motion-safe:animate-[…]`, so reduced motion keeps the plain cut. */
 @keyframes step-in-fwd {
     from {

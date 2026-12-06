@@ -12,7 +12,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { CalendarClock, CalendarPlus, Search, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 
-/** d75 «Volver a atenderte»: the latest past visit, to book again with the same professional. */
+/** d77 «Volver a atenderte»: the latest past visit, to book again with the same professional. */
 type LastVisit = {
     professional_id: number;
     professional_name: string;
@@ -102,7 +102,7 @@ export default function PatientHome({ upcoming, last_visit }: Props) {
     );
 }
 
-/** Home start tile (d75): a large link with icon, title and one line; the primary one is filled. */
+/** Home start tile (d77): a large link with icon, title and one line; the primary one is filled. */
 function StartTile({
     href,
     icon: Icon,

@@ -10,7 +10,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * d75: the end of the patient's booking. «Listo» shows the reservation the server persisted
+ * d77: the end of the patient's booking. «Listo» shows the reservation the server persisted
  * (overflow d39 can move it later the same day) and «Agregar al calendario» downloads it as .ics.
  */
 class PatientBookingDoneController extends Controller

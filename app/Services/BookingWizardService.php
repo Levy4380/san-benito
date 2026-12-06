@@ -96,7 +96,7 @@ class BookingWizardService
     }
 
     /**
-     * d75: the Confirmar step only opens for the slot the patient is offered that day (d39);
+     * d77: the Confirmar step only opens for the slot the patient is offered that day (d39);
      * anything else (stale link, taken or skipped slot) falls back to Horario.
      *
      * @return array{starts_at: string, ends_at: string}|null
@@ -197,7 +197,7 @@ class BookingWizardService
                 continue;
             }
 
-            // d75: the card shows the professional's first free slot.
+            // d77: the card shows the professional's first free slot.
             $professional->setAttribute('next_starts_at', $startsAt);
             $withSlots->push($professional);
 

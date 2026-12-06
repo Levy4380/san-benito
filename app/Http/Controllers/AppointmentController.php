@@ -28,7 +28,7 @@ class AppointmentController extends Controller
             $request->validated('coverage') ?? AppointmentBookingService::COVERAGE_PARTICULAR,
         );
 
-        // d75: the patient lands on «Listo» with the persisted reservation (no toast: the page says it).
+        // d77: the patient lands on «Listo» with the persisted reservation (no toast: the page says it).
         if ($result['mode'] === AppointmentBookingService::MODE_PATIENT) {
             return redirect()->route('patient.book.done', $result['appointment']);
         }

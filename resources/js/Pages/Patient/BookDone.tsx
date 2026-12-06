@@ -13,7 +13,7 @@ type Props = {
 };
 
 /**
- * «Listo» (d75): end of the patient's booking. Shows the reservation as the server saved it
+ * «Listo» (d77): end of the patient's booking. Shows the reservation as the server saved it
  * (overflow d39 may have moved it later that day) and what to do next.
  */
 export default function BookDone({ appointment }: Props) {

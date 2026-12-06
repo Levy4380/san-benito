@@ -48,13 +48,13 @@ type Props = {
         date: string | null;
         starts_at: string | null;
     };
-    /** d75: the offered slot the patient is confirming (null = back to Horario). */
+    /** d77: the offered slot the patient is confirming (null = back to Horario). */
     confirm: Slot | null;
 };
 
 const PATH = '/paciente/reserva';
 
-/** Wizard URL for a step: each step keeps the choices made before it (d24, d40, d75). */
+/** Wizard URL for a step: each step keeps the choices made before it (d24, d40, d77). */
 function stepHref(query: Record<string, string | number | null | undefined>): string {
     const params = new URLSearchParams();
 
@@ -70,7 +70,7 @@ function stepHref(query: Record<string, string | number | null | undefined>): st
 }
 
 /**
- * Reservar turno (d24, d40, d75): Cobertura → Especialidad → Profesional → Horario → Confirmar.
+ * Reservar turno (d24, d40, d77): Cobertura → Especialidad → Profesional → Horario → Confirmar.
  * Each step is a URL; the content slides in the direction of travel and the chips above the step
  * jump back to an earlier choice. A successful POST lands on «Listo» (`Patient/BookDone`).
  */
@@ -223,7 +223,7 @@ function StepTitle({ children, center = false }: { children: string; center?: bo
     );
 }
 
-/** Cobertura (d40, d75): two buttons, Particular and the patient's own obra social (name only). */
+/** Cobertura (d40, d77): two buttons, Particular and the patient's own obra social (name only). */
 function CoverageStep({ insurance, onPick }: { insurance: { id: number; name: string } | null; onPick: (coverage: Coverage) => void }) {
     return (
         <div className="flex flex-1 flex-col items-center justify-center pb-[var(--space-xl)] max-md:justify-start max-md:pb-0">
@@ -255,7 +255,7 @@ function CoverageButton({ icon: Icon, label, onClick, delay = false }: { icon: L
     );
 }
 
-/** Especialidad (d75): one selector; it opens with the search on top and only lists specialties with professionals for this coverage. */
+/** Especialidad (d77): one selector; it opens with the search on top and only lists specialties with professionals for this coverage. */
 function SpecialtyStep({ specialties, onPick }: { specialties: Specialty[]; onPick: (id: number) => void }) {
     if (specialties.length === 0) {
         return <Empty>No hay especialidades con profesionales para esta cobertura.</Empty>;
@@ -356,7 +356,7 @@ function ProfessionalStep({
     );
 }
 
-/** Horario (d39, d75): one offered slot per day, as day buttons; the summary on the side carries «Continuar». */
+/** Horario (d39, d77): one offered slot per day, as day buttons; the summary on the side carries «Continuar». */
 function HorarioStep({ slots, summary, onContinue }: { slots: Slot[]; summary: [string, string][]; onContinue: (slot: Slot) => void }) {
     const [picked, setPicked] = useState<Slot | null>(null);
 
@@ -421,7 +421,7 @@ function HorarioStep({ slots, summary, onContinue }: { slots: Slot[]; summary: [
     );
 }
 
-/** Confirmar (d45, d75): the review page replaces the patient's confirm dialog; each row links back to its step. */
+/** Confirmar (d45, d77): the review page replaces the patient's confirm dialog; each row links back to its step. */
 function ConfirmStep({
     slot,
     professional,

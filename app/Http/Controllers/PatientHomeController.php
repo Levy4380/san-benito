@@ -25,7 +25,7 @@ class PatientHomeController extends Controller
     }
 
     /**
-     * d75 «Volver a atenderte»: the professional and specialty of the patient's latest past reservation,
+     * d77 «Volver a atenderte»: the professional and specialty of the patient's latest past reservation,
      * while that professional still has the specialty (d38). Coverage repeats only if it is still the
      * patient's own obra social (d40); otherwise Particular.
      *

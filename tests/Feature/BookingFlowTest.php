@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 use Tests\Concerns\CreatesDomainUsers;
 use Tests\TestCase;
 
-/** d75: start (Volver a atenderte), Confirmar step and «Listo» (+ .ics) of the patient's booking. */
+/** d77: start (Volver a atenderte), Confirmar step and «Listo» (+ .ics) of the patient's booking. */
 class BookingFlowTest extends TestCase
 {
     use CreatesDomainUsers;

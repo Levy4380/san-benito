@@ -1,5 +1,5 @@
 import Field from '@/Components/Form/Field';
-import { LockedSearchInput } from '@/Components/Form/SearchInput';
+import SearchInput, { LockedSearchInput } from '@/Components/Form/SearchInput';
 import { CriterionSwitch, SearchStart, type SearchCriterion, type SearchStartOption } from '@/Components/Search/SearchCriteria';
 import Catalog, { type CatalogTable } from '@/Components/Surfaces/Catalog';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
@@ -14,6 +14,9 @@ export type CatalogCriterion = SearchStartOption & {
     lockedLabel: (value: string) => string;
     /** Field inside «Refinar búsqueda» when another criterion is fixed (named `param`). */
     refine: (defaultValue: string) => ReactNode;
+    /** Text criteria: placeholder of the toolbar field and the empty-table hint before typing (d80). */
+    placeholder?: string;
+    waiting?: string;
 };
 
 type Props<T> = {
@@ -24,8 +27,6 @@ type Props<T> = {
     filters: Record<string, string>;
     criteria: CatalogCriterion[];
     startTitle: string;
-    /** Locked text for «Ver todos». */
-    allLabel: string;
     /** Refinar-only filters that are not criteria (e.g. Especialidad in Mis pacientes). */
     extraRefine?: ReactNode;
     extraParams?: string[];
@@ -52,7 +53,6 @@ export default function CriterionCatalog<T>({
     filters,
     criteria,
     startTitle,
-    allLabel,
     extraRefine,
     extraParams = [],
     empty,
@@ -67,7 +67,8 @@ export default function CriterionCatalog<T>({
     const by: SearchCriterion | null =
         requested === ALL
             ? ALL
-            : (criteria.find((criterion) => criterion.key === requested && filled(filters[criterion.param]))?.key ?? (requested ? null : inferred));
+            : (criteria.find((criterion) => criterion.key === requested && (criterion.text || filled(filters[criterion.param])))?.key ??
+              (requested ? null : inferred));
     const locked = criteria.find((criterion) => criterion.key === by) ?? null;
 
     const visit = (data: FilterValues, preserve = true) => {
@@ -80,7 +81,15 @@ export default function CriterionCatalog<T>({
         router.get(path, next, { preserveState: preserve });
     };
 
+    const textCriterion = criteria.find((criterion) => criterion.text) ?? null;
+
+    /* d80: a text criterion goes straight to its results (empty table until you type); a pick one to its own step. */
     const restart = (key: SearchCriterion | null) => {
+        if (key && criteria.find((criterion) => criterion.key === key)?.text) {
+            visit({ by: key });
+
+            return;
+        }
         setStartWith(key);
         router.get(path, {}, { preserveState: true });
     };
@@ -100,43 +109,64 @@ export default function CriterionCatalog<T>({
                         visit({ by: key, [criterion.param]: value });
                     }
                 }}
+                onText={(key) => visit({ by: key })}
                 onShowAll={() => visit({ by: ALL })}
             />
         );
     }
 
+    /* Refinar keeps the pick criteria not chosen (+ page extras); the text criterion lives in the toolbar. */
+    const refineCriteria = criteria.filter((criterion) => criterion.key !== by && !criterion.text);
     const applied: FilterValues = {};
-    for (const criterion of criteria) {
-        if (criterion.key !== by) {
-            applied[criterion.param] = filters[criterion.param] ?? '';
-        }
+    for (const criterion of refineCriteria) {
+        applied[criterion.param] = filters[criterion.param] ?? '';
     }
     for (const param of extraParams) {
         applied[param] = filters[param] ?? '';
     }
 
+    const textValue = textCriterion ? (filters[textCriterion.param] ?? '') : '';
+    const waitingForText = locked?.text === true && textValue.trim() === '';
+    const textField = textCriterion ? (
+        <Field label={textCriterion.fieldLabel ?? textCriterion.label} htmlFor="criterion-text" flush className="min-w-0 flex-1">
+            <SearchInput
+                key={`${by}-${textValue}`}
+                id="criterion-text"
+                name={textCriterion.param}
+                label={textCriterion.fieldLabel ?? textCriterion.label}
+                defaultValue={textValue}
+                placeholder={textCriterion.placeholder}
+                autoFocus={locked?.text === true}
+            />
+        </Field>
+    ) : null;
+    const hasRefine = refineCriteria.length > 0 || extraRefine != null;
+
     return (
         <Catalog
             applied={applied}
             onApply={(data) => visit(data)}
-            locked
             listExtras={<CriterionSwitch options={criteria} current={by} onSwitch={(key) => restart(key)} />}
             primary={
-                <Field label={locked ? locked.label : 'Búsqueda'} htmlFor="locked-primary" flush className="min-w-0">
-                    <LockedSearchInput
-                        id="locked-primary"
-                        value={locked ? locked.lockedLabel(filters[locked.param] ?? '') : allLabel}
-                        onClear={() => restart(locked ? locked.key : null)}
-                    />
+                <div className="flex min-w-0 flex-col gap-[var(--space-xs)] sm:flex-row sm:items-end">
                     <input type="hidden" name="by" value={by} />
-                    {locked ? <input type="hidden" name={locked.param} value={filters[locked.param] ?? ''} /> : null}
-                </Field>
+                    {locked && !locked.text ? (
+                        <Field label={locked.label} htmlFor="locked-primary" flush className="min-w-0 flex-1">
+                            <LockedSearchInput
+                                id="locked-primary"
+                                value={locked.lockedLabel(filters[locked.param] ?? '')}
+                                onClear={() => restart(locked.key)}
+                            />
+                            <input type="hidden" name={locked.param} value={filters[locked.param] ?? ''} />
+                        </Field>
+                    ) : null}
+                    {textField}
+                </div>
             }
             advanced={
-                <>
-                    {criteria
-                        .filter((criterion) => criterion.key !== by)
-                        .map((criterion) => (
+                hasRefine ? (
+                    <>
+                        {refineCriteria.map((criterion) => (
                             <Field
                                 key={criterion.key}
                                 label={criterion.fieldLabel ?? criterion.label}
@@ -147,12 +177,13 @@ export default function CriterionCatalog<T>({
                                 {criterion.refine(filters[criterion.param] ?? '')}
                             </Field>
                         ))}
-                    {extraRefine}
-                </>
+                        {extraRefine}
+                    </>
+                ) : undefined
             }
-            empty={empty}
-            table={table}
-            page={page}
+            empty={waitingForText ? (textCriterion?.waiting ?? 'Escribí para buscar.') : empty}
+            table={waitingForText ? { ...table, rows: [] } : table}
+            page={waitingForText ? undefined : page}
             pageLabel={pageLabel}
         />
     );

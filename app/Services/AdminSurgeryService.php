@@ -100,7 +100,7 @@ class AdminSurgeryService
         $like = '%'.$term.'%';
 
         return Patient::query()
-            ->with('healthInsurances')
+            ->with('insurance')
             ->where(function (Builder $patients) use ($like): void {
                 $patients->where('patients.name', 'like', $like)
                     ->orWhere('patients.dni', 'like', $like)
@@ -108,10 +108,7 @@ class AdminSurgeryService
             })
             ->orderBy('id')
             ->limit(25)
-            ->get()
-            ->each(function (Patient $patient): void {
-                $patient->setAttribute('health_insurance_id', $patient->healthInsurances->first()?->id);
-            });
+            ->get();
     }
 
     /**
@@ -130,7 +127,7 @@ class AdminSurgeryService
         $like = '%'.$term.'%';
 
         return $professional->patients()
-            ->with('healthInsurances')
+            ->with('insurance')
             ->where(function (Builder $patients) use ($like): void {
                 $patients->where('patients.name', 'like', $like)
                     ->orWhere('patients.dni', 'like', $like)
@@ -138,10 +135,7 @@ class AdminSurgeryService
             })
             ->orderBy('patients.id')
             ->limit(25)
-            ->get()
-            ->each(function (Patient $patient): void {
-                $patient->setAttribute('health_insurance_id', $patient->healthInsurances->first()?->id);
-            });
+            ->get();
     }
 
     /**

@@ -342,12 +342,9 @@ class StagingSeeder extends Seeder
                 'dni' => $this->dniForBirthYear((int) $birth->year, $i),
                 'birth_date' => $birth->toDateString(),
                 'address' => $this->pick(self::STREETS).' '.mt_rand(100, 3999),
+                'health_insurance_id' => $insurance,
                 'affiliate_number' => $insurance === null ? null : $this->affiliateNumber($insurance),
             ]);
-
-            if ($insurance !== null) {
-                $patient->healthInsurances()->sync([$insurance]);
-            }
 
             $this->patients[] = ['id' => $patient->id, 'insurance' => $insurance, 'age' => $age];
         }

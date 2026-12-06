@@ -64,6 +64,7 @@ class RegisterPatientRequest extends FormRequest
             'birth_date' => 'fecha de nacimiento',
             'phone' => 'teléfono',
             'health_insurance_id' => 'obra social',
+            'affiliate_number' => 'número de afiliado / credencial',
         ];
     }
 
@@ -74,7 +75,7 @@ class RegisterPatientRequest extends FormRequest
     {
         return [
             'address.required' => 'El domicilio es obligatorio.',
-            'affiliate_number.required_with' => 'Cargá el número de afiliado de la obra social.',
+            'affiliate_number.required_with' => 'Cargá el número de afiliado / credencial de la obra social.',
             'health_insurance_id.integer' => 'La obra social seleccionada no existe.',
             'health_insurance_id.exists' => 'La obra social seleccionada no existe.',
         ];
@@ -107,6 +108,15 @@ class RegisterPatientRequest extends FormRequest
             ->where('email', Str::lower($email))
             ->whereNull('user_id')
             ->value('id');
+
+        if ($id === null) {
+            /* d86: a chart without email (and without account) is attached by DNI. */
+            $dni = $this->input('dni');
+
+            $id = is_string($dni) && $dni !== ''
+                ? Patient::query()->where('dni', $dni)->whereNull('user_id')->whereNull('email')->value('id')
+                : null;
+        }
 
         return $id === null ? null : (int) $id;
     }

@@ -20,8 +20,8 @@ class BookingWizardService
      */
     public function pageData(?string $coverage, ?int $specialtyId, ?int $professionalId, ?string $date, Patient $patient, ?string $startsAt = null): array
     {
-        $patient->loadMissing('healthInsurances');
-        $insuranceId = $patient->healthInsurances->first()?->id;
+        $patient->loadMissing('insurance');
+        $insuranceId = $patient->health_insurance_id;
         $effective = $this->effectiveCoverage($coverage, $insuranceId);
 
         $specialties = $effective === null
@@ -83,7 +83,7 @@ class BookingWizardService
             'slots' => $slots,
             'daysWithSlots' => $daysWithSlots,
             'has_health_insurance' => $insuranceId !== null,
-            'my_health_insurance' => $insuranceId === null ? null : ['id' => $insuranceId, 'name' => $patient->healthInsurances->first()->name],
+            'my_health_insurance' => $insuranceId === null ? null : ['id' => $insuranceId, 'name' => $patient->insurance->name],
             'filters' => [
                 'coverage' => $effective,
                 'specialty_id' => $effective ? $specialtyId : null,

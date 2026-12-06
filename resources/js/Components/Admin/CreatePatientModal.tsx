@@ -4,8 +4,8 @@ import CheckLabel from '@/Components/Form/CheckLabel';
 import Field from '@/Components/Form/Field';
 import NativeSelect from '@/Components/Form/NativeSelect';
 import TextInput from '@/Components/Form/TextInput';
-import type { HealthInsurance } from '@/types';
 import { useJsonResource } from '@/lib/use-json-resource';
+import type { HealthInsurance } from '@/types';
 import { useForm } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
@@ -58,13 +58,14 @@ export default function CreatePatientModal({ onDismiss }: Props) {
                             required
                         />
                     </Field>
-                    <Field label="Correo" htmlFor="create_patient_email" error={errors.email}>
+                    {/* d86: the email is required only when the patient gets an account. */}
+                    <Field label={form.data.with_account ? 'Correo' : 'Correo (opcional)'} htmlFor="create_patient_email" error={errors.email}>
                         <TextInput
                             id="create_patient_email"
                             type="email"
                             value={form.data.email}
                             onChange={(event) => form.setData('email', event.target.value)}
-                            required
+                            required={form.data.with_account}
                         />
                     </Field>
                     <CheckLabel
@@ -137,7 +138,7 @@ export default function CreatePatientModal({ onDismiss }: Props) {
                         </NativeSelect>
                     </Field>
                     {form.data.health_insurance_id !== '' ? (
-                        <Field label="Número de afiliado" htmlFor="create_patient_affiliate_number" error={errors.affiliate_number}>
+                        <Field label="N.º de afiliado / credencial" htmlFor="create_patient_affiliate_number" error={errors.affiliate_number}>
                             <TextInput
                                 id="create_patient_affiliate_number"
                                 value={form.data.affiliate_number}

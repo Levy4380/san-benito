@@ -54,7 +54,7 @@ class PatientChartWithoutAccountTest extends TestCase
         $this->assertNull($chart->user_id);
         $this->assertSame('Nora Sin Cuenta', $chart->name);
         $this->assertSame('50111222', $chart->dni);
-        $this->assertSame(0, $chart->healthInsurances()->count());
+        $this->assertNull($chart->health_insurance_id);
 
         $this->actingAs($super)
             ->get('/admin/pacientes')
@@ -102,7 +102,7 @@ class PatientChartWithoutAccountTest extends TestCase
             'dni' => '30111000',
             'birth_date' => '1988-07-21',
         ]);
-        $chart->healthInsurances()->sync([$osde->id]);
+        $chart->insurance()->associate($osde->id)->save();
         $professional->patients()->syncWithoutDetaching([$chart->id]);
         $appointment = Appointment::factory()->create([
             'patient_id' => $chart->id,
@@ -136,7 +136,7 @@ class PatientChartWithoutAccountTest extends TestCase
         $this->assertSame('1155556666', $chart->phone);
         $this->assertSame('1155556666', $user->phone);
         $this->assertSame('ficha@example.com', $chart->email);
-        $this->assertSame([$osde->id], $chart->healthInsurances()->pluck('health_insurances.id')->all());
+        $this->assertSame($osde->id, $chart->health_insurance_id);
         $this->assertDatabaseHas('appointments', [
             'id' => $appointment->id,
             'patient_id' => $chart->id,

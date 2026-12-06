@@ -27,7 +27,7 @@ export default function PatientProfileFields({ patient, healthInsuranceAction, c
 
     if (patient.health_insurance) {
         coverage.push([
-            'N.º de afiliado',
+            'N.º de afiliado / credencial',
             <span key="affiliate" className="font-mono">
                 {patient.affiliate_number || '—'}
             </span>,

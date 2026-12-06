@@ -20,7 +20,7 @@ El CTA **Solicitar cirugía** abre un modal sobre la lista. No navega. `GET /adm
 
 Formulario: paciente, obra social, profesional, nota. Sin horario.
 
-- Obra social = `health_insurance_id` de `health_insurances`. El select arranca en la obra actual del paciente (`patient_health_insurance`, 0..1) y se puede cambiar a otra obra o a Particular. Guardar la cirugía no escribe `patient_health_insurance`.
+- Obra social = `health_insurance_id` de `health_insurances`. El select arranca en la obra actual del paciente (`patients.health_insurance_id`, d86) y se puede cambiar a otra obra o a Particular. Guardar la cirugía no escribe `patient_health_insurance`.
 - Particular = `health_insurance_id` null. No es fila del catálogo.
 - Particular → `to_schedule`. Redirect a `section=approved`.
 - Obra social → `pending`. Redirect a `section=pending`.

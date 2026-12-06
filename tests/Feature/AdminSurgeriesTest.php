@@ -6,6 +6,7 @@ use App\Enums\Permission;
 use App\Enums\SurgeryStatus;
 use App\Models\Appointment;
 use App\Models\ClinicSchedule;
+use App\Models\HealthInsurance;
 use App\Models\Patient;
 use App\Models\Specialty;
 use App\Models\Surgery;
@@ -111,8 +112,8 @@ class AdminSurgeriesTest extends TestCase
         $admin = $this->makeAdmin();
         $patient = $this->makePatient();
         $professional = $this->makeProfessional();
-        $insurance = $patient->healthInsurances()->create(['name' => 'OSDE Cirugías']);
-        $patient->healthInsurances()->sync([$insurance->id]);
+        $insurance = HealthInsurance::query()->create(['name' => 'OSDE Cirugías']);
+        $patient->insurance()->associate($insurance->id)->save();
 
         $this->actingAs($admin)
             ->post('/admin/cirugias', [
@@ -133,7 +134,7 @@ class AdminSurgeriesTest extends TestCase
             'ends_at' => null,
         ]);
         $this->assertDatabaseCount('professional_patient', 0);
-        $this->assertDatabaseCount('patient_health_insurance', 1);
+        $this->assertSame($insurance->id, $patient->fresh()->health_insurance_id);
 
         $this->actingAs($admin)
             ->post('/admin/cirugias', [
@@ -149,7 +150,7 @@ class AdminSurgeriesTest extends TestCase
             'status' => SurgeryStatus::Pending->value,
             'health_insurance_id' => $insurance->id,
         ]);
-        $this->assertDatabaseCount('patient_health_insurance', 1);
+        $this->assertSame($insurance->id, $patient->fresh()->health_insurance_id);
         $this->assertDatabaseCount('professional_patient', 0);
     }
 
@@ -313,7 +314,7 @@ class AdminSurgeriesTest extends TestCase
             'dni' => '11223344',
             'email' => 'ficha.sola@sanbenito.test',
         ]);
-        $insurance = $patient->healthInsurances()->create(['name' => 'Swiss Cirugías']);
+        $insurance = HealthInsurance::query()->create(['name' => 'Swiss Cirugías']);
 
         $pending = Surgery::factory()->create([
             'patient_id' => $patient->id,
@@ -558,7 +559,7 @@ class AdminSurgeriesTest extends TestCase
     private function pendingSurgery(int $adminId): Surgery
     {
         $patient = $this->makePatient();
-        $insurance = $patient->healthInsurances()->create(['name' => 'OSDE '.uniqid()]);
+        $insurance = HealthInsurance::query()->create(['name' => 'OSDE '.uniqid()]);
 
         return Surgery::factory()->create([
             'patient_id' => $patient->id,

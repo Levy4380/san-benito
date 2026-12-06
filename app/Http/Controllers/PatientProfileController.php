@@ -28,7 +28,7 @@ class PatientProfileController extends Controller
         if (Permission::PatientsCatalogView->allows($request->user())) {
             return response()->json([
                 'patient' => $profile,
-                'healthInsuranceId' => $profile->healthInsurances->first()?->id,
+                'healthInsuranceId' => $profile->health_insurance_id,
                 'healthInsurances' => $healthInsurances->options(),
             ]);
         }

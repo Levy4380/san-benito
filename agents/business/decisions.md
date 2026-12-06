@@ -88,3 +88,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d83 | Buscador del paciente: Mis turnos y Mis cirugías (reemplaza Historial de turnos) | [appointments.md](appointments.md) |
 | d84 | Home staff solo con cirugías (sin turnos del día) | [staff.md](staff.md) |
 | d85 | Mis turnos del paciente también muestra sus cirugías programadas | [appointments.md](appointments.md) |
+| d86 | Una sola obra social por paciente (columna), afiliado/credencial, correo solo con cuenta, nacimiento sin hora | [patients.md](patients.md) |

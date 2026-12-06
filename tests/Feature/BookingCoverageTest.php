@@ -30,7 +30,7 @@ class BookingCoverageTest extends TestCase
     {
         $professional = $this->makeProfessional(['name' => 'Dra. Ruiz']);
         if ($acceptsOsde) {
-            $professional->healthInsurances()->attach($this->osde->id);
+            $professional->insurance()->associate($this->osde->id)->save();
         }
         AvailabilityWindow::factory()->create([
             'professional_id' => $professional->id,
@@ -56,7 +56,7 @@ class BookingCoverageTest extends TestCase
     {
         $professional = $this->professionalWithWindow(true);
         $patient = $this->makePatient();
-        $patient->healthInsurances()->attach($this->osde->id);
+        $patient->insurance()->associate($this->osde->id)->save();
 
         $this->actingAs($patient->user)
             ->post('/appointments', $this->payload($professional, ['coverage' => 'health_insurance']))
@@ -69,7 +69,7 @@ class BookingCoverageTest extends TestCase
     {
         $professional = $this->professionalWithWindow(false);
         $patient = $this->makePatient();
-        $patient->healthInsurances()->attach($this->osde->id);
+        $patient->insurance()->associate($this->osde->id)->save();
 
         $this->actingAs($patient->user)
             ->post('/appointments', $this->payload($professional, ['coverage' => 'health_insurance']))
@@ -91,7 +91,7 @@ class BookingCoverageTest extends TestCase
     {
         $professional = $this->professionalWithWindow(false);
         $patient = $this->makePatient();
-        $patient->healthInsurances()->attach($this->osde->id);
+        $patient->insurance()->associate($this->osde->id)->save();
 
         $this->actingAs($patient->user)
             ->post('/appointments', $this->payload($professional))
@@ -104,13 +104,13 @@ class BookingCoverageTest extends TestCase
     {
         $professional = $this->professionalWithWindow(false);
         $patient = $this->makePatient();
-        $patient->healthInsurances()->attach($this->osde->id);
+        $patient->insurance()->associate($this->osde->id)->save();
 
         $this->actingAs($this->makeAdmin())
             ->post('/appointments', $this->payload($professional, ['patient_id' => $patient->id, 'coverage' => 'health_insurance']))
             ->assertSessionHasErrors('coverage');
 
-        $professional->healthInsurances()->attach($this->osde->id);
+        $professional->insurance()->associate($this->osde->id)->save();
 
         $this->actingAs($this->makeAdmin())
             ->post('/appointments', $this->payload($professional, ['patient_id' => $patient->id, 'coverage' => 'health_insurance']))
@@ -123,7 +123,7 @@ class BookingCoverageTest extends TestCase
     {
         $professional = $this->professionalWithWindow(true);
         $patient = $this->makePatient(['name' => 'Ana Obra'], ['name' => 'Ana Obra']);
-        $patient->healthInsurances()->attach($this->osde->id);
+        $patient->insurance()->associate($this->osde->id)->save();
 
         $this->actingAs($this->makeAdmin())
             ->getJson('/patients/search?q=Ana Obra')
@@ -144,7 +144,7 @@ class BookingCoverageTest extends TestCase
     {
         $professional = $this->professionalWithWindow(true);
         $patient = $this->makePatient();
-        $patient->healthInsurances()->attach($this->osde->id);
+        $patient->insurance()->associate($this->osde->id)->save();
 
         $this->actingAs($patient->user)->post('/appointments', $this->payload($professional, ['coverage' => 'health_insurance']));
 

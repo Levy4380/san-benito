@@ -22,7 +22,7 @@ class ProfessionalPatientService
 
     public function profile(Patient $patient): Patient
     {
-        return $patient->load(['user', 'healthInsurances']);
+        return $patient->load(['user', 'insurance']);
     }
 
     public function isLinked(Professional $professional, Patient $patient): bool
@@ -58,7 +58,7 @@ class ProfessionalPatientService
      */
     public function patientsFor(Professional $professional, ?int $healthInsuranceId = null, ?int $specialtyId = null, string $term = ''): LengthAwarePaginator
     {
-        $query = $professional->patients()->with(['user', 'healthInsurances'])->orderBy('patients.id');
+        $query = $professional->patients()->with(['user', 'insurance'])->orderBy('patients.id');
         $term = trim($term);
 
         /* d74: the search of «Mis pacientes» only looks among the linked patients. */
@@ -83,7 +83,7 @@ class ProfessionalPatientService
         }
 
         $query = Patient::query()
-            ->with(['user', 'healthInsurances'])
+            ->with(['user', 'insurance'])
             ->where(fn ($patients) => $this->matchTerm($patients, $term))
             /* d72/d74: only patients not linked yet (the «Vincular paciente» modal). */
             ->whereDoesntHave('professionals', fn ($professionals) => $professionals->whereKey($professional->id))
@@ -105,9 +105,7 @@ class ProfessionalPatientService
     private function constrainPatients(mixed $query, Professional $professional, ?int $healthInsuranceId, ?int $specialtyId): void
     {
         if ($healthInsuranceId !== null) {
-            $query->whereHas('healthInsurances', function ($insurances) use ($healthInsuranceId) {
-                $insurances->whereKey($healthInsuranceId);
-            });
+            $query->where('patients.health_insurance_id', $healthInsuranceId);
         }
 
         if ($specialtyId !== null) {

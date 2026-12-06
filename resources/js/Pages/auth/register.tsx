@@ -1,13 +1,13 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import { UserPlus } from 'lucide-react';
-import { FormEventHandler } from 'react';
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import NativeSelect from '@/Components/Form/NativeSelect';
-import Hint from '@/Components/Surfaces/Hint';
 import TextInput from '@/Components/Form/TextInput';
+import Hint from '@/Components/Surfaces/Hint';
 import AuthLayout from '@/Layouts/auth-layout';
 import type { HealthInsurance } from '@/types';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { UserPlus } from 'lucide-react';
+import { FormEventHandler } from 'react';
 
 type Props = {
     healthInsurances: HealthInsurance[];
@@ -75,7 +75,7 @@ export default function Register({ healthInsurances }: Props) {
                     </NativeSelect>
                 </Field>
                 {data.health_insurance_id !== '' ? (
-                    <Field label="Número de afiliado" htmlFor="affiliate_number" error={errors.affiliate_number} flush>
+                    <Field label="N.º de afiliado / credencial" htmlFor="affiliate_number" error={errors.affiliate_number} flush>
                         <TextInput
                             id="affiliate_number"
                             value={data.affiliate_number}
@@ -85,7 +85,13 @@ export default function Register({ healthInsurances }: Props) {
                     </Field>
                 ) : null}
                 <Field label="Contraseña" htmlFor="password" error={errors.password} flush>
-                    <TextInput id="password" type="password" value={data.password} required onChange={(event) => setData('password', event.target.value)} />
+                    <TextInput
+                        id="password"
+                        type="password"
+                        value={data.password}
+                        required
+                        onChange={(event) => setData('password', event.target.value)}
+                    />
                 </Field>
                 <Field label="Confirmar contraseña" htmlFor="password_confirmation" error={errors.password_confirmation} flush>
                     <TextInput

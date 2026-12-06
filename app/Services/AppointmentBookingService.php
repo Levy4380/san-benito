@@ -113,7 +113,7 @@ class AppointmentBookingService
             return null;
         }
 
-        $insurance = $patient->healthInsurances()->first();
+        $insurance = $patient->insurance()->first();
 
         if ($insurance === null) {
             throw ValidationException::withMessages([

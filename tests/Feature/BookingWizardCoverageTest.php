@@ -64,7 +64,7 @@ class BookingWizardCoverageTest extends TestCase
         $osde = HealthInsurance::factory()->create(['name' => 'OSDE']);
         $swiss = HealthInsurance::factory()->create(['name' => 'Swiss Medical']);
         $patient = $this->makePatient();
-        $patient->healthInsurances()->attach($osde->id);
+        $patient->insurance()->associate($osde->id)->save();
 
         $cardio = Specialty::query()->where('name', 'Cardiología')->firstOrFail();
         $derm = Specialty::query()->where('name', 'Dermatología')->firstOrFail();
@@ -72,8 +72,8 @@ class BookingWizardCoverageTest extends TestCase
         $unlinked = $this->makeProfessional(['name' => 'Particular'], ['specialty_id' => $cardio->id]);
         $other = $this->makeProfessional(['name' => 'Otra Obra'], ['specialty_ids' => [$cardio->id, $derm->id]]);
         $dermOnly = $this->makeProfessional(['name' => 'Solo Derma'], ['specialty_id' => $derm->id]);
-        $linked->healthInsurances()->attach($osde->id);
-        $other->healthInsurances()->attach($swiss->id);
+        $linked->insurance()->associate($osde->id)->save();
+        $other->insurance()->associate($swiss->id)->save();
 
         $start = $this->nextWeekdayNine();
 

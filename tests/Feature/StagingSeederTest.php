@@ -52,8 +52,8 @@ class StagingSeederTest extends TestCase
         $this->assertSame(80, Patient::query()->count());
         $this->assertSame(6, Patient::query()->whereNotNull('user_id')->count());
         $this->assertSame(0, Patient::query()->whereNull('address')->count());
-        $this->assertSame(0, Patient::query()->has('healthInsurances')->whereNull('affiliate_number')->count());
-        $this->assertGreaterThan(0, Patient::query()->doesntHave('healthInsurances')->count());
+        $this->assertSame(0, Patient::query()->whereNotNull('health_insurance_id')->whereNull('affiliate_number')->count());
+        $this->assertGreaterThan(0, Patient::query()->whereNull('health_insurance_id')->count());
     }
 
     public function test_reservations_are_past_and_future_without_clashes(): void

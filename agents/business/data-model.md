@@ -51,15 +51,16 @@ Seeder v1: Clínica Médica, Pediatría, Cardiología, Dermatología, Traumatolo
 | `id` | bigint PK | |
 | `user_id` | FK `users.id` | **nullable**, **unique**, null on delete |
 | `name` | string | not null |
-| `email` | string | not null, **unique** |
+| `email` | string | nullable, **unique**; requerido solo con cuenta (d86) |
 | `phone` | string | nullable |
 | `dni` | string | unique |
 | `birth_date` | date | not null |
 | `address` | string | nullable en la tabla; requerido en el alta (d56) |
+| `health_insurance_id` | FK `health_insurances.id` | nullable, null on delete; null = Particular (d86) |
 | `affiliate_number` | string(64) | nullable; requerido si hay obra social (d56) |
 | timestamps | | |
 
-`user_id` null es una ficha sin cuenta: no hay fila en `users`. Borrar el user deja la ficha y sus turnos (`nullOnDelete`; no `cascadeOnDelete`). `professionals.user_id` sigue el mismo patrón desde d55 (nullable, `nullOnDelete`; identidad en `professionals`). La identidad de la ficha (`name`, `email`, `phone`) vive en `patients`. Cuando hay cuenta, esos tres campos se escriben también en `users` y quedan iguales. `email` es la llave del attach en el registro (d13), en minúsculas. La obra del paciente no es una columna: pivote `patient_health_insurance` 0..1 (d40). `health_insurance` en el JSON es el `name` de esa obra, o `null`. `user` en el JSON es la cuenta, o `null` si no hay; no se inventa un user sintético.
+`user_id` null es una ficha sin cuenta: no hay fila en `users`. Borrar el user deja la ficha y sus turnos (`nullOnDelete`; no `cascadeOnDelete`). `professionals.user_id` sigue el mismo patrón desde d55 (nullable, `nullOnDelete`; identidad en `professionals`). La identidad de la ficha (`name`, `email`, `phone`) vive en `patients`. Cuando hay cuenta, esos tres campos se escriben también en `users` y quedan iguales. `email` es la llave del attach en el registro (d13), en minúsculas. La obra del paciente es la columna `health_insurance_id` (una sola, d86; antes pivote `patient_health_insurance`). `birth_date` se serializa `Y-m-d`, sin hora (d86). `health_insurance` en el JSON es el `name` de esa obra, o `null`. `user` en el JSON es la cuenta, o `null` si no hay; no se inventa un user sintético.
 
 ### `availability_windows`
 
@@ -151,18 +152,9 @@ Catálogo de obras sociales (d40). Particular **no** es una fila.
 | `name` | string | unique, not null |
 | timestamps | | |
 
-### `patient_health_insurance`
+### `patient_health_insurance` (eliminada, d86)
 
-Pivote paciente ↔ obra, **0..1** (d40). Sin modelo Eloquent propio.
-
-| Columna | Tipo | Reglas |
-|---|---|---|
-| `id` | bigint PK | |
-| `patient_id` | FK `patients.id` | not null, cascade on delete, **unique** |
-| `health_insurance_id` | FK `health_insurances.id` | not null, cascade on delete |
-| timestamps | | |
-
-Constraint: `unique(patient_id)` y `unique(patient_id, health_insurance_id)`. Cero filas = Particular.
+Ya no existe: la obra del paciente es `patients.health_insurance_id`. La migración de d86 copió cada fila a esa columna y dropeó la tabla.
 
 ### `professional_health_insurance`
 
@@ -196,15 +188,15 @@ Starter kit + `phone` (string, nullable). Es solo la cuenta (login). `dni` y `bi
 
 - `User`: `hasOne(Professional)`, `hasOne(Patient)`, `HasRoles`.
 - `Professional`: `belongsTo(User)`, `belongsToMany(Specialty)` vía `professional_specialty`, `belongsToMany(HealthInsurance)` vía `professional_health_insurance`, `hasMany(AvailabilityWindow)`, `hasMany(Appointment)`, `belongsToMany(Patient)` vía `professional_patient`. Scopes `forSpecialty($specialtyId)` y `withSpecialties()` (whereHas sobre la pivote).
-- `Patient`: `belongsTo(User)` nullable, `hasMany(Appointment)`, `belongsToMany(Professional)` vía `professional_patient`, `belongsToMany(HealthInsurance)` vía `patient_health_insurance` (0..1). Accessor `health_insurance`: `name` o `null`. La relación de obras no se serializa. `user` se serializa y es `null` si no hay cuenta.
+- `Patient`: `belongsTo(User)` nullable, `hasMany(Appointment)`, `belongsToMany(Professional)` vía `professional_patient`, `belongsTo(HealthInsurance)` como `insurance()` vía `health_insurance_id` (d86). Accessor `health_insurance`: `name` o `null`. La relación `insurance` no se serializa. `user` se serializa y es `null` si no hay cuenta.
 - `Specialty`: `belongsToMany(Professional)` vía `professional_specialty`, `hasMany(Appointment)`.
-- `HealthInsurance`: `belongsToMany(Professional)` vía `professional_health_insurance`, `belongsToMany(Patient)` vía `patient_health_insurance`.
+- `HealthInsurance`: `belongsToMany(Professional)` vía `professional_health_insurance`, `hasMany(Patient)` vía `patients.health_insurance_id` (d86).
 - `AvailabilityWindow`: `belongsTo(Professional)`. Scopes: `forProfessional`, `overlapping($start, $end)`, `onDate($date)`.
 - `Appointment`: `belongsTo(Professional)`, `belongsTo(Patient)`, `belongsTo(Specialty)`. Scopes: `forProfessional`, `forPatient`, `upcoming()` ( `starts_at` futuro ). **No** hay scope `available()` sobre esta tabla.
 
 Huecos libres: **no** son un modelo Eloquent. Un service los deriva (franjas del professional + duración − reservas que solapan).
 
-Sin modelo Eloquent propio para las pivotes (`professional_patient`, `professional_specialty`, `patient_health_insurance`, `professional_health_insurance`) en v1. Factories de dominio. `AppointmentFactory` solo estados de reserva (ya no `available()`).
+Sin modelo Eloquent propio para las pivotes (`professional_patient`, `professional_specialty`, `professional_health_insurance`) en v1. Factories de dominio. `AppointmentFactory` solo estados de reserva (ya no `available()`).
 
 ### Campos demo sin schema
 

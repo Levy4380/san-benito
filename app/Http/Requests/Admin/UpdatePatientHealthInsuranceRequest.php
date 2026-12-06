@@ -29,7 +29,7 @@ class UpdatePatientHealthInsuranceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'affiliate_number.required_with' => 'Cargá el número de afiliado de la obra social.',
+            'affiliate_number.required_with' => 'Cargá el número de afiliado / credencial de la obra social.',
             'health_insurance_id.present' => 'La obra social seleccionada no existe.',
             'health_insurance_id.integer' => 'La obra social seleccionada no existe.',
             'health_insurance_id.exists' => 'La obra social seleccionada no existe.',

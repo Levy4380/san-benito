@@ -24,8 +24,10 @@ class StoreAdminPatientRequest extends FormRequest
         return [
             'with_account' => ['boolean'],
             'name' => ['required', 'string', 'max:255'],
+            /* d86: the email is required only when the patient gets an account. */
             'email' => [
-                'required',
+                Rule::requiredIf(fn (): bool => $this->boolean('with_account')),
+                'nullable',
                 'string',
                 'lowercase',
                 'email',
@@ -54,7 +56,8 @@ class StoreAdminPatientRequest extends FormRequest
     {
         return [
             'address.required' => 'El domicilio es obligatorio.',
-            'affiliate_number.required_with' => 'Cargá el número de afiliado de la obra social.',
+            'email.required' => 'El correo es obligatorio para crear la cuenta.',
+            'affiliate_number.required_with' => 'Cargá el número de afiliado / credencial de la obra social.',
             'health_insurance_id.integer' => 'La obra social seleccionada no existe.',
             'health_insurance_id.exists' => 'La obra social seleccionada no existe.',
         ];
@@ -65,6 +68,10 @@ class StoreAdminPatientRequest extends FormRequest
         $merge = [
             'with_account' => $this->boolean('with_account'),
         ];
+
+        if ($this->input('email') === '') {
+            $merge['email'] = null;
+        }
 
         if ($this->exists('health_insurance_id')) {
             $value = $this->input('health_insurance_id');

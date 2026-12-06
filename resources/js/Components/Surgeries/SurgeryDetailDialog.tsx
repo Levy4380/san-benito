@@ -143,7 +143,7 @@ export default function SurgeryDetailDialog({
                         rows={[
                             ['Nombre', patient?.name ?? ''],
                             ['DNI', patient?.dni ?? ''],
-                            ['Correo', patient?.email ?? ''],
+                            ['Correo', patient?.email || '—'],
                         ]}
                     />
                 ) : null}

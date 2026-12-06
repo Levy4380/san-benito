@@ -130,7 +130,7 @@ function PatientInsuranceEditor({ profile, onDismiss, onSaved }: { profile: Edit
                     </NativeSelect>
                 </Field>
                 {form.data.health_insurance_id !== '' ? (
-                    <Field label="Número de afiliado" htmlFor="modal_affiliate_number" error={form.errors.affiliate_number}>
+                    <Field label="N.º de afiliado / credencial" htmlFor="modal_affiliate_number" error={form.errors.affiliate_number}>
                         <TextInput
                             id="modal_affiliate_number"
                             value={form.data.affiliate_number}

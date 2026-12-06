@@ -89,8 +89,14 @@ class HealthInsuranceService
         });
     }
 
+    /**
+     * Its patients become Particular (`nullOnDelete`) and, like any Particular, lose the número de afiliado (d86).
+     */
     public function delete(HealthInsurance $healthInsurance): void
     {
-        $healthInsurance->delete();
+        DB::transaction(function () use ($healthInsurance): void {
+            $healthInsurance->patients()->update(['affiliate_number' => null]);
+            $healthInsurance->delete();
+        });
     }
 }

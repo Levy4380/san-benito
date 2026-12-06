@@ -10,7 +10,7 @@ import ProfessionalProfileFields from '@/Components/Professionals/ProfessionalPr
 import Catalog from '@/Components/Surfaces/Catalog';
 import { TableRowActions } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
-import { specialtyChip, specialtyNames } from '@/lib/specialties';
+import { specialtyNames } from '@/lib/specialties';
 import type { ProfessionalRecord, Specialty } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { CalendarClock } from 'lucide-react';
@@ -39,15 +39,6 @@ export default function ProfessionalsIndex({ professionals, specialties, filters
                         applied={{ specialty_id: filters.specialty_id || 'all' }}
                         onApply={apply}
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}
-                        items={professionals.map((professional) => ({
-                            key: professional.id,
-                            title: professional.display_name,
-                            chip: specialtyChip(professional.specialties),
-                            actions: [
-                                { kind: 'info', name: professional.display_name, onClick: () => setInfo(professional) },
-                                { kind: 'slots', href: `/paciente/profesionales/${professional.id}/horarios` },
-                            ],
-                        }))}
                         table={{
                             label: 'Profesionales',
                             rows: professionals,

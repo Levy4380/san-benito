@@ -66,17 +66,6 @@ export default function AdminPatients({ patients, healthInsurances, professional
                         applied={{ health_insurance_id: filters.health_insurance_id || 'all' }}
                         onApply={apply}
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no hay pacientes.'}
-                        items={patients.map((patient) => ({
-                            key: patient.id,
-                            title: patient.name,
-                            chip: { label: patient.health_insurance ?? 'Particular' },
-                            meta: `DNI ${patient.dni}`,
-                            metaMono: true,
-                            actions: [
-                                { kind: 'info', name: patient.name, onClick: () => setInfoId(patient.id) },
-                                { kind: 'agenda', name: patient.name, onClick: () => setAgendaId(patient.id) },
-                            ],
-                        }))}
                         table={{
                             label: 'Pacientes',
                             rows: patients,

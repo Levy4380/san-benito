@@ -79,12 +79,6 @@ export default function AdminAdmins({ users, filters, creating: openOnLoad = fal
                     <Catalog
                         onApply={apply}
                         empty={hasFilters ? 'No hay administradores con esos filtros.' : 'Todavía no hay administradores.'}
-                        items={users.map((user) => ({
-                            key: user.id,
-                            title: user.name,
-                            chip: { label: staffRoleLabel(user.roles) },
-                            meta: user.email,
-                        }))}
                         table={{
                             label: 'Administradores',
                             rows: users,

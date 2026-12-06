@@ -13,7 +13,7 @@ import { TableRowActions } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
-import { specialtyChip, specialtyNames } from '@/lib/specialties';
+import { specialtyNames } from '@/lib/specialties';
 import type { ProfessionalRecord, SharedData, Specialty } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { CalendarDays, Stethoscope, UserPlus } from 'lucide-react';
@@ -92,17 +92,6 @@ export default function AdminProfessionals({ professionals, specialties, filters
                         applied={{ specialty_id: filters.specialty_id || 'all' }}
                         onApply={apply}
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}
-                        items={professionals.map((professional) => ({
-                            key: professional.id,
-                            title: professional.display_name,
-                            chip: specialtyChip(professional.specialties),
-                            meta: professional.license_number,
-                            metaMono: true,
-                            actions: [
-                                { kind: 'info', name: professional.display_name, onClick: () => setInfoId(professional.id) },
-                                { kind: 'agenda', name: professional.display_name, onClick: () => openAgenda(professional.id) },
-                            ],
-                        }))}
                         table={{
                             label: 'Profesionales',
                             rows: professionals,

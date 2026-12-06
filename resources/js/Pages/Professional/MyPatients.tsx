@@ -6,7 +6,7 @@ import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
-import Catalog, { type CatalogAction } from '@/Components/Surfaces/Catalog';
+import Catalog from '@/Components/Surfaces/Catalog';
 import { TableRowActions, type RowAction } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
@@ -25,11 +25,6 @@ type Props = {
 };
 
 type Row = { patient: PatientRecord; linked: boolean };
-
-/** Person card (d54): health insurance chip, DNI under the name. */
-function patientCard(patient: PatientRecord) {
-    return { chip: { label: patient.health_insurance ?? 'Particular' }, meta: `DNI ${patient.dni}`, metaMono: true };
-}
 
 export default function MyPatients({ patients, candidates, healthInsurances, specialties, filters }: Props) {
     const [assigning, setAssigning] = useState<PatientRecord | null>(null);
@@ -61,14 +56,6 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
         );
     };
 
-    const linkAction = (patient: PatientRecord): CatalogAction => ({ kind: 'link', pending: linking === patient.id, onClick: () => link(patient) });
-
-    /* Asignar (turno or sobreturno, d66) and Solicitar (cirugía, with own.surgeries.create). */
-    const patientActions = (patient: PatientRecord): CatalogAction[] => [
-        { kind: 'assign', short: true, onClick: () => setAssigning(patient) },
-        ...(canRequestSurgery ? [{ kind: 'surgery' as const, name: patient.name, onClick: () => setRequesting(patient) }] : []),
-    ];
-
     const linkRowAction = (patient: PatientRecord): RowAction => ({ key: 'link', label: 'Vincular', icon: Link2, onSelect: () => link(patient) });
 
     const patientRowActions = (patient: PatientRecord): RowAction[] => [
@@ -77,16 +64,6 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
     ];
 
     const rows: Row[] = [...toLink.map((patient) => ({ patient, linked: false })), ...patients.map((patient) => ({ patient, linked: true }))];
-
-    const items = rows.map(({ patient, linked }) => ({
-        key: linked ? patient.id : `link-${patient.id}`,
-        title: patient.name,
-        ...patientCard(patient),
-        /* Linked: Ficha, Asignar and Solicitar; still to link: Vincular. */
-        actions: linked
-            ? [{ kind: 'info' as const, name: patient.name, label: 'Ficha', onClick: () => setInfoId(patient.id) }, ...patientActions(patient)]
-            : [linkAction(patient)],
-    }));
 
     return (
         <>
@@ -100,7 +77,6 @@ export default function MyPatients({ patients, candidates, healthInsurances, spe
                         }}
                         onApply={apply}
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no tenés pacientes vinculados.'}
-                        items={items}
                         table={{
                             label: 'Mis pacientes',
                             rows,

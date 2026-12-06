@@ -36,7 +36,7 @@ export default function ProfessionalProfileFields({ professional, specialtyActio
     ]);
 
     if (staff) {
-        identity.push(['Cuenta', professional.has_account ? 'Puede ingresar al portal' : 'Sin cuenta']);
+        identity.push(['Cuenta', professional.has_account ? (professional.invitation_pending ? 'Pendiente de contraseña' : 'Puede ingresar al portal') : 'Sin cuenta']);
     }
 
     const care: DetailRow[] = [

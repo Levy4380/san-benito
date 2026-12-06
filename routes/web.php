@@ -31,6 +31,7 @@ use App\Http\Controllers\PatientHomeController;
 use App\Http\Controllers\PatientProfileController;
 use App\Http\Controllers\Patient\SearchController as PatientSearchHubController;
 use App\Http\Controllers\PatientSearchController;
+use App\Http\Controllers\Admin\AccountInvitationController as AdminAccountInvitationController;
 use App\Http\Controllers\PersonDataController;
 use App\Http\Controllers\Professional\AppointmentSearchController as ProfessionalAppointmentSearchController;
 use App\Http\Controllers\Professional\SurgeryController as ProfessionalSurgeryController;
@@ -199,6 +200,11 @@ Route::middleware('auth')->group(function () {
         Route::patch('/patients/{patient}/data', [PersonDataController::class, 'patient'])->whereNumber('patient')->name('patients.data.update');
         Route::patch('/professionals/{professional}/data', [PersonDataController::class, 'professional'])->whereNumber('professional')->name('professionals.data.update');
         Route::patch('/admins/{user}/data', [PersonDataController::class, 'staff'])->whereNumber('user')->name('admins.data.update');
+
+        /* d88: resend the «creá tu contraseña» invitation (same hierarchy, checked in the controller). */
+        Route::post('/patients/{patient}/invitation', [AdminAccountInvitationController::class, 'patient'])->whereNumber('patient')->name('patients.invitation.send');
+        Route::post('/professionals/{professional}/invitation', [AdminAccountInvitationController::class, 'professional'])->whereNumber('professional')->name('professionals.invitation.send');
+        Route::post('/admins/{user}/invitation', [AdminAccountInvitationController::class, 'staff'])->whereNumber('user')->name('admins.invitation.send');
     });
 
     Route::prefix('paciente')->name('patient.')->group(function () {

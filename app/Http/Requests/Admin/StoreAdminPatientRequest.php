@@ -7,7 +7,6 @@ use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class StoreAdminPatientRequest extends FormRequest
 {
@@ -34,11 +33,6 @@ class StoreAdminPatientRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class),
                 Rule::unique(Patient::class, 'email'),
-            ],
-            'password' => [
-                Rule::excludeIf(fn (): bool => ! $this->boolean('with_account')),
-                'required',
-                Password::defaults(),
             ],
             'dni' => ['required', 'string', 'max:32', 'unique:patients,dni'],
             'birth_date' => ['required', 'date', 'before:today'],

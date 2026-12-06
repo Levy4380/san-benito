@@ -56,7 +56,7 @@ class PatientController extends Controller
         unset($data['with_account']);
 
         if ($withAccount) {
-            $patients->register($data);
+            $patients->registerByStaff($data);
         } else {
             $patients->createWithoutAccount($data);
         }
@@ -64,7 +64,7 @@ class PatientController extends Controller
         return redirect()
             ->route('admin.patients.index')
             ->with('toast', [
-                'message' => 'Creaste el paciente.',
+                'message' => $withAccount ? 'Creaste el paciente. Le enviamos un correo para que cree su contraseña.' : 'Creaste el paciente.',
                 'variant' => 'ok',
             ]);
     }

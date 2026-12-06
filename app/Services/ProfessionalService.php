@@ -7,20 +7,19 @@ use App\Enums\ProfessionalGender;
 use App\Models\Professional;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 class ProfessionalService
 {
     /**
      * Alta de professional (d55). With `with_account` it also creates the `users` row and assigns the
-     * `professional` role (D10); without it, only the domain record exists: agenda, turnos and cirugías
+     * `professional` role (D10); the account is born without password (d88) and gets the invitation mail; without it, only the domain record exists: agenda, turnos and cirugías
      * work, but nobody can log in as that professional.
      *
-     * @param  array{with_account?: bool, name: string, email?: string|null, password?: string, phone?: string|null, dni: string, gender: string, degree: string, license_number: string, specialty_ids: list<int>, health_insurance_ids?: list<int>, slot_duration_minutes?: int}  $data
+     * @param  array{with_account?: bool, name: string, email?: string|null, phone?: string|null, dni: string, gender: string, degree: string, license_number: string, specialty_ids: list<int>, health_insurance_ids?: list<int>, slot_duration_minutes?: int}  $data
      */
     public function create(array $data): Professional
     {
-        return DB::transaction(function () use ($data) {
+        $professional = DB::transaction(function () use ($data) {
             $user = null;
 
             if ($data['with_account'] ?? false) {
@@ -28,7 +27,6 @@ class ProfessionalService
                     'name' => $data['name'],
                     'email' => $data['email'],
                     'phone' => $data['phone'] ?? null,
-                    'password' => Hash::make($data['password']),
                 ]);
             }
 
@@ -51,6 +49,13 @@ class ProfessionalService
 
             return $professional;
         });
+
+        /* d88: no password is loaded; the invitation mail lets the professional create it. */
+        if ($professional->user !== null) {
+            app(AccountInvitationService::class)->invite($professional->user);
+        }
+
+        return $professional;
     }
 
     /**

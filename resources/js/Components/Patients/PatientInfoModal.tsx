@@ -1,4 +1,5 @@
 import EditPersonDataDialog from '@/Components/Admin/EditPersonDataDialog';
+import PendingInvitation from '@/Components/Admin/PendingInvitation';
 import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
 import PatientProfileFields from '@/Components/Patients/PatientProfileFields';
@@ -17,6 +18,8 @@ type ProfilePayload = {
     /** d87: what the viewer may change in this ficha. */
     canEditBasic?: boolean;
     canEditSensitive?: boolean;
+    /** d88: staff may resend the invitation while the account has no password. */
+    canInvite?: boolean;
 };
 
 type Props = {
@@ -78,7 +81,12 @@ export default function PatientInfoModal({ patientId, onDismiss }: Props) {
                 ) : loading && !patient ? (
                     <Hint>Cargando…</Hint>
                 ) : patient ? (
-                    <PatientProfileFields patient={patient} className="max-h-[min(60dvh,calc(100dvh-10rem))] overflow-y-auto" />
+                    <>
+                        {profile?.canInvite && patient.user?.invitation_pending ? (
+                            <PendingInvitation endpoint={`/patients/${patient.id}/invitation`} email={patient.user.email} />
+                        ) : null}
+                        <PatientProfileFields patient={patient} className="max-h-[min(60dvh,calc(100dvh-10rem))] overflow-y-auto" />
+                    </>
                 ) : null}
             </ConfirmDialog>
             {editing && editable ? (

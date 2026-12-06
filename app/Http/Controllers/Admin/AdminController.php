@@ -43,7 +43,7 @@ class AdminController extends Controller
         return redirect()
             ->route('admin.admins.index')
             ->with('toast', [
-                'message' => 'Creaste el administrador.',
+                'message' => 'Creaste el administrador. Le enviamos un correo para que cree su contraseña.',
                 'variant' => 'ok',
             ]);
     }

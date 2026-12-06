@@ -1,4 +1,5 @@
 import EditPersonDataDialog from '@/Components/Admin/EditPersonDataDialog';
+import PendingInvitation from '@/Components/Admin/PendingInvitation';
 import { DetailBlock, DetailBlocks } from '@/Components/Common/DetailList';
 import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
@@ -8,7 +9,7 @@ import { usePage } from '@inertiajs/react';
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 
-export type StaffMember = { id: number; name: string; email: string; phone: string | null; roleLabel: string };
+export type StaffMember = { id: number; name: string; email: string; phone: string | null; roleLabel: string; invitationPending?: boolean };
 
 /** Ficha of an admin / super admin (d87). Only super admin reaches the list; «Editar» changes name, correo and teléfono. */
 export default function StaffInfoModal({
@@ -39,6 +40,9 @@ export default function StaffInfoModal({
                     ) : undefined
                 }
             >
+                {member.invitationPending && canEditBasic ? (
+                    <PendingInvitation endpoint={`/admins/${member.id}/invitation`} email={member.email} />
+                ) : null}
                 <DetailBlocks>
                     <DetailBlock
                         title="Cuenta"

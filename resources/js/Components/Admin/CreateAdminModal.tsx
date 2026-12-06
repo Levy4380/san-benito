@@ -3,12 +3,13 @@ import { Btn } from '@/Components/Form/Btn';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
+import Hint from '@/Components/Surfaces/Hint';
 import { useForm } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
 
 /** Alta de administradores over the list (d35), same chrome as Crear paciente / profesional. */
 export default function CreateAdminModal({ onDismiss }: { onDismiss: () => void }) {
-    const form = useForm({ name: '', email: '', password: '', role: 'admin' });
+    const form = useForm({ name: '', email: '', role: 'admin' });
 
     return (
         <ConfirmDialog title="Crear administrador" message="Alta de admins. Solo super admin." onDismiss={onDismiss} kind="info">
@@ -38,16 +39,6 @@ export default function CreateAdminModal({ onDismiss }: { onDismiss: () => void 
                             required
                         />
                     </Field>
-                    <Field label="Contraseña" htmlFor="create_admin_password" error={form.errors.password}>
-                        <TextInput
-                            id="create_admin_password"
-                            type="password"
-                            autoComplete="new-password"
-                            value={form.data.password}
-                            onChange={(event) => form.setData('password', event.target.value)}
-                            required
-                        />
-                    </Field>
                     <Field label="Rol" htmlFor="create_admin_role" error={form.errors.role}>
                         <Combobox
                             id="create_admin_role"
@@ -59,6 +50,9 @@ export default function CreateAdminModal({ onDismiss }: { onDismiss: () => void 
                             ]}
                         />
                     </Field>
+                    <Hint className="md:col-span-2">
+                        No se carga contraseña: le enviamos un correo para que cree la suya con un enlace de un solo uso.
+                    </Hint>
                 </div>
                 <DialogActions>
                     <Btn type="submit" className="min-w-[6.5rem]" disabled={form.processing} aria-busy={form.processing}>

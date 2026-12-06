@@ -50,7 +50,7 @@ class CreateSuperAdminCommand extends Command
         $roles->run();
 
         try {
-            $user = $users->create([
+            $user = $users->createWithPassword([
                 'name' => $name,
                 'email' => $email,
                 'password' => $password,

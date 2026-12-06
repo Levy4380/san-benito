@@ -9,7 +9,6 @@ use App\Models\Professional;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class StoreProfessionalRequest extends FormRequest
 {
@@ -35,11 +34,6 @@ class StoreProfessionalRequest extends FormRequest
                 'max:255',
                 Rule::unique(Professional::class, 'email'),
                 ...($this->boolean('with_account') ? [Rule::unique(User::class)] : []),
-            ],
-            'password' => [
-                Rule::excludeIf(fn (): bool => ! $this->boolean('with_account')),
-                'required',
-                Password::defaults(),
             ],
             'dni' => ['required', 'string', 'max:32', 'unique:professionals,dni'],
             'gender' => ['required', Rule::enum(ProfessionalGender::class)],

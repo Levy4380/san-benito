@@ -74,6 +74,8 @@ export type ProfessionalRecord = {
     gender: ProfessionalGender;
     degree: ProfessionalDegree;
     has_account: boolean;
+    /** d88: staff catalog only; the account has no password yet. */
+    invitation_pending?: boolean;
     license_number: string;
     slot_duration_minutes: number;
     specialties: Specialty[];
@@ -90,7 +92,7 @@ export type PatientRecord = {
     address: string | null;
     affiliate_number: string | null;
     health_insurance: string | null;
-    user: { id: number; name: string; email: string; phone: string | null } | null;
+    user: { id: number; name: string; email: string; phone: string | null; invitation_pending?: boolean } | null;
 };
 
 export type Slot = {

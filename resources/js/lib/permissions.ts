@@ -44,6 +44,10 @@ export const Permission = {
     AdminsManage: 'admins.manage',
     SpecialtiesManage: 'specialties.manage',
     HealthInsurancesManage: 'health_insurances.manage',
+    OwnProfileBasicUpdate: 'own.profile.basic.update',
+    OwnProfileSensitiveUpdate: 'own.profile.sensitive.update',
+    ProfileBasicUpdate: 'profile.basic.update',
+    ProfileSensitiveUpdate: 'profile.sensitive.update',
 } as const;
 
 export type PermissionName = (typeof Permission)[keyof typeof Permission];

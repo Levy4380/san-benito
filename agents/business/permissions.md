@@ -89,6 +89,10 @@ Catálogo permiso → rutas actuales → roles v1 (`App\Enums\Permission`):
 | `specialties.manage` | `GET /admin/configuracion`, `GET /admin/configuracion/especialidades` (incluye `/crear` y `/{specialty}/editar`), `POST /specialties`, `PATCH /specialties/{specialty}`, `DELETE /specialties/{specialty}`, `PATCH /professionals/{professional}/specialties` | super_admin |
 | `health_insurances.manage` | `GET /admin/configuracion/obras-sociales` (incluye `/crear` y `/{healthInsurance}/editar`), `POST /health-insurances`, `PATCH /health-insurances/{healthInsurance}`, `DELETE /health-insurances/{healthInsurance}`, `GET /admin/profesionales/{professional}/obras-sociales`, `PATCH /professionals/{professional}/health-insurances`, `PATCH /patients/{patient}/health-insurance` | super_admin |
 | `clinic.manage` | `GET\|PATCH /admin/configuracion/sanatorio`, `POST /admin/configuracion/sanatorio/excepciones`, `DELETE /admin/configuracion/sanatorio/excepciones/{id}` | super_admin |
+| `own.profile.basic.update` | `PATCH /settings/profile`: datos básicos propios (d87) | patient, professional |
+| `own.profile.sensitive.update` | `PATCH /settings/profile`: datos sensibles propios (d87) | — (sin rol) |
+| `profile.basic.update` | datos básicos de cualquier usuario; hoy, el propio perfil (d87) | admin, super_admin |
+| `profile.sensitive.update` | datos sensibles de cualquier usuario; hoy, el propio perfil (d87) | admin, super_admin |
 
 Dos familias de URL (no unificar con `{professional}` en el portal del paciente):
 
@@ -102,3 +106,14 @@ El permiso autoriza **entrar a la familia** de endpoint. La policy / `assertOwne
 Implementación: `App\Enums\Permission` + middleware `permission:` + policies. `AppointmentPolicy`: `reschedule` (`appointments.reschedule` cualquiera; `own.appointments.reschedule` solo el professional de la agenda, d51), `cancel` (`appointments.cancel` cualquiera; `own.appointments.cancel` paciente dueño o professional de esa agenda; D5 + `starts_at > now` en el service); `markAttendance` (`appointments.attendance` cualquiera; `own.appointments.attendance` professional de esa agenda; `starts_at <= now` en `AppointmentService::setAttendance`, D7). `AvailabilityWindowPolicy`: `create` / `delete`. Book: `appointments.book`. Assign: `own.appointments.assign` + dueño de la agenda + paciente en `professional_patient`; staff: `appointments.assign` sobre el `{professional}` de la ruta, cualquier paciente (`AppointmentService::assignAsStaff`). Nav de zona: cada ítem si `auth.user.permissions` incluye el permiso; shell portal vs admin puede usar `portal.home` + rol para chrome.
 
 ---
+
+## d87 — «Mi perfil» en lectura con Editar, y permisos de edición básica / sensible
+
+(dueño, 2026-12-06: aprobó el mockup «Mi perfil por tipo de usuario» y pidió los permisos «can edit sensitive information, can edit own basic info, can edit own sensitive information y can edit basic information. Un paciente y un doctor can edit own basic info. Un superadmin y un admin can edit sensitive information y can edit basic information»; y «ocultemos el eliminar cuenta».)
+
+- **Pantalla** (`GET /settings/profile`, `Settings/Profile`): todo en **lectura** con **Editar** y **Cambiar contraseña** arriba. **Editar** convierte en inputs los campos que el usuario puede cambiar y muestra **Cancelar** + **Guardar** abajo (barra fija en el teléfono). Los que no puede cambiar quedan con candado y «Lo modifica el sanatorio.». **Cambiar contraseña** abre un diálogo (hoja inferior en el teléfono) contra `PUT /settings/password`. **Eliminar cuenta** ya no se muestra (la ruta `DELETE /settings/profile` sigue).
+- **Campos por rol**: paciente → Datos personales (nombre, DNI, nacimiento, domicilio), Contacto (teléfono, correo), Cobertura (una obra social o Particular, n.º de afiliado / credencial obligatorio con obra social, d86). Professional → Datos profesionales (nombre, DNI, grado, género, matrícula, especialidad), Contacto y Agenda (duración del turno, `own.agenda.settings.update`, `PATCH /agenda/settings` al guardar). Admin / super admin → nombre, correo, teléfono y rol (nunca editable desde el perfil).
+- **Básico** = nombre, correo, teléfono; paciente además nacimiento, domicilio, obra social y afiliado. **Sensible** = DNI; professional además grado, género y matrícula. Las especialidades siguen en Configuración (`specialties.manage`).
+- **Permisos** (`App\Enums\Permission`): `own.profile.basic.update` (patient, professional), `own.profile.sensitive.update` (creado, sin rol), `profile.basic.update` y `profile.sensitive.update` (admin, super_admin; el permiso any cubre también el propio perfil). `PATCH /settings/profile` (`ProfileUpdateRequest`) valida solo los grupos permitidos y rechaza con `prohibited` («No tenés permiso para cambiar este dato.») un campo de un grupo sin permiso; sin ningún permiso de perfil, 403. Toast «Guardaste los cambios de tu perfil.».
+- Pendiente (no en d87): editar datos de **otros** usuarios desde las fichas staff con `profile.*.update`.
+- Permisos nuevos: `php artisan permissions:sync` al desplegar.

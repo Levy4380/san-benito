@@ -220,6 +220,9 @@ class PatientChartWithoutAccountTest extends TestCase
             ->patch('/settings/profile', [
                 'name' => 'Después',
                 'email' => 'despues@example.com',
+                'birth_date' => '1990-05-04',
+                'address' => 'Av. Siempre Viva 742',
+                'health_insurance_id' => null,
             ])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/settings/profile');

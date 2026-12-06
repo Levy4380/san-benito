@@ -124,7 +124,7 @@ export function TableRecordButtons({ name, onInfo, onAgenda }: RecordButtonsProp
     );
 }
 
-/** Actions cell: buttons in one row, right next to each other. */
+/** Actions cell: buttons stacked, one on top of the other, same width. */
 export function TableActions({ children }: { children: ReactNode }) {
-    return <div className="flex flex-row flex-nowrap items-center gap-[0.35rem]">{children}</div>;
+    return <div className="flex flex-col items-stretch gap-[0.35rem]">{children}</div>;
 }

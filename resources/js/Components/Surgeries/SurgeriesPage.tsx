@@ -76,7 +76,8 @@ export default function SurgeriesPage({
     const permissions = usePage<SharedData>().props.auth.user?.permissions;
     const title = section === 'search' ? paths.group : SECTIONS[section];
     /* d69: only staff has the surgeries calendar; the professional's lists are the group's only pages. */
-    const crumbs = section === 'search' ? [{ label: 'Buscador' }] : [staff ? { label: paths.group, href: `${paths.base}/calendario` } : { label: paths.group }];
+    const crumbs =
+        section === 'search' ? [{ label: 'Buscador' }] : [staff ? { label: paths.group, href: `${paths.base}/calendario` } : { label: paths.group }];
     const { ask, dialog } = useConfirm();
     const [openId, setOpenId] = useState<number | null>(openSurgery?.id ?? null);
     const [requesting, setRequesting] = useState(false);

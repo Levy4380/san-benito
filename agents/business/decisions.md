@@ -74,3 +74,5 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d66 | Turno vs sobreturno y permisos (asignar desde Mis pacientes) | [appointments.md](appointments.md) |
 | d67 | Listados de personas: vistas Lista y Tabla | [pages.md](pages.md) |
 | d68 | La agenda muestra la semana si tiene espacio, el día si no | [availability.md](availability.md) |
+| d69 | El profesional no tiene calendario de cirugías | [surgeries.md](surgeries.md) |
+| d70 | Programar distingue dentro y fuera de franja | [surgeries.md](surgeries.md) |

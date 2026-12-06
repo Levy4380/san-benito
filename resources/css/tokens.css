@@ -79,6 +79,10 @@
     --tl-surgery-bg: oklch(90% 0.05 300);
     --tl-surgery-border: oklch(74% 0.09 300);
     --tl-surgery-ink: oklch(32% 0.1 300);
+    /* Fuera de franja (sobreturno, horario libre sin franja): ámbar, distinto de la franja (azul). */
+    --tl-out-bg: oklch(95% 0.045 80);
+    --tl-out-border: oklch(74% 0.11 75);
+    --tl-out-ink: oklch(40% 0.09 65);
 }
 
 @media (max-width: 767px) {

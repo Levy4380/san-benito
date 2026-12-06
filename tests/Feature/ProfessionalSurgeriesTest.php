@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Enums\Permission;
 use App\Enums\SurgeryStatus;
 use App\Http\Requests\Professional\StoreSurgeryRequest;
+use App\Models\AvailabilityRule;
+use App\Models\AvailabilityWindow;
 use App\Models\HealthInsurance;
 use App\Models\Patient;
 use App\Models\Surgery;
@@ -325,6 +327,47 @@ class ProfessionalSurgeriesTest extends TestCase
             ->get('/profesional/cirugias/'.$own->id.'/programar?date=2026-10-01')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('date', '2026-10-15'));
+    }
+
+    public function test_schedule_sends_the_professionals_franjas_without_sobreturnos(): void
+    {
+        $mine = $this->makeProfessional();
+        $own = Surgery::factory()->toSchedule()->create([
+            'professional_id' => $mine->id,
+            'requested_by_user_id' => $mine->user->id,
+        ]);
+        // 2026-10-15 is a Thursday (ISO 4).
+        AvailabilityRule::query()->create([
+            'professional_id' => $mine->id,
+            'weekdays' => [4],
+            'ranges' => [['start' => '09:00', 'end' => '11:00']],
+        ]);
+        AvailabilityWindow::query()->create([
+            'professional_id' => $mine->id,
+            'starts_at' => '2026-10-15 16:00:00',
+            'ends_at' => '2026-10-15 16:30:00',
+        ]);
+
+        // d70: only franjas (source rule); the stored sobreturno window stays «fuera de franja».
+        $this->actingAs($mine->user)
+            ->get('/profesional/cirugias/'.$own->id.'/programar')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('date', '2026-10-15')
+                ->has('doctorWindows', 1)
+                ->where('doctorWindows.0.starts_at', '2026-10-15 09:00:00')
+                ->where('doctorWindows.0.ends_at', '2026-10-15 11:00:00'));
+
+        $admin = $this->makeAdmin();
+        $this->actingAs($admin)
+            ->get('/admin/cirugias/'.$own->id.'/programar')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('doctorWindows', 1));
+
+        $this->actingAs($admin)
+            ->get('/admin/cirugias/calendario')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('doctorWindows', 0));
     }
 
     public function test_portal_schedules_own_and_rejects_foreign_clash_and_wrong_status(): void

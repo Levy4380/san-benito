@@ -18,6 +18,7 @@ import { Plus, Undo2 } from 'lucide-react';
 import { type CSSProperties, useRef, useState } from 'react';
 
 type Suggestion = { starts_at: string; ends_at: string };
+type Interval = { starts_at: string; ends_at: string };
 
 export type SurgeryCalendarProps = {
     date: string;
@@ -35,6 +36,8 @@ export type SurgeryCalendarProps = {
     busySurgeries?: SurgeryRecord[];
     /** d61: while scheduling, the requesting professional's reservations of the day (they also block). */
     doctorAppointments?: AppointmentRecord[];
+    /** d70: while scheduling, the requesting professional's franjas of the day (sobreturnos excluded). */
+    doctorWindows?: Interval[];
     basePath?: string;
     createPermission?: PermissionName;
     hideProfessional?: boolean;
@@ -57,6 +60,7 @@ export default function AdminSurgeryCalendar({
     daySurgeries,
     busySurgeries,
     doctorAppointments = [],
+    doctorWindows = [],
     basePath = '/admin/cirugias',
     createPermission = Permission.SurgeriesCreate,
     hideProfessional = false,
@@ -88,6 +92,7 @@ export default function AdminSurgeryCalendar({
     /** d51: moving a surgery that is already scheduled (same screen and rules). */
     const rescheduling = scheduling && surgery?.status === 'scheduled';
     const check = scheduling ? scheduleCheck(date, start, end, now, clashBusy, doctorAppointments, surgery?.professional?.display_name) : null;
+    const franjas = scheduling ? windowMinutes(date, doctorWindows) : [];
     const openSurgery = daySurgeries.find((item) => item.id === openId) ?? null;
     const subtitle =
         scheduling && surgery ? (
@@ -110,6 +115,7 @@ export default function AdminSurgeryCalendar({
                 end={end}
                 check={check}
                 gaps={gaps}
+                franjas={franjas}
                 onStart={(value) => {
                     const keep = start !== '' && end !== '' ? Math.max(toMinutes(end) - toMinutes(start), 30) : 60;
                     setStart(value);
@@ -156,6 +162,7 @@ export default function AdminSurgeryCalendar({
                 now={now}
                 surgeries={daySurgeries}
                 appointments={scheduling ? doctorAppointments : []}
+                franjas={franjas}
                 preview={scheduling && start !== '' && end !== '' && check ? { start, end, ok: check.ok } : null}
                 onOpen={scheduling ? undefined : setOpenId}
             />
@@ -228,6 +235,7 @@ function ScheduleControls({
     end,
     check,
     gaps,
+    franjas,
     onStart,
     onEnd,
     onGap,
@@ -235,6 +243,7 @@ function ScheduleControls({
     onSubmit,
     submitLabel,
 }: {
+    franjas: Array<[number, number]>;
     submitLabel: string;
     start: string;
     end: string;
@@ -266,13 +275,30 @@ function ScheduleControls({
                 {gaps.length === 0 ? (
                     <p className="text-ink-2 m-0 text-sm">No quedan huecos libres de 30 min o más este día.</p>
                 ) : (
-                    <div className="flex flex-wrap gap-[0.35rem]">
-                        {gaps.map(([from, to]) => (
-                            <Btn key={`${from}-${to}`} type="button" variant="outline" size="sm" onClick={() => onGap(from, to)}>
-                                {fromMinutes(from)}–{fromMinutes(to)}
-                            </Btn>
-                        ))}
-                    </div>
+                    <>
+                        <div className="flex flex-wrap gap-[0.35rem]">
+                            {gaps.flatMap(([from, to]) =>
+                                splitByFranjas(from, to, franjas).map((part) => (
+                                    <Btn
+                                        key={`${part.from}-${part.to}`}
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        title={part.inside ? 'Dentro de franja' : 'Fuera de franja (sobreturno)'}
+                                        className={cn(
+                                            part.inside
+                                                ? 'border-accent text-accent bg-[var(--tl-window-bg)]'
+                                                : 'border-[var(--tl-out-border)] bg-[var(--tl-out-bg)] text-[var(--tl-out-ink)]',
+                                        )}
+                                        onClick={() => onGap(part.from, to)}
+                                    >
+                                        {fromMinutes(part.from)}–{fromMinutes(part.to)}
+                                    </Btn>
+                                )),
+                            )}
+                        </div>
+                        <FranjaLegend />
+                    </>
                 )}
             </div>
             <DialogActions>
@@ -293,6 +319,7 @@ function SurgeryTimeline({
     now,
     surgeries,
     appointments = [],
+    franjas = [],
     preview,
     onOpen,
 }: {
@@ -300,6 +327,7 @@ function SurgeryTimeline({
     now: string;
     surgeries: SurgeryRecord[];
     appointments?: AppointmentRecord[];
+    franjas?: Array<[number, number]>;
     preview: { start: string; end: string; ok: boolean } | null;
     onOpen?: (id: number) => void;
 }) {
@@ -339,6 +367,14 @@ function SurgeryTimeline({
                         <span className="text-ink-2 absolute top-[-0.5rem] left-[-3rem] font-mono text-[0.68rem] leading-none">{pad2(hour)}:00</span>
                     </div>
                 ))}
+                {franjas.map(([from, to]) => (
+                    <div
+                        key={`franja-${from}-${to}`}
+                        className="border-accent pointer-events-none absolute right-0 left-[var(--tl-gutter)] border-l-[3px] bg-[var(--tl-window-bg)]"
+                        style={{ top: top(from), height: height(to - from) }}
+                        aria-hidden
+                    />
+                ))}
                 {nowMin > firstHour * 60 ? (
                     <div
                         className="tl-past pointer-events-none absolute top-0 right-0 left-[var(--tl-gutter)] bg-[var(--tl-past-bg)]"
@@ -375,15 +411,22 @@ function SurgeryTimeline({
                 {appointments.map((appointment) => {
                     const startMin = toMinutes(appointment.starts_at.slice(11, 16));
                     const endMin = toMinutes(appointment.ends_at.slice(11, 16));
+                    /* d70: a reservation no franja covers whole is a sobreturno. */
+                    const inside = franjas.some(([from, to]) => from <= startMin && endMin <= to);
 
                     return (
                         <div
                             key={`appointment-${appointment.id}`}
-                            className="border-accent text-accent bg-paper absolute right-[0.35rem] left-[var(--tl-inset)] overflow-hidden rounded-[var(--radius-input)] border border-dashed px-[0.45rem] py-[0.1rem] text-left text-[length:var(--text-xs)] leading-[1.2]"
+                            className={cn(
+                                inside
+                                    ? 'border-accent text-accent bg-paper'
+                                    : 'border-[var(--tl-out-border)] bg-[var(--tl-out-bg)] text-[var(--tl-out-ink)]',
+                                'absolute right-[0.35rem] left-[var(--tl-inset)] overflow-hidden rounded-[var(--radius-input)] border border-dashed px-[0.45rem] py-[0.1rem] text-left text-[length:var(--text-xs)] leading-[1.2]',
+                            )}
                             style={{ top: top(startMin), height: `calc(${height(endMin - startMin)} - 2px)` }}
                         >
-                            <strong className="font-mono">{surgeryRange(appointment.starts_at, appointment.ends_at)}</strong> Turno ·{' '}
-                            {appointment.patient?.name}
+                            <strong className="font-mono">{surgeryRange(appointment.starts_at, appointment.ends_at)}</strong>{' '}
+                            {inside ? 'Turno' : 'Sobreturno'} · {appointment.patient?.name}
                         </div>
                     );
                 })}
@@ -482,4 +525,52 @@ function nowMinutes(date: string, now: string): number {
     }
 
     return toMinutes(now.slice(11, 16));
+}
+
+function FranjaLegend() {
+    return (
+        <div className="text-ink-2 flex flex-wrap gap-x-[var(--space-md)] gap-y-[0.25rem] text-[length:var(--text-xs)]">
+            <span className="inline-flex items-center gap-[0.35rem]">
+                <span className="border-accent inline-block size-[0.75rem] rounded-[3px] border bg-[var(--tl-window-bg)]" aria-hidden />
+                Dentro de franja
+            </span>
+            <span className="inline-flex items-center gap-[0.35rem]">
+                <span className="inline-block size-[0.75rem] rounded-[3px] border border-[var(--tl-out-border)] bg-[var(--tl-out-bg)]" aria-hidden />
+                Fuera de franja (sobreturno)
+            </span>
+        </div>
+    );
+}
+
+/** The day's franjas as minute ranges; one that runs past midnight ends at 24:00. */
+function windowMinutes(date: string, windows: Interval[]): Array<[number, number]> {
+    return windows
+        .map((window): [number, number] => [
+            window.starts_at.slice(0, 10) < date ? 0 : toMinutes(window.starts_at.slice(11, 16)),
+            window.ends_at.slice(0, 10) > date ? 24 * 60 : toMinutes(window.ends_at.slice(11, 16)),
+        ])
+        .filter(([from, to]) => to > from)
+        .sort((a, b) => a[0] - b[0]);
+}
+
+/** d70: cuts a free gap at the franja edges so each piece is either inside or outside a franja. */
+function splitByFranjas(from: number, to: number, franjas: Array<[number, number]>): Array<{ from: number; to: number; inside: boolean }> {
+    const cuts = new Set([from, to]);
+
+    franjas.forEach(([start, end]) => {
+        if (start > from && start < to) {
+            cuts.add(start);
+        }
+        if (end > from && end < to) {
+            cuts.add(end);
+        }
+    });
+
+    const points = [...cuts].sort((a, b) => a - b);
+
+    return points.slice(0, -1).map((start, index) => {
+        const end = points[index + 1] ?? to;
+
+        return { from: start, to: end, inside: franjas.some(([a, b]) => a <= start && end <= b) };
+    });
 }

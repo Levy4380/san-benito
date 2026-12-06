@@ -27,8 +27,8 @@ class PaginatedListingsTest extends TestCase
     public function test_admin_patients_are_paginated_and_keep_the_search(): void
     {
         $admin = $this->makeAdmin();
-        Patient::factory()->count(27)->create(['name' => 'Paciente Paginado']);
-        Patient::factory()->create(['name' => 'Otra Persona']);
+        Patient::factory()->withoutUser()->count(27)->create(['name' => 'Paciente Paginado']);
+        Patient::factory()->withoutUser()->create(['name' => 'Otra Persona']);
 
         $this->actingAs($admin)
             ->get('/admin/pacientes')

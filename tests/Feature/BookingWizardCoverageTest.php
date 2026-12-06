@@ -121,7 +121,7 @@ class BookingWizardCoverageTest extends TestCase
             ->get('/paciente/profesionales?specialty_id='.$cardio->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('professionals', function ($professionals) use ($linked, $unlinked): bool {
+                ->where('professionals.data', function ($professionals) use ($linked, $unlinked): bool {
                     $ids = collect($professionals)->pluck('id');
 
                     return $ids->contains($linked->id) && $ids->contains($unlinked->id);

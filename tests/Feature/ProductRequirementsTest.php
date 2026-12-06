@@ -771,17 +771,18 @@ class ProductRequirementsTest extends TestCase
         $this->actingAs($professional->user)
             ->get('/profesional/mis-pacientes')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('patients', 1));
+            ->assertInertia(fn ($page) => $page->has('patients.data', 1));
 
         $this->actingAs($professional->user)
             ->get('/profesional/mis-pacientes?q=3399')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('candidates', 1)->has('patients', 1));
+            /* d72: the linked patient that matches is in the list, not among the candidates. */
+            ->assertInertia(fn ($page) => $page->has('candidates', 0)->has('patients.data', 1));
 
         $this->actingAs($professional->user)
             ->get('/profesional/mis-pacientes?q=Ot')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('candidates', 1)->has('patients', 1));
+            ->assertInertia(fn ($page) => $page->has('candidates', 1)->has('patients.data', 1));
 
         $this->actingAs($professional->user)
             ->get('/profesional/mis-pacientes?q=otro.unico')
@@ -789,8 +790,8 @@ class ProductRequirementsTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->has('candidates', 1)
                 ->where('candidates.0.user.email', 'otro.unico@example.com')
-                ->has('patients', 1)
-                ->where('patients.0.id', $own->id));
+                ->has('patients.data', 1)
+                ->where('patients.data.0.id', $own->id));
     }
 
     public function test_17_post_login_and_register_go_to_portal_homes(): void
@@ -907,8 +908,8 @@ class ProductRequirementsTest extends TestCase
             ->get('/paciente/reserva?coverage=particular&specialty_id='.$cardio->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('professionals.data', 1)
-                ->where('professionals.data.0.name', 'Ana Pérez')
+                ->has('professionals', 1)
+                ->where('professionals.0.name', 'Ana Pérez')
                 ->where('filters.professional_id', null)
                 ->where('nearest_professional_id', $professional->id));
 
@@ -923,7 +924,7 @@ class ProductRequirementsTest extends TestCase
             ->get('/paciente/reserva?coverage=particular&specialty_id='.$cardio->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('professionals.data', 1)
+                ->has('professionals', 1)
                 ->where('filters.professional_id', null));
 
         $this->actingAs($patient->user)
@@ -933,7 +934,7 @@ class ProductRequirementsTest extends TestCase
                 ->where('filters.coverage', null)
                 ->where('filters.specialty_id', null)
                 ->where('filters.professional_id', null)
-                ->has('professionals.data', 0));
+                ->has('professionals', 0));
 
         $this->actingAs($patient->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start, $cardio->id))
@@ -981,10 +982,10 @@ class ProductRequirementsTest extends TestCase
             ->get('/paciente/reserva?coverage=particular&specialty_id='.$cardio->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('professionals.data', 2)
+                ->has('professionals', 2)
                 ->where('nearest_professional_id', $sooner->id)
-                ->where('professionals.data.0.id', $sooner->id)
-                ->where('professionals.data.0.name', 'Luis Gómez')
+                ->where('professionals.0.id', $sooner->id)
+                ->where('professionals.0.name', 'Luis Gómez')
                 ->where('professionals', function ($professionals): bool {
                     return collect($professionals)->pluck('name')->doesntContain('Sin Agenda');
                 }));
@@ -997,9 +998,9 @@ class ProductRequirementsTest extends TestCase
             ->get('/paciente/reserva?coverage=particular&specialty_id='.$cardio->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('professionals.data', 1)
+                ->has('professionals', 1)
                 ->where('nearest_professional_id', $later->id)
-                ->where('professionals.data.0.id', $later->id));
+                ->where('professionals.0.id', $later->id));
     }
 
     public function test_19_weekly_rules_offer_slots_without_storing_windows_or_appointments(): void
@@ -1240,8 +1241,8 @@ class ProductRequirementsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Appointments/History')
-                ->has('appointments', 1)
-                ->where('appointments.0.starts_at', $past->format('Y-m-d H:i:s')));
+                ->has('appointments.data', 1)
+                ->where('appointments.data.0.starts_at', $past->format('Y-m-d H:i:s')));
 
         $this->actingAs($this->makeProfessional()->user)
             ->get('/paciente/mis-turnos/historial')

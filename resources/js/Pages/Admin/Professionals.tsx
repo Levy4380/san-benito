@@ -8,8 +8,9 @@ import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import Catalog from '@/Components/Surfaces/Catalog';
+import { TableRecordButtons } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
-import { specialtyChip } from '@/lib/specialties';
+import { specialtyChip, specialtyNames } from '@/lib/specialties';
 import type { ProfessionalRecord, Specialty } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
@@ -94,6 +95,29 @@ export default function AdminProfessionals({ professionals, specialties, filters
                                 { kind: 'agenda', name: professional.display_name, onClick: () => openAgenda(professional.id) },
                             ],
                         }))}
+                        table={{
+                            label: 'Profesionales',
+                            rows: professionals,
+                            rowKey: (professional) => professional.id,
+                            columns: [
+                                {
+                                    key: 'record',
+                                    header: 'Ficha y agenda',
+                                    srHeader: true,
+                                    fit: true,
+                                    cell: (professional) => (
+                                        <TableRecordButtons
+                                            name={professional.display_name}
+                                            onInfo={() => setInfoId(professional.id)}
+                                            onAgenda={() => openAgenda(professional.id)}
+                                        />
+                                    ),
+                                },
+                                { key: 'name', header: 'Nombre', primary: true, cell: (professional) => professional.display_name },
+                                { key: 'license', header: 'Matrícula', mono: true, fit: true, cell: (professional) => professional.license_number },
+                                { key: 'specialties', header: 'Especialidades', cell: (professional) => specialtyNames(professional.specialties) },
+                            ],
+                        }}
                         primary={<SearchInput id="q" name="q" label="Buscar profesional" defaultValue={filters.q} placeholder="Buscar por nombre" />}
                         advanced={
                             <Field label="Especialidad" htmlFor="filter_specialty_id" flush className="min-w-0">

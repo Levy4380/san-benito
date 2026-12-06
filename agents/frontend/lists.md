@@ -19,6 +19,15 @@ In listings with `Filters` / `Catalog` the stage card does not stack every filte
 - Fixed-criterion search: the primary field is **read-only**, no **Buscar**; order = primary + **Filtros** + **Limpiar búsqueda** (danger; icon-only on phone).
 - Toolbar stays on one row on phone too.
 
+## Table (`DataTable`)
+
+`Components/Surfaces/DataTable.tsx`: generic table, columns configured per listing (`header`, `cell`, `mono`, `fit`, `primary`, `srHeader`). Passed to `Catalog` as `table`; then the view switch offers **Lista / Tabla** instead of **Cuadrícula / Lista**.
+
+- Surface: hairline, radius-card, paper; scrolls inside the results recuadro; header row sticky on `paper-2`, `text-xs` ink-2.
+- Rows: hairline between them, hover `--color-hover-ink`. Primary column (name): Inter Tight 600. Identifiers: mono. Button columns `fit` (shrink to content, no wrap).
+- `TableRecordButtons`: record column, **Ver ficha** (outline) on top and **Ver agenda** (filled) below, same width. Without agenda: one outline button of double height, icon above the text.
+- `TableActions`: action buttons in one row, `btn-sm`, full labels (`CatalogActionButton` with `full`).
+
 ## Card (structured `CatalogCard`)
 
 Fields `title`, `chip`, `meta`, `actions`, two rows: [title · chip] / [identifier · actions].

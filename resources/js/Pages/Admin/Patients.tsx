@@ -9,6 +9,7 @@ import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import Catalog from '@/Components/Surfaces/Catalog';
+import { TableRecordButtons } from '@/Components/Surfaces/DataTable';
 import type { FilterValues } from '@/Components/Surfaces/Filters';
 import type { HealthInsurance, PatientRecord } from '@/types';
 import { Head, router } from '@inertiajs/react';
@@ -65,6 +66,29 @@ export default function AdminPatients({ patients, healthInsurances, filters }: P
                                 { kind: 'agenda', name: patient.name, onClick: () => setAgendaId(patient.id) },
                             ],
                         }))}
+                        table={{
+                            label: 'Pacientes',
+                            rows: patients,
+                            rowKey: (patient) => patient.id,
+                            columns: [
+                                {
+                                    key: 'record',
+                                    header: 'Ficha y agenda',
+                                    srHeader: true,
+                                    fit: true,
+                                    cell: (patient) => (
+                                        <TableRecordButtons
+                                            name={patient.name}
+                                            onInfo={() => setInfoId(patient.id)}
+                                            onAgenda={() => setAgendaId(patient.id)}
+                                        />
+                                    ),
+                                },
+                                { key: 'name', header: 'Nombre', primary: true, cell: (patient) => patient.name },
+                                { key: 'dni', header: 'DNI', mono: true, fit: true, cell: (patient) => patient.dni },
+                                { key: 'health_insurance', header: 'Obra social', cell: (patient) => patient.health_insurance ?? 'Particular' },
+                            ],
+                        }}
                         primary={<SearchInput id="q" name="q" label="Buscar paciente" defaultValue={filters.q} placeholder="Nombre, DNI o correo" />}
                         advanced={
                             <Field label="Obra social" htmlFor="filter_health_insurance_id" flush className="min-w-0">

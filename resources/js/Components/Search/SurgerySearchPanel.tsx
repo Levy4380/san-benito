@@ -78,7 +78,7 @@ export default function SurgerySearchPanel({
     rowActions,
 }: Props) {
     const { url } = usePage();
-    /* d80: «Paciente» is a text criterion: `?by=patient` without text already shows the results (empty table). */
+    /* d81: «Paciente» is a text criterion: `?by=patient` without text already shows the results (empty table). */
     const by: SearchCriterion | null = serverBy ?? (new URLSearchParams(url.split('?')[1] ?? '').get('by') === 'patient' ? 'patient' : null);
     const waitingForText = by === 'patient' && filters.q.trim() === '';
     const criteria = useMemo(() => surgeryCriteria(includeProfessional), [includeProfessional]);
@@ -94,7 +94,7 @@ export default function SurgerySearchPanel({
         router.get(path, data, { preserveState: true });
     };
 
-    /* d79/d80: the X (or another «Buscar por») goes back to that criterion: its own step, or the results for text. */
+    /* d79/d81: the X (or another «Buscar por») goes back to that criterion: its own step, or the results for text. */
     const restart = (key: SearchCriterion | null) => {
         if (key === 'patient') {
             router.get(path, { by: 'patient' }, { preserveState: true });
@@ -190,7 +190,7 @@ export default function SurgerySearchPanel({
                                         ) : null}
                                     </Field>
                                 ) : null}
-                                {/* d80: the patient's name or DNI is always typed here, to search or to keep refining. */}
+                                {/* d81: the patient's name or DNI is always typed here, to search or to keep refining. */}
                                 <Field label="Paciente" htmlFor="surgery-q" flush className="min-w-0 flex-1">
                                     <SearchInput
                                         key={`${by}-${filters.q}`}

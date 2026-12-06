@@ -14,7 +14,7 @@ export type CatalogCriterion = SearchStartOption & {
     lockedLabel: (value: string) => string;
     /** Field inside «Refinar búsqueda» when another criterion is fixed (named `param`). */
     refine: (defaultValue: string) => ReactNode;
-    /** Text criteria: placeholder of the toolbar field and the empty-table hint before typing (d80). */
+    /** Text criteria: placeholder of the toolbar field and the empty-table hint before typing (d81). */
     placeholder?: string;
     waiting?: string;
 };
@@ -83,7 +83,7 @@ export default function CriterionCatalog<T>({
 
     const textCriterion = criteria.find((criterion) => criterion.text) ?? null;
 
-    /* d80: a text criterion goes straight to its results (empty table until you type); a pick one to its own step. */
+    /* d81: a text criterion goes straight to its results (empty table until you type); a pick one to its own step. */
     const restart = (key: SearchCriterion | null) => {
         if (key && criteria.find((criterion) => criterion.key === key)?.text) {
             visit({ by: key });

@@ -19,7 +19,7 @@ export type SearchCriterionOption = {
     key: SearchCriterion;
     label: string;
     icon: LucideIcon;
-    /** Free-text criterion (nombre, DNI, matrícula…): no own step, the results ask for the text (d80). */
+    /** Free-text criterion (nombre, DNI, matrícula…): no own step, the results ask for the text (d81). */
     text?: boolean;
 };
 
@@ -116,7 +116,7 @@ function CriterionTile({ option, onSelect }: { option: SearchCriterionOption; on
 }
 
 /**
- * Paso previo de los buscadores (d80): «¿Cómo querés buscar?» centered, tiles with icon and title only.
+ * Paso previo de los buscadores (d81): «¿Cómo querés buscar?» centered, tiles with icon and title only.
  * A text criterion (`text: true`: nombre, DNI, matrícula…) calls `onText` and goes straight to the results with
  * an empty table that fills as you type. A pick criterion (fecha, especialidad, obra social, doctor…) opens its own
  * step with only its field + «Buscar»; then the results list everything in that category.

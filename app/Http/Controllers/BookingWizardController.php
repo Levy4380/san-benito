@@ -17,6 +17,7 @@ class BookingWizardController extends Controller
         $specialtyId = $request->filled('specialty_id') ? $request->integer('specialty_id') : null;
         $professionalId = $request->filled('professional_id') ? $request->integer('professional_id') : null;
         $date = $request->filled('date') ? $request->string('date')->toString() : null;
+        $startsAt = $request->filled('starts_at') ? $request->string('starts_at')->toString() : null;
 
         return Inertia::render('Patient/Book', $wizard->pageData(
             $coverage,
@@ -24,6 +25,7 @@ class BookingWizardController extends Controller
             $professionalId,
             $date,
             $patients->forUser($request->user()),
+            $startsAt,
         ));
     }
 }

@@ -18,7 +18,7 @@ class BookingWizardService
     /**
      * @return array<string, mixed>
      */
-    public function pageData(?string $coverage, ?int $specialtyId, ?int $professionalId, ?string $date, Patient $patient): array
+    public function pageData(?string $coverage, ?int $specialtyId, ?int $professionalId, ?string $date, Patient $patient, ?string $startsAt = null): array
     {
         $patient->loadMissing('healthInsurances');
         $insuranceId = $patient->healthInsurances->first()?->id;
@@ -73,6 +73,8 @@ class BookingWizardService
             }
         }
 
+        $confirm = $professional && $specialtyId ? $this->offeredSlot($professional, $startsAt) : null;
+
         return [
             'specialties' => $specialties,
             'professionals' => $professionals,
@@ -87,8 +89,41 @@ class BookingWizardService
                 'specialty_id' => $effective ? $specialtyId : null,
                 'professional_id' => $professional?->id,
                 'date' => $professional ? $date : null,
+                'starts_at' => $confirm['starts_at'] ?? null,
             ],
+            'confirm' => $confirm,
         ];
+    }
+
+    /**
+     * d77: the Confirmar step only opens for the slot the patient is offered that day (d39);
+     * anything else (stale link, taken or skipped slot) falls back to Horario.
+     *
+     * @return array{starts_at: string, ends_at: string}|null
+     */
+    private function offeredSlot(Professional $professional, ?string $startsAt): ?array
+    {
+        if ($startsAt === null || $startsAt === '') {
+            return null;
+        }
+
+        try {
+            $day = Carbon::createFromFormat('Y-m-d H:i:s', $startsAt);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        if ($day === null || $day->format('Y-m-d H:i:s') !== $startsAt) {
+            return null;
+        }
+
+        $offer = $this->availability
+            ->nextOfferableSlotPerDay($professional, $day->copy()->startOfDay(), $day->copy()->endOfDay())
+            ->first();
+
+        return $offer !== null && $offer['starts_at'] === $startsAt
+            ? ['starts_at' => $offer['starts_at'], 'ends_at' => $offer['ends_at']]
+            : null;
     }
 
     private function effectiveCoverage(?string $coverage, ?int $insuranceId): ?string
@@ -162,6 +197,8 @@ class BookingWizardService
                 continue;
             }
 
+            // d77: the card shows the professional's first free slot.
+            $professional->setAttribute('next_starts_at', $startsAt);
             $withSlots->push($professional);
 
             if ($nearestAt === null || $startsAt < $nearestAt) {

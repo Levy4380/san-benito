@@ -28,8 +28,12 @@ class AppointmentController extends Controller
             $request->validated('coverage') ?? AppointmentBookingService::COVERAGE_PARTICULAR,
         );
 
+        // d77: the patient lands on «Listo» with the persisted reservation (no toast: the page says it).
+        if ($result['mode'] === AppointmentBookingService::MODE_PATIENT) {
+            return redirect()->route('patient.book.done', $result['appointment']);
+        }
+
         $redirect = match ($result['mode']) {
-            AppointmentBookingService::MODE_PATIENT => redirect()->route('patient.my-appointments'),
             AppointmentBookingService::MODE_STAFF => redirect()->to(ProfessionalCatalogReturn::href($professional, 'agenda', substr((string) $request->validated('starts_at'), 0, 10))),
             default => back(),
         };

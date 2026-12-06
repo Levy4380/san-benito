@@ -24,12 +24,14 @@ Post-login / post-registro: `portal.home` + rol `patient` → `GET /paciente`; `
 | GET | `/paciente/profesionales` | `ProfessionalSearchController@index` | `Professionals/Index` | `#page-professionals` |
 | GET | `/paciente/profesionales/{professional}/horarios` | `ProfessionalSlotsController@index` | `Professionals/Slots` | `#page-slots` (huecos calculados) |
 | GET | `/paciente/reserva` | `BookingWizardController@index` | `Patient/Book` | `#page-book` (paso desde `coverage` / `specialty_id` / `professional_id` / `date`; no `/paciente/reserva/specialty`; d40) |
+| GET | `/paciente/reserva/listo/{appointment}` | `PatientBookingDoneController@show` | `Patient/BookDone` | `#page-book-done` (d77; solo el dueño) |
 | POST | `/appointments` | `AppointmentController@store` (`professional_id`, `starts_at`, `specialty_id`, `patient_id?`) | redirect | INSERT reserva; rol por capability (d45) |
 | POST | `/professionals/{professional}/appointments` | `AppointmentController@store` | redirect | alias legado de `POST /appointments` |
 | GET | `/professionals/{professional}/slot-options` | `SlotOptionsController@show` (`date`, `month`) | JSON | horarios para todo picker (d45) |
 | GET | `/patients/search` | `PatientSearchController@index` (`q`) | JSON | picker de paciente (d45) |
 | GET | `/paciente/mis-turnos` | `MyAppointmentsController@index` | `Appointments/Index` | `#page-my` |
 | GET | `/paciente/mis-turnos/historial` | `MyAppointmentsController@history` | `Appointments/History` | `#page-my-history` |
+| GET | `/paciente/mis-turnos/{appointment}/calendario.ics` | `PatientBookingDoneController@calendar` | — (descarga `.ics`) | d77; solo el dueño |
 | DELETE | `/appointments/{appointment}` | `AppointmentCancellationController@destroy` | redirect | cancelar = borrar |
 
 `GET /` y `GET /home` autenticados (`auth`) redirigen a la home del rol. Sin `portal.home` → `/admin` (home staff, d53). Con `portal.home`: `hasRole('professional')` → `GET /profesional` (`Professional/Home`); `hasRole('patient')` → `GET /paciente` (`Patient/Home`). Sin sesión → `/login`.

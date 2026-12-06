@@ -2,9 +2,11 @@ import BookingDialog from '@/Components/Booking/BookingDialog';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
+import { Btn } from '@/Components/Form/Btn';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import SearchInput from '@/Components/Form/SearchInput';
+import LinkPatientDialog from '@/Components/Patients/LinkPatientDialog';
 import PatientInfoModal from '@/Components/Patients/PatientInfoModal';
 import Catalog from '@/Components/Surfaces/Catalog';
 import { TableRowActions, type RowAction } from '@/Components/Surfaces/DataTable';
@@ -18,58 +20,53 @@ import { useState } from 'react';
 
 type Props = {
     patients: Paginated<PatientRecord>;
-    candidates: PatientRecord[];
     healthInsurances: HealthInsurance[];
     specialties: Specialty[];
     filters: { q: string; health_insurance_id: string; specialty_id: string };
 };
 
-type Row = { patient: PatientRecord; linked: boolean };
-
-export default function MyPatients({ patients: page, candidates, healthInsurances, specialties, filters }: Props) {
+export default function MyPatients({ patients: page, healthInsurances, specialties, filters }: Props) {
     const patients = page.data;
     const [assigning, setAssigning] = useState<PatientRecord | null>(null);
     const [requesting, setRequesting] = useState<PatientRecord | null>(null);
-    const [linking, setLinking] = useState<number | null>(null);
+    const [linkOpen, setLinkOpen] = useState(false);
     const user = usePage<SharedData>().props.auth.user;
     const professionalId = user?.professional_id ?? null;
+    const canLink = hasPermission(user?.permissions, Permission.OwnPatientsLink);
     const canRequestSurgery = hasPermission(user?.permissions, Permission.OwnSurgeriesCreate);
     const [infoId, setInfoId] = useState<number | null>(null);
     const hasFilters =
         filters.q.trim() !== '' ||
         (filters.health_insurance_id !== '' && filters.health_insurance_id !== 'all') ||
         (filters.specialty_id !== '' && filters.specialty_id !== 'all');
-    /* The server leaves linked patients out of the candidates (d72). */
-    const toLink = candidates;
 
     const apply = (data: FilterValues) => {
         router.get('/profesional/mis-pacientes', data, { preserveState: true });
     };
-
-    const link = (patient: PatientRecord) => {
-        if (linking !== null) {
-            return;
-        }
-        router.post(
-            '/my-patients',
-            { patient_id: patient.id },
-            { preserveScroll: true, onStart: () => setLinking(patient.id), onFinish: () => setLinking(null) },
-        );
-    };
-
-    const linkRowAction = (patient: PatientRecord): RowAction => ({ key: 'link', label: 'Vincular', icon: Link2, onSelect: () => link(patient) });
 
     const patientRowActions = (patient: PatientRecord): RowAction[] => [
         { key: 'assign', label: 'Asignar turno', icon: UserPlus, onSelect: () => setAssigning(patient) },
         ...(canRequestSurgery ? [{ key: 'surgery', label: 'Solicitar cirugía', icon: Stethoscope, onSelect: () => setRequesting(patient) }] : []),
     ];
 
-    const rows: Row[] = [...toLink.map((patient) => ({ patient, linked: false })), ...patients.map((patient) => ({ patient, linked: true }))];
-
     return (
         <>
             <Head title="Mis pacientes" />
-            <PageScreen header={<PageHeader title="Mis pacientes" />}>
+            <PageScreen
+                header={
+                    <PageHeader
+                        title="Mis pacientes"
+                        actions={
+                            canLink ? (
+                                <Btn type="button" onClick={() => setLinkOpen(true)}>
+                                    <Link2 className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                    Vincular paciente
+                                </Btn>
+                            ) : null
+                        }
+                    />
+                }
+            >
                 <StageCard>
                     <Catalog
                         applied={{
@@ -82,23 +79,22 @@ export default function MyPatients({ patients: page, candidates, healthInsurance
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no tenés pacientes vinculados.'}
                         table={{
                             label: 'Mis pacientes',
-                            rows,
-                            rowKey: ({ patient, linked }) => (linked ? patient.id : `link-${patient.id}`),
+                            rows: patients,
+                            rowKey: (patient) => patient.id,
                             columns: [
-                                { key: 'name', header: 'Nombre', primary: true, cell: ({ patient }) => patient.name },
-                                { key: 'dni', header: 'DNI', mono: true, fit: true, cell: ({ patient }) => patient.dni },
-                                { key: 'health_insurance', header: 'Obra social', cell: ({ patient }) => patient.health_insurance ?? 'Particular' },
+                                { key: 'name', header: 'Nombre', primary: true, cell: (patient) => patient.name },
+                                { key: 'dni', header: 'DNI', mono: true, fit: true, cell: (patient) => patient.dni },
+                                { key: 'health_insurance', header: 'Obra social', cell: (patient) => patient.health_insurance ?? 'Particular' },
                                 {
                                     key: 'actions',
                                     header: 'Acciones',
                                     fit: true,
-                                    /* d71: Ver = ficha (only linked patients); Acciones = asignar, solicitar cirugía or vincular. */
-                                    cell: ({ patient, linked }) => (
+                                    /* d71: Ver = ficha; Acciones = asignar turno o solicitar cirugía. Vincular va en el header (d74). */
+                                    cell: (patient) => (
                                         <TableRowActions
                                             name={patient.name}
-                                            view={linked ? { onClick: () => setInfoId(patient.id) } : null}
-                                            viewDisabledReason="Vinculá al paciente para ver su ficha"
-                                            actions={linked ? patientRowActions(patient) : [linkRowAction(patient)]}
+                                            view={{ onClick: () => setInfoId(patient.id) }}
+                                            actions={patientRowActions(patient)}
                                         />
                                     ),
                                 },
@@ -140,6 +136,7 @@ export default function MyPatients({ patients: page, candidates, healthInsurance
                     />
                 </StageCard>
             </PageScreen>
+            {linkOpen ? <LinkPatientDialog onDismiss={() => setLinkOpen(false)} /> : null}
             {infoId !== null ? <PatientInfoModal patientId={infoId} onDismiss={() => setInfoId(null)} /> : null}
             {assigning && professionalId ? (
                 <BookingDialog

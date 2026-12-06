@@ -73,13 +73,12 @@ class PatientChartWithoutAccountTest extends TestCase
             ->assertInertia(fn ($page) => $page->has('patients.data', 1)->where('patients.data.0.id', $chart->id));
 
         $this->actingAs($professional->user)
-            ->get('/profesional/mis-pacientes?q=Nora')
+            ->getJson('/my-patients/candidates?q=Nora')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->has('candidates', 1)
-                ->where('candidates.0.id', $chart->id)
-                ->where('candidates.0.name', 'Nora Sin Cuenta')
-                ->where('candidates.0.user', null));
+            ->assertJsonCount(1, 'candidates')
+            ->assertJsonPath('candidates.0.id', $chart->id)
+            ->assertJsonPath('candidates.0.name', 'Nora Sin Cuenta')
+            ->assertJsonPath('candidates.0.user', null);
 
         $this->actingAs($professional->user)
             ->post('/my-patients', ['patient_id' => $chart->id])

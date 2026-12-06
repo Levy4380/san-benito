@@ -111,6 +111,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware(Permission::middleware(Permission::OwnPatientsLink))->group(function () {
+        Route::get('/my-patients/candidates', [MyPatientsController::class, 'candidates'])->name('my-patients.candidates');
         Route::post('/my-patients', [MyPatientsController::class, 'store'])->name('my-patients.store');
     });
 

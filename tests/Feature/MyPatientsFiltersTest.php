@@ -102,16 +102,33 @@ class MyPatientsFiltersTest extends TestCase
             ->get('/profesional/mis-pacientes?q=Ana&health_insurance_id='.$osde->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
+                ->missing('candidates')
+                /* d74: the search only looks among the linked patients. */
                 ->has('patients.data', 1)
-                /* d72: already-linked patients are not candidates (they live in the paginated list). */
-                ->has('candidates', 1)
-                ->where('candidates.0.name', 'Ana Candidata'));
+                ->where('patients.data.0.name', 'Ana Osde'));
 
         $this->actingAs($professional->user)
-            ->get('/profesional/mis-pacientes?q=Ana&specialty_id='.$cardio->id)
+            ->get('/profesional/mis-pacientes?q=Luis')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->has('patients.data', 1)
-                ->has('candidates', 0));
+                ->where('patients.data.0.name', 'Luis Swiss'));
+
+        $this->actingAs($professional->user)
+            ->get('/profesional/mis-pacientes?q=Candidata')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('patients.data', 0));
+
+        /* d74: «Vincular paciente» lists only patients not linked yet. */
+        $this->actingAs($professional->user)
+            ->getJson('/my-patients/candidates?q=Ana')
+            ->assertOk()
+            ->assertJsonCount(1, 'candidates')
+            ->assertJsonPath('candidates.0.name', 'Ana Candidata');
+
+        $this->actingAs($professional->user)
+            ->getJson('/my-patients/candidates?q=A')
+            ->assertOk()
+            ->assertJsonCount(0, 'candidates');
     }
 }

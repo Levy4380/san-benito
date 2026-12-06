@@ -87,3 +87,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d82 | Sanatorio con la UX de «Configurar horarios» (tabs, semana de un vistazo, editores) | [availability.md](availability.md) |
 | d83 | Buscador del paciente: Mis turnos y Mis cirugías (reemplaza Historial de turnos) | [appointments.md](appointments.md) |
 | d84 | Home staff solo con cirugías (sin turnos del día) | [staff.md](staff.md) |
+| d85 | Mis turnos del paciente también muestra sus cirugías programadas | [appointments.md](appointments.md) |

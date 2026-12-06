@@ -119,6 +119,10 @@ export default function Filters({ primary, advanced, applied = {}, onApply, list
                         applyFromForm(event.currentTarget);
                     }}
                 >
+                    {/* Default button: Enter searches even with several text fields and the X in place of the magnifier (d81). */}
+                    <button type="submit" className="sr-only" tabIndex={-1} aria-hidden>
+                        Buscar
+                    </button>
                     <div className="flex min-w-0 flex-1 [&>*]:min-w-0 [&>*]:flex-1">{primary}</div>
                     {Object.entries(applied).map(([name, value]) => (
                         <input key={name} type="hidden" name={name} value={value} />

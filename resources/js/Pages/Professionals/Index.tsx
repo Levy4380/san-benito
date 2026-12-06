@@ -39,7 +39,6 @@ export default function ProfessionalsIndex({ professionals: page, specialties, f
                         filters={filters}
                         criteria={criteria}
                         startTitle="¿Cómo querés buscar al profesional?"
-                        allLabel="Todos los profesionales"
                         page={page}
                         pageLabel="profesionales"
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}

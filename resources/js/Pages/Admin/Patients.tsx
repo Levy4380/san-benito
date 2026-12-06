@@ -66,7 +66,6 @@ export default function AdminPatients({ patients: page, healthInsurances, profes
                         filters={filters}
                         criteria={criteria}
                         startTitle="¿Cómo querés buscar al paciente?"
-                        allLabel="Todos los pacientes"
                         page={page}
                         pageLabel="pacientes"
                         empty={hasFilters ? 'No hay pacientes con esos filtros.' : 'Todavía no hay pacientes.'}

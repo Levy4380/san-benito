@@ -83,3 +83,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d77 | Flujo de reserva del paciente: Confirmar y Listo | [appointments.md](appointments.md) |
 | d79 | Buscadores y listados con paso previo «¿Cómo querés buscar?» | [pages.md](pages.md) |
 | d80 | Tablas en el teléfono como lista de cards con drawer de datos y acciones | [pages.md](pages.md) |
+| d81 | Paso previo: ícono y título; texto directo a la tabla, selección en su propio paso | [pages.md](pages.md) |

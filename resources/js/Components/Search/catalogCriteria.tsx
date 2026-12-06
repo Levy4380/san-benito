@@ -33,11 +33,13 @@ function listCriterion(base: SearchCriterionOption, param: string, items: Named[
 }
 
 /** Free-text criterion (name, DNI…): the same text field on start and in Refinar. */
-function textCriterion(base: SearchCriterionOption, param: string, placeholder: string, fieldLabel: string): CatalogCriterion {
+function textCriterion(base: SearchCriterionOption, param: string, placeholder: string, fieldLabel: string, waiting: string): CatalogCriterion {
     return {
         ...base,
         param,
         fieldLabel,
+        placeholder,
+        waiting,
         lockedLabel: (value) => value,
         field: ({ id, value, onChange }) => (
             <TextInput
@@ -58,18 +60,35 @@ function textCriterion(base: SearchCriterionOption, param: string, placeholder: 
     };
 }
 
+/** A list criterion with nothing to pick (e.g. a professional without health insurances) is left out (d81). */
+function withOptions(items: Named[], criteria: CatalogCriterion[]): CatalogCriterion[] {
+    return items.length > 0 ? criteria : criteria.filter((criterion) => criterion.text);
+}
+
 /** Profesionales (directory and admin, d79): por especialidad o por nombre o matrícula. */
 export function professionalCatalogCriteria(specialties: Named[]): CatalogCriterion[] {
-    return [
+    return withOptions(specialties, [
         listCriterion(option(professionalCriteria, 'specialty'), 'specialty_id', specialties, 'Elegí una especialidad…', 'Especialidad'),
-        textCriterion(option(professionalCriteria, 'name'), 'q', 'Ej.: García o 12345', 'Nombre o matrícula'),
-    ];
+        textCriterion(
+            option(professionalCriteria, 'name'),
+            'q',
+            'Ej.: García o 12345',
+            'Nombre o matrícula',
+            'Escribí un nombre o una matrícula para buscar.',
+        ),
+    ]);
 }
 
 /** Pacientes (admin and Mis pacientes, d79): por nombre, DNI o correo, o por obra social. */
 export function patientCatalogCriteria(healthInsurances: Named[]): CatalogCriterion[] {
-    return [
-        textCriterion(option(patientCriteria, 'person'), 'q', 'Nombre y apellido, DNI o correo', 'Nombre, DNI o correo'),
+    return withOptions(healthInsurances, [
+        textCriterion(
+            option(patientCriteria, 'person'),
+            'q',
+            'Nombre y apellido, DNI o correo',
+            'Nombre, DNI o correo',
+            'Escribí un nombre, DNI o correo para buscar.',
+        ),
         listCriterion(option(patientCriteria, 'insurance'), 'health_insurance_id', healthInsurances, 'Elegí una obra social…', 'Obra social'),
-    ];
+    ]);
 }

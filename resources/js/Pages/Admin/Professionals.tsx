@@ -96,7 +96,6 @@ export default function AdminProfessionals({ professionals: professionalPage, sp
                         filters={filters}
                         criteria={criteria}
                         startTitle="¿Cómo querés buscar al profesional?"
-                        allLabel="Todos los profesionales"
                         page={professionalPage}
                         pageLabel="profesionales"
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}

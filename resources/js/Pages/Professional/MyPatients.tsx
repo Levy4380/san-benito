@@ -74,7 +74,6 @@ export default function MyPatients({ patients: page, healthInsurances, specialti
                         filters={filters}
                         criteria={criteria}
                         startTitle="¿Cómo querés buscar entre tus pacientes?"
-                        allLabel="Todos los pacientes"
                         extraParams={['specialty_id']}
                         extraChips={filterChips({ specialty_id: filters.specialty_id }, [
                             {

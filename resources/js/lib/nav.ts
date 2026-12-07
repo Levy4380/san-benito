@@ -63,7 +63,7 @@ const portalNav: NavEntry[] = [
         label: 'Mis Cirugías',
         icon: ClipboardPlus,
         permission: Permission.OwnSurgeriesView,
-        href: '/profesional/cirugias/calendario',
+        href: '/profesional/cirugias',
         children: surgeryChildren,
     },
     {

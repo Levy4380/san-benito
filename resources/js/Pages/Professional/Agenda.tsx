@@ -125,7 +125,6 @@ export default function Agenda({
     const step = professional.slot_duration_minutes;
     const basePath = staff ? `/admin/profesionales/${staff.professionalId}/agenda` : '/profesional/agenda';
     const scheduleUrl = staff ? `/professionals/${staff.professionalId}` : '/agenda';
-    const surgeriesHref = staff ? '/admin/cirugias/calendario' : '/profesional/cirugias/calendario';
     const title = staff ? 'Agenda' : 'Mi agenda';
     const crumbs = staff ? [{ label: 'Profesionales', href: '/admin/profesionales' }, { label: staff.name }] : [];
 
@@ -239,7 +238,12 @@ export default function Agenda({
     const selectBlock = (key: string | number) => {
         if (typeof key === 'string' && key.startsWith('surgery-')) {
             const surgery = week.surgeries.find((item) => `surgery-${item.id}` === key);
-            router.visit(`${surgeriesHref}?date=${surgery?.starts_at?.slice(0, 10) ?? selectedDate}`);
+            /* The professional has no surgeries calendar: the detail opens in their list. */
+            router.visit(
+                staff
+                    ? `/admin/cirugias/calendario?date=${surgery?.starts_at?.slice(0, 10) ?? selectedDate}`
+                    : `/profesional/cirugias?section=approved&surgery=${surgery?.id ?? ''}`,
+            );
 
             return;
         }

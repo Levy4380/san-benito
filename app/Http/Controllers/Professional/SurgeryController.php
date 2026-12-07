@@ -106,22 +106,6 @@ class SurgeryController extends Controller
         ]);
     }
 
-    public function calendar(
-        Request $request,
-        AdminSurgeryService $surgeries,
-        ClinicScheduleService $clinic,
-        ProfessionalService $professionals,
-    ): Response {
-        $this->authorize('viewAny', Surgery::class);
-
-        $professional = $professionals->forUser($request->user());
-
-        return Inertia::render(
-            'Professional/SurgeryCalendar',
-            $this->calendarProps($request, null, $clinic, $surgeries, $professional),
-        );
-    }
-
     public function schedule(
         Request $request,
         Surgery $surgery,

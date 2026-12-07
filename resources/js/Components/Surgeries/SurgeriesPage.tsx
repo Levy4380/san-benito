@@ -75,7 +75,7 @@ export default function SurgeriesPage({
     const staff = scope === 'staff';
     const permissions = usePage<SharedData>().props.auth.user?.permissions;
     const title = section === 'search' ? paths.group : SECTIONS[section];
-    const crumbs = section === 'search' ? [{ label: 'Buscador' }] : [{ label: paths.group, href: `${paths.base}/calendario` }];
+    const crumbs = section === 'search' ? [{ label: 'Buscador' }] : [{ label: paths.group, ...(staff ? { href: `${paths.base}/calendario` } : {}) }];
     const { ask, dialog } = useConfirm();
     const [openId, setOpenId] = useState<number | null>(openSurgery?.id ?? null);
     const [requesting, setRequesting] = useState(false);
@@ -154,12 +154,15 @@ export default function SurgeriesPage({
             <PageScreen
                 actions={
                     <>
-                        <Btn asChild variant="outline">
-                            <Link href={`${paths.base}/calendario?from=${section}`}>
-                                <Calendar className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                Calendario
-                            </Link>
-                        </Btn>
+                        {/* The professional has no calendar: their surgeries already show in Mi agenda. */}
+                        {staff ? (
+                            <Btn asChild variant="outline">
+                                <Link href={`${paths.base}/calendario?from=${section}`}>
+                                    <Calendar className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                    Calendario
+                                </Link>
+                            </Btn>
+                        ) : null}
                         {canCreate ? (
                             <Btn type="button" onClick={() => setRequesting(true)}>
                                 <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />

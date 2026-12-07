@@ -38,6 +38,8 @@ export type AgendaProps = {
      * (d68). Never inside a modal. Leave it out and the agenda always shows the day.
      */
     week?: ReactNode;
+    /** Page actions (e.g. «Solicitar cirugía»). Day mode: a full-width row above « [fecha ▾] ». Week mode: pass them to the `WeekAgenda` too (right of its bar). */
+    actions?: ReactNode;
     /** Classes for the day view only (e.g. a max width that would cramp the week). */
     dayClassName?: string;
     className?: string;
@@ -71,6 +73,7 @@ export default function Agenda({
     marks,
     children,
     week,
+    actions,
     dayClassName,
     className,
 }: AgendaProps) {
@@ -134,6 +137,7 @@ export default function Agenda({
     return (
         <div ref={rootRef} data-agenda="day" className={cn('flex min-h-0 w-full flex-1 flex-col overflow-hidden', className)}>
             <div className={cn('flex min-h-0 w-full flex-1 flex-col gap-[var(--space-xs)]', dayClassName)}>
+                {actions ? <div className="flex shrink-0 items-center gap-[0.4rem] [&>*]:min-w-0 [&>*]:flex-1">{actions}</div> : null}
                 <div className="flex shrink-0 items-center gap-[0.4rem]">
                     <Btn
                         type="button"

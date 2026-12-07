@@ -75,23 +75,20 @@ export default function MyAppointments({ appointments, surgeries, today, now }: 
         setMonth(`${date.slice(0, 7)}-01`);
     };
 
+    /* «Reservar turno» goes in the agenda bar, where «Configurar horarios» is in Mi agenda. */
+    const actions = (
+        <Btn asChild>
+            <Link href="/paciente/reserva">
+                <NotebookPen className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                Reservar turno
+            </Link>
+        </Btn>
+    );
+
     return (
         <>
             <Head title="Mis turnos" />
-            <PageScreen
-                layout="split"
-                actions={
-                    <>
-                        <Btn asChild>
-                            <Link href="/paciente/reserva">
-                                <NotebookPen className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                Reservar turno
-                            </Link>
-                        </Btn>
-                    </>
-                }
-                header={<PageHeader title="Mis turnos" />}
-            >
+            <PageScreen layout="split" header={<PageHeader title="Mis turnos" />}>
                 <div id="my-body" className="flex min-h-0 w-full flex-1 flex-col">
                     <Agenda
                         month={month}
@@ -107,6 +104,7 @@ export default function MyAppointments({ appointments, surgeries, today, now }: 
                         weekStart={weekStart}
                         onMonthChange={setMonth}
                         legend={legend}
+                        actions={actions}
                         dayClassName="mx-auto max-w-[48rem]"
                         week={
                             <WeekAgenda
@@ -124,6 +122,7 @@ export default function MyAppointments({ appointments, surgeries, today, now }: 
                                 legend={legend}
                                 onMonthChange={setMonth}
                                 minDate={today}
+                                actions={actions}
                             />
                         }
                     >

@@ -63,7 +63,7 @@ const portalNav: NavEntry[] = [
         label: 'Mis Cirugías',
         icon: ClipboardPlus,
         permission: Permission.OwnSurgeriesView,
-        href: '/profesional/cirugias/calendario',
+        href: '/profesional/cirugias',
         children: surgeryChildren,
     },
     {
@@ -87,8 +87,8 @@ const staffNav: NavEntry[] = [
         label: 'Cirugías',
         icon: ClipboardPlus,
         permission: Permission.SurgeriesCatalogView,
-        href: '/admin/cirugias/calendario',
-        children: surgeryChildren,
+        /* Accordion only, like «Buscador» (d93): the calendar is its first child. */
+        children: [{ href: '/admin/cirugias/calendario', label: 'Calendario', permission: Permission.SurgeriesCatalogView }, ...surgeryChildren],
     },
     { href: '/admin/profesionales', label: 'Profesionales', icon: Stethoscope, permission: Permission.ProfessionalsCatalogView },
     { href: '/admin/pacientes', label: 'Pacientes', icon: Users, permission: Permission.PatientsCatalogView },

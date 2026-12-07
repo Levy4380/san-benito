@@ -79,7 +79,7 @@ Catálogo permiso → rutas actuales → roles v1 (`App\Enums\Permission`):
 | `surgeries.approve` | `POST /admin/cirugias/{surgery}/aprobar` | admin, super_admin |
 | `surgeries.schedule` | `GET\|POST /admin/cirugias/{surgery}/programar` | admin, super_admin |
 | `surgeries.attendance` | `PATCH /surgeries/{surgery}/attendance` (cualquier cirugía, d52) | admin, super_admin |
-| `own.surgeries.view` | `GET /profesional/cirugias`, `GET /profesional/cirugias/calendario`, `GET /profesional/cirugias/{surgery}/programar`, `GET /profesional/buscar/mis-cirugias` | professional |
+| `own.surgeries.view` | `GET /profesional/cirugias`, `GET /profesional/cirugias/{surgery}/programar`, `GET /profesional/buscar/mis-cirugias` | professional |
 | `own.surgeries.create` | `GET /profesional/cirugias/crear`, `POST /profesional/cirugias`, `GET /profesional/cirugias/pacientes` | professional |
 | `own.surgeries.schedule` | `GET\|POST /profesional/cirugias/{surgery}/programar` | professional |
 | `own.surgeries.attendance` | mismo PATCH (solo cirugías propias, d52) | professional |

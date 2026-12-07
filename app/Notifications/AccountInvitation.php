@@ -41,17 +41,58 @@ class AccountInvitation extends Notification implements ShouldQueue
     public function toMail(User $notifiable): MailMessage
     {
         $days = intdiv((int) config('auth.passwords.invitations.expire'), 60 * 24);
-        $validity = $days >= 1
-            ? ($days === 1 ? 'El enlace vence en 1 día' : "El enlace vence en {$days} días")
-            : 'El enlace vence pronto';
+        $validity = match (true) {
+            $days === 1 => 'El enlace vence en 1 día',
+            $days > 1 => "El enlace vence en {$days} días",
+            default => 'El enlace vence pronto',
+        };
+
+        $audience = $this->audience($notifiable);
 
         return (new MailMessage)
-            ->subject('Se dio de alta tu cuenta en '.config('app.name'))
-            ->greeting("Hola, {$notifiable->name}")
-            ->line('El sanatorio dio de alta tu cuenta en el portal de turnos.')
-            ->line('Para ingresar, primero creá tu contraseña desde este enlace. Sirve una sola vez.')
+            ->subject($audience['subject'])
+            ->greeting($audience['greeting'])
+            ->line("Acabamos de dar de alta tu cuenta en {$audience['portal']} del Sanatorio San Benito.")
+            ->line($audience['purpose'])
+            ->line('Para ingresar, primero creá tu contraseña desde el botón de abajo.')
             ->action('Crear mi contraseña', $this->url($notifiable))
-            ->line("{$validity}. Si vence, pedile al sanatorio que te lo reenvíe.")
+            ->line("{$validity} y sirve una sola vez. Si vence, pedile al sanatorio que te lo reenvíe.")
             ->salutation('Sanatorio San Benito');
+    }
+
+    /**
+     * Text per kind of account: patients and professionals get their own wording; any other account
+     * (staff) gets the generic one.
+     *
+     * @return array{subject: string, greeting: string, portal: string, purpose: string}
+     */
+    private function audience(User $notifiable): array
+    {
+        if ($notifiable->hasRole('professional')) {
+            $name = $notifiable->professional?->display_name ?: $notifiable->name;
+
+            return [
+                'subject' => 'Tu cuenta en el portal de profesionales del Sanatorio San Benito',
+                'greeting' => "¡Hola, {$name}!",
+                'portal' => 'el portal de profesionales',
+                'purpose' => 'Desde ahí vas a poder consultar tu agenda, gestionar tus pacientes y tus turnos, y seguir tus cirugías.',
+            ];
+        }
+
+        if ($notifiable->hasRole('patient')) {
+            return [
+                'subject' => 'Tu cuenta en el portal de pacientes del Sanatorio San Benito',
+                'greeting' => "¡Hola, {$notifiable->name}!",
+                'portal' => 'el portal de pacientes',
+                'purpose' => 'Desde ahí vas a poder ver tus turnos, reservar nuevos y reprogramar los que ya tenés, cuando quieras y sin llamar por teléfono.',
+            ];
+        }
+
+        return [
+            'subject' => 'Tu cuenta en el portal del Sanatorio San Benito',
+            'greeting' => "¡Hola, {$notifiable->name}!",
+            'portal' => 'el portal de gestión',
+            'purpose' => 'Desde ahí vas a poder administrar los turnos, pacientes y profesionales del sanatorio.',
+        ];
     }
 }

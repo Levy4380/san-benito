@@ -27,7 +27,7 @@ class AvailabilityWindowService
     }
 
     /**
-     * d99: a sobreturno is a short window that is exactly one reservation. When that reservation moves or is
+     * d100: a sobreturno is a short window that is exactly one reservation. When that reservation moves or is
      * cancelled, the window must go too, or the empty franja keeps offering «Asignar turno» outside the schedule.
      * Call it after the reservation left [$start, $end). A window with another reservation inside is kept.
      */

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration
 {
     /**
-     * d99: sobreturno windows whose reservation was moved or cancelled stayed behind and offered «Asignar turno»
+     * d100: sobreturno windows whose reservation was moved or cancelled stayed behind and offered «Asignar turno»
      * outside the schedule. Drops the future ones that no reservation uses (same rule as d63: a window is kept only
      * while it is exactly one reservation). Not reversible.
      */

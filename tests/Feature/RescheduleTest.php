@@ -59,7 +59,7 @@ class RescheduleTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertTrue(AvailabilityWindow::query()->where('starts_at', '2026-12-02 15:00:00')->exists());
 
-        /* Moving it again, or cancelling it, leaves no empty franja behind (d99). */
+        /* Moving it again, or cancelling it, leaves no empty franja behind (d100). */
         $this->actingAs($professional->user)
             ->patch("/appointments/{$own->id}/reschedule", ['starts_at' => '2026-12-02 16:00:00'])
             ->assertSessionHasNoErrors();

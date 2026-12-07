@@ -246,6 +246,40 @@ class WeeklyScheduleTest extends TestCase
         $this->assertDatabaseHas('availability_rules', ['id' => $foreign->id]);
     }
 
+    public function test_staff_edits_and_removes_rules_and_exceptions_of_a_professional(): void
+    {
+        $admin = $this->makeAdmin();
+        $professional = $this->makeProfessional();
+        $rule = AvailabilityRule::query()->create(['professional_id' => $professional->id, 'weekdays' => [4], 'ranges' => [['start' => '09:00', 'end' => '11:00']]]);
+        $exception = AvailabilityException::query()->create([
+            'professional_id' => $professional->id,
+            'starts_on' => '2026-10-15',
+            'ends_on' => '2026-10-15',
+            'mode' => AvailabilityException::MODE_OFF,
+            'all_day' => true,
+            'reason' => 'Enfermedad',
+        ]);
+
+        $this->actingAs($admin)
+            ->from('/admin/profesionales/'.$professional->id.'/agenda')
+            ->put('/professionals/'.$professional->id.'/rules/'.$rule->id, ['weekdays' => [5], 'ranges' => [['start' => '09:00', 'end' => '12:00']]])
+            ->assertRedirect('/admin/profesionales/'.$professional->id.'/agenda')
+            ->assertSessionHasNoErrors();
+        $this->assertSame([5], array_map(intval(...), $rule->refresh()->weekdays));
+
+        $this->actingAs($admin)
+            ->from('/admin/profesionales/'.$professional->id.'/agenda')
+            ->delete('/professionals/'.$professional->id.'/exceptions/'.$exception->id)
+            ->assertRedirect('/admin/profesionales/'.$professional->id.'/agenda');
+        $this->assertDatabaseMissing('availability_exceptions', ['id' => $exception->id]);
+
+        $this->actingAs($admin)
+            ->from('/admin/profesionales/'.$professional->id.'/agenda')
+            ->delete('/professionals/'.$professional->id.'/rules/'.$rule->id)
+            ->assertRedirect('/admin/profesionales/'.$professional->id.'/agenda');
+        $this->assertDatabaseMissing('availability_rules', ['id' => $rule->id]);
+    }
+
     /**
      * @return list<string>
      */

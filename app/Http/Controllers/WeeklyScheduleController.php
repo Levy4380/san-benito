@@ -83,14 +83,28 @@ class WeeklyScheduleController extends Controller
     }
 
     /**
+     * The `{professional}` of the staff routes. Those actions take only the Request, so the route parameter is not
+     * bound to a model: it arrives as the raw id (the edit and remove routes used to fall back to the actor's own).
+     */
+    private function routeProfessional(Request $request): ?Professional
+    {
+        $value = $request->route('professional');
+
+        if ($value instanceof Professional) {
+            return $value;
+        }
+
+        return $value === null ? null : Professional::query()->findOrFail((int) $value);
+    }
+
+    /**
      * Route params: `{rule}` (own) or `{professional}`, `{rule}` (staff).
      *
      * @return array{0: Professional, 1: AvailabilityRule}
      */
     private function ownedRule(Request $request): array
     {
-        $professional = $request->route('professional');
-        $owner = $this->owner($request, $professional instanceof Professional ? $professional : null);
+        $owner = $this->owner($request, $this->routeProfessional($request));
         $rule = AvailabilityRule::query()->where('professional_id', $owner->id)->findOrFail((int) $request->route('rule'));
 
         return [$owner, $rule];
@@ -101,8 +115,7 @@ class WeeklyScheduleController extends Controller
      */
     private function ownedException(Request $request): array
     {
-        $professional = $request->route('professional');
-        $owner = $this->owner($request, $professional instanceof Professional ? $professional : null);
+        $owner = $this->owner($request, $this->routeProfessional($request));
         $exception = AvailabilityException::query()->where('professional_id', $owner->id)->findOrFail((int) $request->route('exception'));
 
         return [$owner, $exception];

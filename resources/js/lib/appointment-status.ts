@@ -1,4 +1,4 @@
-import { pad2 } from '@/lib/datetime';
+import { clinicNow } from '@/lib/datetime';
 import type { AppointmentAttendance, AppointmentStatusName } from '@/types';
 
 export const APPOINTMENT_STATUS_LABEL: Record<AppointmentStatusName, string> = {
@@ -20,9 +20,7 @@ function wallToDate(value: string): Date {
 }
 
 function nowWall(): string {
-    const now = new Date();
-
-    return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+    return clinicNow();
 }
 
 /** Wall-clock comparison (`Y-m-d H:i:s`), like the rest of the client. */
@@ -41,5 +39,5 @@ export function appointmentStatus(startsAt: string, attendance: AppointmentAtten
     const pastAt = wallToDate(startsAt);
     pastAt.setHours(pastAt.getHours() + PAST_GRACE_HOURS);
 
-    return Date.now() >= pastAt.getTime() ? 'past' : 'scheduled';
+    return wallToDate(nowWall()).getTime() >= pastAt.getTime() ? 'past' : 'scheduled';
 }

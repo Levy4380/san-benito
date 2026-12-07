@@ -196,27 +196,33 @@ export default function AdminSurgeryCalendar({
               ]
             : []),
     ];
-    const weekFree: WeekFreeSlot[] = scheduling
-        ? Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)).flatMap((day) => {
-              const hours = clinicHours(day, clinic);
-              if (!hours || day < today) {
-                  return [];
-              }
-              const busy = [...(weekBusySurgeries ?? weekSurgeries), ...weekDoctorAppointments].filter(
-                  (item) => item.starts_at && item.ends_at && wallDate(item.starts_at) <= day && wallDate(item.ends_at) >= day,
-              );
-              const cells: WeekFreeSlot[] = [];
-              for (let minute = clockMinutes(hours.opensAt); minute + 30 <= clockMinutes(hours.closesAt); minute += 30) {
-                  const from = `${day} ${fromMinutes(minute)}:00`;
-                  const to = `${day} ${fromMinutes(minute + 30)}:00`;
-                  if (from <= now || busy.some((item) => (item.starts_at as string) < to && from < (item.ends_at as string))) {
-                      continue;
-                  }
-                  cells.push({ starts_at: from, ends_at: to, label: '+ Programar' });
-              }
+    /* Free 30-minute cells of a day: open hours, in the future, with no surgery or turno of the doctor on top. */
+    const freeCells = (day: string, busyItems: { starts_at: string | null; ends_at: string | null }[]): WeekFreeSlot[] => {
+        const hours = clinicHours(day, clinic);
+        if (!hours || day < today) {
+            return [];
+        }
+        const busy = busyItems.filter((item) => item.starts_at && item.ends_at && wallDate(item.starts_at) <= day && wallDate(item.ends_at) >= day);
+        const cells: WeekFreeSlot[] = [];
+        for (let minute = clockMinutes(hours.opensAt); minute + 30 <= clockMinutes(hours.closesAt); minute += 30) {
+            const from = `${day} ${fromMinutes(minute)}:00`;
+            const to = `${day} ${fromMinutes(minute + 30)}:00`;
+            if (from <= now || busy.some((item) => (item.starts_at as string) < to && from < (item.ends_at as string))) {
+                continue;
+            }
+            cells.push({ starts_at: from, ends_at: to, label: '+ Programar' });
+        }
 
-              return cells;
-          })
+        return cells;
+    };
+    const weekFree: WeekFreeSlot[] = scheduling
+        ? Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)).flatMap((day) =>
+              freeCells(day, [...(weekBusySurgeries ?? weekSurgeries), ...weekDoctorAppointments]),
+          )
+        : [];
+    /* The same cells in the one-day view (small screens), so picking works there too. */
+    const dayFree: WeekFreeSlot[] = scheduling
+        ? freeCells(date, [...(weekBusySurgeries ?? weekSurgeries), ...doctorAppointments, ...weekDoctorAppointments])
         : [];
 
     /* A free cell: the surgery starts there and keeps the chosen duration (the preview turns red if it does not fit). */
@@ -292,6 +298,8 @@ export default function AdminSurgeryCalendar({
                 surgeries={daySurgeries}
                 appointments={scheduling ? doctorAppointments : []}
                 preview={scheduling && start !== '' && end !== '' && check ? { start, end, ok: check.ok } : null}
+                freeSlots={dayFree}
+                onPick={scheduling ? pickCell : undefined}
                 onOpen={scheduling ? undefined : setOpenId}
             />
         </Agenda>
@@ -436,6 +444,8 @@ function SurgeryTimeline({
     surgeries,
     appointments = [],
     preview,
+    freeSlots = [],
+    onPick,
     onOpen,
 }: {
     date: string;
@@ -443,6 +453,8 @@ function SurgeryTimeline({
     surgeries: SurgeryRecord[];
     appointments?: AppointmentRecord[];
     preview: { start: string; end: string; ok: boolean } | null;
+    freeSlots?: { starts_at: string; ends_at: string; label?: string }[];
+    onPick?: (startsAt: string) => void;
     onOpen?: (id: number) => void;
 }) {
     const clinic = useClinic();
@@ -487,6 +499,25 @@ function SurgeryTimeline({
                         style={{ height: height(nowMin - firstHour * 60) }}
                     />
                 ) : null}
+                {onPick
+                    ? freeSlots.map((slot) => {
+                          const from = toMinutes(slot.starts_at.slice(11, 16));
+                          const to = toMinutes(slot.ends_at.slice(11, 16));
+
+                          return (
+                              <button
+                                  key={`free-${slot.starts_at}`}
+                                  type="button"
+                                  onClick={() => onPick(slot.starts_at)}
+                                  aria-label={`Programar a las ${slot.starts_at.slice(11, 16)}`}
+                                  className="text-ink-2 hover:bg-paper-2 hover:text-accent absolute right-[0.35rem] left-[var(--tl-inset)] cursor-pointer overflow-hidden rounded-[var(--radius-input)] border border-transparent px-[0.45rem] text-left font-mono text-[length:var(--text-xs)] hover:border-dashed"
+                                  style={{ top: top(from), height: height(to - from) }}
+                              >
+                                  <span className="opacity-60">{slot.starts_at.slice(11, 16)}</span> {slot.label ?? '+ Programar'}
+                              </button>
+                          );
+                      })
+                    : null}
                 {surgeries.map((surgery) => {
                     if (!surgery.starts_at || !surgery.ends_at) {
                         return null;

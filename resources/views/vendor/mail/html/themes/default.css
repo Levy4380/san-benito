@@ -1,0 +1,318 @@
+/*
+ * Tema de los mails del Sanatorio San Benito. Mismos colores, bordes y tipografía que el portal
+ * (resources/css/tokens.css), con valores hex y fuentes con respaldo seguro: los clientes de mail no
+ * soportan oklch ni cargan IBM Plex / Inter Tight.
+ */
+
+/* Base */
+
+body,
+body *:not(html):not(style):not(br):not(tr):not(code) {
+    box-sizing: border-box;
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    position: relative;
+}
+
+body {
+    -webkit-text-size-adjust: none;
+    background-color: #f1f4f9;
+    color: #131a26;
+    height: 100%;
+    line-height: 1.5;
+    margin: 0;
+    padding: 0;
+    width: 100% !important;
+}
+
+p,
+ul,
+ol,
+blockquote {
+    line-height: 1.5;
+    text-align: left;
+}
+
+a {
+    color: #0f55b4;
+}
+
+a img {
+    border: none;
+}
+
+/* Typography */
+
+h1 {
+    color: #131a26;
+    font-family: 'Inter Tight', 'Segoe UI', Helvetica, Arial, sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-top: 0;
+    text-align: left;
+}
+
+h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-top: 0;
+    text-align: left;
+}
+
+h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 0;
+    text-align: left;
+}
+
+p {
+    font-size: 16px;
+    line-height: 1.5em;
+    margin-top: 0;
+    text-align: left;
+}
+
+p.sub {
+    font-size: 12px;
+}
+
+img {
+    max-width: 100%;
+}
+
+/* Layout */
+
+.wrapper {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    background-color: #f1f4f9;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+.content {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+/* Header */
+
+.header {
+    padding: 28px 0 20px;
+    text-align: center;
+}
+
+.header a {
+    color: #131a26;
+    font-family: 'Inter Tight', 'Segoe UI', Helvetica, Arial, sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.header img {
+    border: 0;
+    height: 48px;
+    width: 48px;
+}
+
+/* Body */
+
+.body {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    background-color: #f1f4f9;
+    border-bottom: 1px solid #f1f4f9;
+    border-top: 1px solid #f1f4f9;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+.inner-body {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 570px;
+    background-color: #fcfdff;
+    border: 1px solid #d9dee7;
+    border-radius: 8px;
+    margin: 0 auto;
+    padding: 0;
+    width: 570px;
+}
+
+.content-cell {
+    max-width: 100vw;
+    padding: 32px;
+}
+
+/* Subcopy */
+
+.subcopy {
+    border-top: 1px solid #d9dee7;
+    margin-top: 25px;
+    padding-top: 25px;
+}
+
+.subcopy p {
+    color: #5b6577;
+    font-size: 14px;
+}
+
+/* Footer */
+
+.footer {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 570px;
+    margin: 0 auto;
+    padding: 0;
+    text-align: center;
+    width: 570px;
+}
+
+.footer p {
+    color: #5b6577;
+    font-size: 12px;
+    text-align: center;
+}
+
+.footer a {
+    color: #5b6577;
+    text-decoration: underline;
+}
+
+/* Tables */
+
+.table table {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 30px auto;
+    width: 100%;
+}
+
+.table th {
+    border-bottom: 1px solid #d9dee7;
+    margin: 0;
+    padding-bottom: 8px;
+}
+
+.table td {
+    color: #131a26;
+    font-size: 15px;
+    line-height: 18px;
+    margin: 0;
+    padding: 10px 0;
+}
+
+.content-cell {
+    max-width: 100vw;
+}
+
+/* Buttons */
+
+.action {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 30px auto;
+    padding: 0;
+    text-align: center;
+    width: 100%;
+    float: unset;
+}
+
+.button {
+    -webkit-text-size-adjust: none;
+    border-radius: 6px;
+    color: #fcfdff;
+    display: inline-block;
+    overflow: hidden;
+    text-decoration: none;
+}
+
+.button-blue,
+.button-primary {
+    background-color: #0f55b4;
+    border-bottom: 12px solid #0f55b4;
+    border-left: 24px solid #0f55b4;
+    border-right: 24px solid #0f55b4;
+    border-top: 12px solid #0f55b4;
+    color: #fcfdff;
+    font-weight: 600;
+}
+
+.button-green,
+.button-success {
+    background-color: #0f55b4;
+    border-bottom: 12px solid #0f55b4;
+    border-left: 24px solid #0f55b4;
+    border-right: 24px solid #0f55b4;
+    border-top: 12px solid #0f55b4;
+}
+
+.button-red,
+.button-error {
+    background-color: #c0392b;
+    border-bottom: 12px solid #c0392b;
+    border-left: 24px solid #c0392b;
+    border-right: 24px solid #c0392b;
+    border-top: 12px solid #c0392b;
+}
+
+/* Panels */
+
+.panel {
+    border-left: #0f55b4 solid 4px;
+    margin: 21px 0;
+}
+
+.panel-content {
+    background-color: #e3ecf9;
+    color: #131a26;
+    padding: 16px;
+}
+
+.panel-content p {
+    color: #131a26;
+}
+
+.panel-item {
+    padding: 0;
+}
+
+.panel-item p:last-of-type {
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+/* Utilities */
+
+.break-all {
+    word-break: break-all;
+}
+
+@media only screen and (max-width: 600px) {
+    .inner-body,
+    .footer {
+        width: 100% !important;
+    }
+
+    .content-cell {
+        padding: 24px 20px;
+    }
+}
+
+@media only screen and (max-width: 500px) {
+    .button {
+        width: 100% !important;
+    }
+}

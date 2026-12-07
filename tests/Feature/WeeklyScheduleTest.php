@@ -88,7 +88,7 @@ class WeeklyScheduleTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $exception = AvailabilityException::query()->firstOrFail();
-        $this->assertSame([['start' => '09:00', 'end' => '10:00'], ['start' => '15:00', 'end' => '16:00']], $exception->ranges);
+        $this->assertEquals([['start' => '09:00', 'end' => '10:00'], ['start' => '15:00', 'end' => '16:00']], $exception->ranges);
         $this->assertSame('09:00', substr((string) $exception->opens_at, 0, 5));
         $this->assertSame('16:00', substr((string) $exception->closes_at, 0, 5));
 

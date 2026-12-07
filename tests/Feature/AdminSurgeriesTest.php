@@ -458,6 +458,7 @@ class AdminSurgeriesTest extends TestCase
     {
         $admin = $this->makeAdmin();
         ClinicSchedule::query()->firstOrFail()->update([
+            'ranges' => [['start' => '08:00', 'end' => '18:00']],
             'opens_at' => '08:00:00',
             'closes_at' => '18:00:00',
         ]);

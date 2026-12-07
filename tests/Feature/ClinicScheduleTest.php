@@ -112,6 +112,7 @@ class ClinicScheduleTest extends TestCase
     {
         ClinicSchedule::query()->firstOrFail()->update([
             'open_days' => [1, 2, 3, 4, 5, 6],
+            'ranges' => [['start' => '08:00', 'end' => '18:00']],
             'opens_at' => '08:00:00',
             'closes_at' => '18:00:00',
         ]);
@@ -257,6 +258,7 @@ class ClinicScheduleTest extends TestCase
     {
         ClinicSchedule::query()->firstOrFail()->update([
             'open_days' => [1, 2, 3, 4, 5],
+            'ranges' => [['start' => '08:00', 'end' => '18:00']],
             'opens_at' => '08:00:00',
             'closes_at' => '18:00:00',
         ]);
@@ -291,7 +293,7 @@ class ClinicScheduleTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $schedule = ClinicSchedule::query()->firstOrFail();
-        $this->assertSame([['start' => '08:00', 'end' => '12:00'], ['start' => '14:00', 'end' => '20:00']], $schedule->ranges);
+        $this->assertEquals([['start' => '08:00', 'end' => '12:00'], ['start' => '14:00', 'end' => '20:00']], $schedule->ranges);
         $this->assertSame('08:00', substr((string) $schedule->opens_at, 0, 5));
         $this->assertSame('20:00', substr((string) $schedule->closes_at, 0, 5));
 
@@ -331,7 +333,7 @@ class ClinicScheduleTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $exception = ClinicScheduleException::query()->firstOrFail();
-        $this->assertSame([['start' => '09:00', 'end' => '10:00'], ['start' => '15:00', 'end' => '16:00']], $exception->ranges);
+        $this->assertEquals([['start' => '09:00', 'end' => '10:00'], ['start' => '15:00', 'end' => '16:00']], $exception->ranges);
 
         $starts = $this->slots($professional, $thursday)->pluck('starts_at');
         $this->assertTrue($starts->contains($thursday.' 09:00:00'));

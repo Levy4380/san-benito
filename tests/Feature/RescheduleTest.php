@@ -49,6 +49,28 @@ class RescheduleTest extends TestCase
         $this->assertSame(1, Appointment::query()->count());
     }
 
+    public function test_moving_a_sobreturno_releases_its_short_window(): void
+    {
+        $professional = $this->professionalWithWindow();
+        $own = $this->appointmentAt('2026-12-02 09:00:00', $professional);
+
+        $this->actingAs($professional->user)
+            ->patch("/appointments/{$own->id}/reschedule", ['starts_at' => '2026-12-02 15:00:00'])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue(AvailabilityWindow::query()->where('starts_at', '2026-12-02 15:00:00')->exists());
+
+        /* Moving it again, or cancelling it, leaves no empty franja behind (d99). */
+        $this->actingAs($professional->user)
+            ->patch("/appointments/{$own->id}/reschedule", ['starts_at' => '2026-12-02 16:00:00'])
+            ->assertSessionHasNoErrors();
+        $this->assertFalse(AvailabilityWindow::query()->where('starts_at', '2026-12-02 15:00:00')->exists());
+        $this->assertTrue(AvailabilityWindow::query()->where('starts_at', '2026-12-02 16:00:00')->exists());
+
+        $own->refresh();
+        app(\App\Services\AppointmentService::class)->cancel($own);
+        $this->assertFalse(AvailabilityWindow::query()->where('starts_at', '2026-12-02 16:00:00')->exists());
+    }
+
     public function test_professional_and_staff_can_reschedule_as_sobreturno(): void
     {
         $professional = $this->professionalWithWindow();

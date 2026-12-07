@@ -211,7 +211,14 @@ class AppointmentService
             ]);
         }
 
-        $appointment->delete();
+        $professional = $appointment->professional()->firstOrFail();
+        $start = $appointment->starts_at->copy();
+        $end = $appointment->ends_at->copy();
+
+        DB::transaction(function () use ($appointment, $professional, $start, $end): void {
+            $appointment->delete();
+            $this->windows->releaseSobreturno($professional, $start, $end);
+        });
     }
 
     /**
@@ -272,11 +279,16 @@ class AppointmentService
                     $overbook = true;
                 }
 
+                $oldStart = $locked->starts_at->copy();
+                $oldEnd = $locked->ends_at->copy();
+
                 $locked->update([
                     'starts_at' => $start,
                     'ends_at' => $end,
                     'attendance' => null,
                 ]);
+
+                $this->windows->releaseSobreturno($professional, $oldStart, $oldEnd);
 
                 return ['appointment' => $locked, 'overbook' => $overbook];
             });

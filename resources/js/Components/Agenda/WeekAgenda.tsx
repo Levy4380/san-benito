@@ -10,10 +10,10 @@ const DAY_MINUTES = 24 * 60;
 
 export type WeekInterval = { key: string | number; starts_at: string; ends_at: string };
 
-export type WeekBlock = WeekInterval & { title: string; subtitle?: string | null; tone?: 'surgery' };
+export type WeekBlock = WeekInterval & { title: string; subtitle?: string | null; tone?: 'surgery' | 'pending' };
 
 /** Week-only tones. `appointment`: a reservation that blocks (dashed accent); `ok` / `danger`: the preview being placed. */
-export type WeekAgendaBlock = Omit<WeekBlock, 'tone'> & { tone?: 'surgery' | 'appointment' | 'ok' | 'danger' };
+export type WeekAgendaBlock = Omit<WeekBlock, 'tone'> & { tone?: 'surgery' | 'pending' | 'appointment' | 'ok' | 'danger' };
 
 export type WeekFreeSlot = { starts_at: string; ends_at: string; label: string };
 
@@ -32,6 +32,8 @@ type Props = {
     /** Per-day «Editar franjas» (today or later). */
     onDayEdit?: (date: string) => void;
     onStartChange: (start: string) => void;
+    /** Days the professional does not attend («No atiende» all day, d95): orange, no free slots. */
+    offDates?: string[];
     /** Month calendar behind the range button. */
     month: string;
     tones: Record<string, 'empty' | 'has' | 'full'>;
@@ -99,6 +101,7 @@ export default function WeekAgenda({
     onMonthChange,
     actions,
     minDate,
+    offDates = [],
 }: Props) {
     const clinic = useClinic();
     const [calendarOpen, setCalendarOpen] = useState(false);
@@ -131,7 +134,7 @@ export default function WeekAgenda({
                 .map((item) => ({ item, range: clipToDay(date, item.starts_at, item.ends_at) }))
                 .filter(({ range: [from, to] }) => to > from);
 
-        return { date, hours, bands: inDay(bands), blocks: inDay(blocks), free: inDay(freeSlots) };
+        return { date, hours, off: offDates.includes(date), bands: inDay(bands), blocks: inDay(blocks), free: inDay(freeSlots) };
     });
 
     const ranges = columns.flatMap((column) => [...column.bands, ...column.blocks].map(({ range }) => range));
@@ -226,9 +229,9 @@ export default function WeekAgenda({
                     <div className="min-h-0 flex-1 overflow-y-auto">
                         <div className="grid" style={{ gridTemplateColumns: template }} role="group" aria-label="Agenda de la semana por día y hora">
                             <div className="border-rule bg-paper sticky top-0 z-[3] border-b" />
-                            {columns.map(({ date, hours }) => {
+                            {columns.map(({ date, hours, off }) => {
                                 const label = parts(date).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' }).replace('.', '');
-                                const editable = onDayEdit && hours !== null && date >= todayKey;
+                                const editable = onDayEdit && hours !== null && !off && date >= todayKey;
 
                                 return (
                                     <div
@@ -240,7 +243,11 @@ export default function WeekAgenda({
                                     >
                                         <h3 className="m-0 truncate text-sm leading-[1.2] font-medium capitalize">
                                             {label}
-                                            {hours === null ? <span className="block text-[0.68rem] font-normal">Cerrado</span> : null}
+                                            {hours === null ? (
+                                                <span className="block text-[0.68rem] font-normal">Cerrado</span>
+                                            ) : off ? (
+                                                <span className="block text-[0.68rem] font-normal">No atiende</span>
+                                            ) : null}
                                         </h3>
                                         {editable ? (
                                             <button
@@ -294,6 +301,11 @@ export default function WeekAgenda({
                                                 Sanatorio cerrado
                                             </div>
                                         ) : null}
+                                        {column.hours !== null && column.off ? (
+                                            <div className="bg-status-pending text-status-pending-ink absolute inset-0 z-[1] px-[0.35rem] py-[0.5rem] text-center text-[length:var(--text-xs)] font-medium opacity-80">
+                                                No atiende
+                                            </div>
+                                        ) : null}
                                         {column.bands.map(({ item, range: [from, to] }) => (
                                             <div
                                                 key={item.key}
@@ -340,13 +352,15 @@ export default function WeekAgenda({
                                                             ? 'border-ok bg-status-attended text-status-attended-ink z-[3]'
                                                             : item.tone === 'danger'
                                                               ? 'border-danger bg-status-absent text-status-absent-ink z-[3]'
-                                                              : item.tone === 'appointment'
-                                                                ? 'border-accent text-accent bg-paper border-dashed'
-                                                                : done
-                                                                  ? 'border-rule text-ink-2 bg-[var(--tl-done-bg)]'
-                                                                  : item.tone === 'surgery'
-                                                                    ? 'border-[var(--tl-surgery-border)] bg-[var(--tl-surgery-bg)] text-[var(--tl-surgery-ink)]'
-                                                                    : 'border-[var(--tl-busy-border)] bg-[var(--tl-busy-bg)] text-[var(--tl-busy-ink)]',
+                                                              : item.tone === 'pending'
+                                                                ? 'border-status-pending-ink/40 bg-status-pending text-status-pending-ink z-[3]'
+                                                                : item.tone === 'appointment'
+                                                                  ? 'border-accent text-accent bg-paper border-dashed'
+                                                                  : done
+                                                                    ? 'border-rule text-ink-2 bg-[var(--tl-done-bg)]'
+                                                                    : item.tone === 'surgery'
+                                                                      ? 'border-[var(--tl-surgery-border)] bg-[var(--tl-surgery-bg)] text-[var(--tl-surgery-ink)]'
+                                                                      : 'border-[var(--tl-busy-border)] bg-[var(--tl-busy-bg)] text-[var(--tl-busy-ink)]',
                                                         onBlockSelect &&
                                                             'focus-visible:outline-focus cursor-pointer outline-none hover:brightness-95 focus-visible:outline-2',
                                                     )}

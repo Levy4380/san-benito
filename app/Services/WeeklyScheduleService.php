@@ -72,6 +72,21 @@ class WeeklyScheduleService
     }
 
     /**
+     * d95: the professional does not attend that civil day («No atiende» all day).
+     */
+    public function isOffDay(Professional $professional, Carbon|string $date): bool
+    {
+        $key = $date instanceof Carbon ? $date->toDateString() : substr($date, 0, 10);
+
+        return AvailabilityException::query()
+            ->where('professional_id', $professional->id)
+            ->where('mode', AvailabilityException::MODE_OFF)
+            ->where('all_day', true)
+            ->touching($key, $key)
+            ->exists();
+    }
+
+    /**
      * Future reservations that no effective window covers whole («Turnos a reprogramar», d63).
      *
      * @return Collection<int, array{appointment: Appointment, reason: string}>

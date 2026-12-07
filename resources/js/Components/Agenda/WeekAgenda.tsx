@@ -218,6 +218,7 @@ export default function WeekAgenda({
                             tones={tones}
                             today={todayKey}
                             minDate={minDate}
+                            offDates={offDates}
                             onSelect={go}
                             onMonthChange={onMonthChange}
                             legend={legend}

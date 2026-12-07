@@ -3,8 +3,8 @@ import type { MouseEvent } from 'react';
 
 import { formatDateLabel } from '@/lib/datetime';
 
-import { cn } from '@/lib/utils';
 import type { CalDay } from '@/lib/datetime';
+import { cn } from '@/lib/utils';
 
 const dayVariants = cva(
     'm-0 flex h-full w-full min-h-0 min-w-0 items-center justify-center rounded-md border-0 p-0 text-center font-mono text-[clamp(0.68rem,5cqh,var(--text-sm))] font-medium leading-none outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-focus',
@@ -42,7 +42,7 @@ type Props = {
     day: CalDay;
     tone?: 'empty' | 'has' | 'full';
     /** Sanatorium exception. Closed is faded green; a different schedule is solid green. */
-    mark?: 'closed' | 'shifted' | null;
+    mark?: 'closed' | 'shifted' | 'off' | null;
     selected?: boolean;
     muted?: boolean;
     past?: boolean;
@@ -68,7 +68,7 @@ export default function CalendarDay({
     onClick,
 }: Props) {
     const faded = muted && mark !== 'shifted';
-    const markLabel = mark === 'closed' ? 'Día cerrado' : mark === 'shifted' ? 'Horario distinto' : undefined;
+    const markLabel = mark === 'closed' ? 'Día cerrado' : mark === 'off' ? 'No atiende' : mark === 'shifted' ? 'Horario distinto' : undefined;
     const label = day.inMonth ? [formatDateLabel(day.key), isToday ? 'hoy' : null, description, markLabel].filter(Boolean).join(', ') : undefined;
 
     return (
@@ -86,6 +86,7 @@ export default function CalendarDay({
                 dayVariants({ tone, muted: faded, past: past && !faded && mark !== 'closed', paint: paint && !disabled && !muted }),
                 mark === 'closed' && 'bg-day-closed text-day-closed-ink',
                 mark === 'closed' && !faded && !selected && 'opacity-45',
+                mark === 'off' && 'bg-status-pending text-status-pending-ink',
                 mark === 'shifted' && 'bg-day-shifted text-day-shifted-ink',
                 selected && 'bg-accent text-accent-ink shadow-[inset_0_0_0_2px_var(--color-day-ring)]',
                 isToday && !selected && 'underline decoration-2 underline-offset-[0.2em]',

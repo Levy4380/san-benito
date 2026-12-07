@@ -29,6 +29,8 @@ export type AgendaProps = {
      * day and stays put while the picked day is inside it.
      */
     weekStart?: string;
+    /** Y-m-d days the professional does not attend («No atiende» all day, d95): orange in the strip and the calendar. */
+    offDates?: Iterable<string>;
     /** Days with a dot in the strip. Defaults to the days whose tone is `has` or `full`. */
     marks?: Iterable<string>;
     /** The day itself (usually a bare `DayTimeline`). */
@@ -71,6 +73,7 @@ export default function Agenda({
     onMonthChange,
     weekStart,
     marks,
+    offDates,
     children,
     week,
     actions,
@@ -90,6 +93,7 @@ export default function Agenda({
     /* Uncontrolled: the strip follows the selected day only when it falls outside it. */
     const start = weekStart ?? (inside(ownStart) ? ownStart : day);
     const days = Array.from({ length: WEEK }, (_, index) => addDays(start, index));
+    const offSet = new Set(offDates ?? []);
     const marked = new Set(marks ?? Object.keys(tones).filter((date) => tones[date] === 'has' || tones[date] === 'full'));
     const dateLabel = formatDateLabel(day).replace(/^./, (letter) => letter.toUpperCase());
 
@@ -192,6 +196,7 @@ export default function Agenda({
                                 tones={tones}
                                 today={todayDate}
                                 minDate={minDate}
+                                offDates={offSet}
                                 onSelect={pick}
                                 onMonthChange={onMonthChange}
                                 legend={legend}
@@ -204,6 +209,7 @@ export default function Agenda({
                             {days.map((date) => {
                                 const on = date === selected;
                                 const closed = clinicHours(date, clinic) === null;
+                                const off = !closed && offSet.has(date);
                                 const before = minDate !== undefined && date < minDate;
 
                                 return (
@@ -211,13 +217,18 @@ export default function Agenda({
                                         key={date}
                                         type="button"
                                         aria-pressed={on}
-                                        aria-label={formatDateLabel(date) + (date === todayDate ? ', hoy' : '') + (closed ? ', cerrado' : '')}
+                                        aria-label={
+                                            formatDateLabel(date) +
+                                            (date === todayDate ? ', hoy' : '') +
+                                            (closed ? ', cerrado' : off ? ', no atiende' : '')
+                                        }
                                         disabled={before}
                                         onClick={() => go(date, start)}
                                         className={cn(
                                             'focus-visible:outline-focus flex min-h-[3.25rem] min-w-0 cursor-pointer flex-col items-center justify-center gap-[0.1rem] rounded-[var(--radius-input)] border outline-none focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40',
                                             on ? 'border-accent bg-accent text-paper' : 'border-rule bg-paper text-ink hover:bg-paper-2',
                                             closed && !on && 'bg-day-closed/50',
+                                            off && !on && 'bg-status-pending text-status-pending-ink',
                                         )}
                                     >
                                         <span className="text-[0.7rem] capitalize">{weekdayShort(date)}</span>

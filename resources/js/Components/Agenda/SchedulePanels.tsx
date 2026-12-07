@@ -3,7 +3,8 @@ import Field from '@/Components/Form/Field';
 import FieldError from '@/Components/Form/FieldError';
 import TextInput from '@/Components/Form/TextInput';
 import Time24 from '@/Components/Form/Time24';
-import { formatDateLabel, wallDate, wallTime } from '@/lib/datetime';
+import { clinicHours, useClinic } from '@/lib/clinic';
+import { addDays, formatDateLabel, wallDate, wallTime } from '@/lib/datetime';
 import { cn } from '@/lib/utils';
 import type { AppointmentRecord } from '@/types';
 import { router, useForm } from '@inertiajs/react';
@@ -165,23 +166,37 @@ export function ScheduleRow({ days, ranges, onClick }: { days: string; ranges: {
 }
 
 /** «Qué días»: seven letter toggles (L M X J V S D). */
-export function WeekdayPicker({ value, onChange, legend = 'Qué días' }: { value: number[]; onChange: (days: number[]) => void; legend?: string }) {
+export function WeekdayPicker({
+    value,
+    onChange,
+    legend = 'Qué días',
+    disabledDays = [],
+}: {
+    value: number[];
+    onChange: (days: number[]) => void;
+    legend?: string;
+    /** ISO weekdays that cannot be picked (the sanatorium does not open them, d98). */
+    disabledDays?: number[];
+}) {
     return (
         <fieldset className="m-0 flex flex-col gap-[var(--space-2xs)] border-0 p-0">
             <legend className="mb-[var(--space-2xs)] p-0 text-sm font-medium">{legend}</legend>
             <div className="grid grid-cols-7 gap-[0.3rem]">
                 {[1, 2, 3, 4, 5, 6, 7].map((weekday) => {
-                    const on = value.includes(weekday);
+                    const off = disabledDays.includes(weekday);
+                    const on = value.includes(weekday) && !off;
 
                     return (
                         <button
                             key={weekday}
                             type="button"
                             aria-pressed={on}
-                            aria-label={LONG[weekday]}
+                            aria-label={off ? `${LONG[weekday]} (el sanatorio no abre)` : LONG[weekday]}
+                            disabled={off}
+                            title={off ? 'El sanatorio no abre ese día' : undefined}
                             onClick={() => onChange(on ? value.filter((item) => item !== weekday) : [...value, weekday].sort((a, b) => a - b))}
                             className={cn(
-                                'focus-visible:outline-focus min-h-[var(--control-h)] cursor-pointer rounded-[var(--radius-input)] border font-semibold outline-none focus-visible:outline-2',
+                                'focus-visible:outline-focus min-h-[var(--control-h)] cursor-pointer rounded-[var(--radius-input)] border font-semibold outline-none focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40',
                                 on ? 'border-accent bg-accent text-paper' : 'border-rule bg-paper text-ink hover:bg-paper-2',
                             )}
                         >
@@ -413,6 +428,23 @@ export function RangesFields({
     );
 }
 
+/** Every civil day (Y-m-d) covered by an all-day «No atiende» exception, for the orange days of the calendars (d95). */
+export function offDatesOf(exceptions: ScheduleException[]): string[] {
+    const dates: string[] = [];
+
+    for (const exception of exceptions) {
+        if (exception.mode !== 'off' || !exception.all_day) {
+            continue;
+        }
+        const last = day(exception.ends_on);
+        for (let cursor = day(exception.starts_on), guard = 0; cursor <= last && guard < 400; cursor = addDays(cursor, 1), guard++) {
+            dates.push(cursor);
+        }
+    }
+
+    return dates;
+}
+
 /** Franjas of an «otro horario» exception, also for rows that only have opens_at–closes_at. */
 export function exceptionRanges(exception: Pick<ScheduleException, 'ranges' | 'opens_at' | 'closes_at'>): TimeRange[] {
     if (exception.ranges && exception.ranges.length > 0) {
@@ -434,8 +466,11 @@ export function RuleEditor({
     slotMinutes: number;
     onDone: () => void;
 }) {
+    const clinic = useClinic();
+    /* d98: the sanatorium is the authority: its closed weekdays cannot be picked. */
+    const closedDays = [1, 2, 3, 4, 5, 6, 7].filter((weekday) => !clinic.openDays.includes(weekday));
     const form = useForm<{ weekdays: number[]; ranges: TimeRange[] }>({
-        weekdays: rule?.weekdays ?? [1, 2, 3, 4, 5],
+        weekdays: (rule?.weekdays ?? [1, 2, 3, 4, 5]).filter((weekday) => !closedDays.includes(weekday)),
         ranges: rule?.ranges ?? [{ start: '09:00', end: '13:00' }],
     });
     const { data, setData, errors, processing } = form;
@@ -465,7 +500,7 @@ export function RuleEditor({
                 submit();
             }}
         >
-            <WeekdayPicker value={data.weekdays} onChange={(days) => setData('weekdays', days)} />
+            <WeekdayPicker value={data.weekdays} onChange={(days) => setData('weekdays', days)} disabledDays={closedDays} />
             <RangesFields ranges={data.ranges} onChange={(ranges) => setData('ranges', ranges)} idPrefix="rule" />
             <p className="text-ink-2 m-0 text-sm">
                 {localError
@@ -547,8 +582,23 @@ export function ExceptionEditor({ draft, baseUrl, today, onDone }: { draft: Exce
     });
     const { data, setData, errors, processing } = form;
     const custom = data.mode === 'custom';
+    const clinic = useClinic();
+    /* d98: the sanatorium is the authority: «Otro horario» only on days it opens; «No atiende» is pointless if it is closed all the time. */
+    const rangeDays: string[] = [];
+    for (let cursor = data.starts_on, guard = 0; cursor !== '' && cursor <= data.ends_on && guard < 400; cursor = addDays(cursor, 1), guard++) {
+        rangeDays.push(cursor);
+    }
+    const closedOnes = rangeDays.filter((date) => clinicHours(date, clinic) === null);
+    const closedError =
+        custom && closedOnes.length > 0
+            ? `El sanatorio está cerrado el ${formatDateLabel(closedOnes[0])}: no se puede cargar otro horario ese día.`
+            : !custom && rangeDays.length > 0 && closedOnes.length === rangeDays.length
+              ? 'El sanatorio está cerrado esos días: no hace falta una excepción.'
+              : null;
     const localError =
-        data.ends_on < data.starts_on ? 'La fecha de fin no puede ser anterior a la de inicio.' : custom ? rangesError(data.ranges) : null;
+        data.ends_on < data.starts_on
+            ? 'La fecha de fin no puede ser anterior a la de inicio.'
+            : (closedError ?? (custom ? rangesError(data.ranges) : null));
     const serverError =
         errors.starts_on ??
         errors.ends_on ??

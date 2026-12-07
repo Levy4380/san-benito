@@ -19,6 +19,8 @@ type RescheduleOptions = {
     slotMinutes: number;
     timeline: { windows: AvailabilityWindowRecord[]; appointments: AppointmentRecord[]; now: string };
     tones: Record<string, 'empty' | 'has' | 'full'>;
+    /** Days the professional does not attend (all day): orange, no slots and no sobreturnos (d95). */
+    offDays?: string[];
     /** Staff: also offer sobreturnos outside every window. */
     overbook: boolean;
 };
@@ -63,6 +65,10 @@ export default function RescheduleAppointmentModal({ appointment, onDismiss, onR
 
     const freeSlots = useMemo(() => {
         if (!options || !dayReady) {
+            return [];
+        }
+
+        if ((options.offDays ?? []).includes(options.date)) {
             return [];
         }
 
@@ -134,6 +140,7 @@ export default function RescheduleAppointmentModal({ appointment, onDismiss, onR
                         tones={options?.tones ?? {}}
                         marks={Object.keys(options?.tones ?? {}).filter((date) => options?.tones[date] === 'has')}
                         today={options?.today}
+                        offDates={options?.offDays}
                         minDate={options?.today}
                         onSelect={(value) => {
                             setDay(value);
@@ -177,6 +184,7 @@ export default function RescheduleAppointmentModal({ appointment, onDismiss, onR
                                     : []
                             }
                             freeSlots={freeSlots}
+                            offLabel={dayReady && (options.offDays ?? []).includes(day) ? 'No atiende' : undefined}
                             onFreeSelect={move}
                         />
                     </Agenda>

@@ -49,6 +49,10 @@ export default function BookingDialog({ professionalId, patient, onDismiss }: Pr
             return [];
         }
 
+        if ((data.offDays ?? []).includes(data.date)) {
+            return [];
+        }
+
         const assign = data.slots.map((slot) => ({ ...slot, label: '+ Asignar turno' }));
 
         if (!data.canOverbook || !timeline) {
@@ -98,6 +102,7 @@ export default function BookingDialog({ professionalId, patient, onDismiss }: Pr
                                 marks={Object.keys(data.tones).filter((date) => data.tones[date] === 'has')}
                                 today={data.today}
                                 minDate={data.today}
+                                offDates={data.offDays}
                                 onSelect={(next) => {
                                     setDay(next);
                                     setMonth(`${next.slice(0, 7)}-01`);
@@ -138,6 +143,7 @@ export default function BookingDialog({ professionalId, patient, onDismiss }: Pr
                                         })),
                                     ]}
                                     freeSlots={freeSlots}
+                                    offLabel={(data.offDays ?? []).includes(shownDay) ? 'No atiende' : undefined}
                                     onFreeSelect={pick}
                                 />
                             </Agenda>

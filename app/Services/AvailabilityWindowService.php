@@ -26,6 +26,29 @@ class AvailabilityWindowService
         ]);
     }
 
+    /**
+     * d100: a sobreturno is a short window that is exactly one reservation. When that reservation moves or is
+     * cancelled, the window must go too, or the empty franja keeps offering «Asignar turno» outside the schedule.
+     * Call it after the reservation left [$start, $end). A window with another reservation inside is kept.
+     */
+    public function releaseSobreturno(Professional $professional, Carbon $start, Carbon $end): void
+    {
+        $stillBooked = Appointment::query()
+            ->forProfessional($professional)
+            ->overlapping($start, $end)
+            ->exists();
+
+        if ($stillBooked) {
+            return;
+        }
+
+        AvailabilityWindow::query()
+            ->forProfessional($professional)
+            ->where('starts_at', $start)
+            ->where('ends_at', $end)
+            ->delete();
+    }
+
     public function delete(AvailabilityWindow $window): void
     {
         $hasAppointments = Appointment::query()

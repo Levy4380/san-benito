@@ -10,7 +10,7 @@ import Empty from '@/Components/Surfaces/Empty';
 import ListRow from '@/Components/Surfaces/ListRow';
 import Panel, { PanelScroll } from '@/Components/Surfaces/Panel';
 import SlotRow from '@/Components/Surfaces/SlotRow';
-import { formatDateLabel, wallTime } from '@/lib/datetime';
+import { formatDateLabel, todayKey, wallTime } from '@/lib/datetime';
 import type { ProfessionalRecord, Slot } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { NotebookPen } from 'lucide-react';
@@ -37,7 +37,7 @@ export default function ProfessionalSlots({
     myHealthInsurance,
     acceptedHealthInsuranceIds,
 }: Props) {
-    const [month, setMonth] = useState((selectedDate ?? previewDays[0] ?? new Date().toISOString().slice(0, 10)).slice(0, 7) + '-01');
+    const [month, setMonth] = useState((selectedDate ?? previewDays[0] ?? todayKey()).slice(0, 7) + '-01');
     const [mobileDayOpen, setMobileDayOpen] = useState(Boolean(selectedDate));
     const slotsPath = `/paciente/profesionales/${professional.id}/horarios`;
     const tones = Object.fromEntries(daysWithSlots.map((day) => [day, 'has' as const]));

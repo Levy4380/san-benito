@@ -20,6 +20,7 @@ class SlotOptionsService
     public function __construct(
         private readonly AvailabilityService $availability,
         private readonly AgendaService $agenda,
+        private readonly WeeklyScheduleService $schedule,
     ) {}
 
     /**
@@ -67,6 +68,8 @@ class SlotOptionsService
             'days' => $days->values(),
             'slots' => $slots,
             'tones' => $tones,
+            /* d95: days with «No atiende» all day (staff and the owner see them orange; no slots, no sobreturnos). */
+            'offDays' => $full ? $this->schedule->offDays($professional, $monthStart->copy()->subDays(7), $monthStart->copy()->endOfMonth()->addDays(7)) : [],
             'offerMode' => $full ? 'all' : 'earliest-per-day',
             'canOverbook' => ($staff && Permission::AppointmentsOverbook->allows($viewer))
                 || ($own && Permission::OwnAppointmentsOverbook->allows($viewer)),

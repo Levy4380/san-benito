@@ -95,6 +95,36 @@ class WeeklyScheduleTest extends TestCase
         $this->assertDatabaseCount('availability_windows', 1);
     }
 
+    public function test_a_no_atiende_day_offers_nothing_anywhere(): void
+    {
+        $professional = $this->makeProfessional();
+        AvailabilityRule::query()->create(['professional_id' => $professional->id, 'weekdays' => [4, 5], 'ranges' => [['start' => '09:00', 'end' => '11:00']]]);
+        $appointment = $this->appointment($professional, '2026-10-09 09:00:00');
+
+        $this->actingAs($professional->user)
+            ->post('/agenda/exceptions', ['mode' => 'off', 'starts_on' => '2026-10-08', 'ends_on' => '2026-10-08', 'reason' => 'Enfermedad'])
+            ->assertSessionHasNoErrors();
+
+        /* No patient can book it, nobody can be rescheduled onto it, not even as sobreturno. */
+        $this->assertSame([], $this->slots($professional, '2026-10-08'));
+        $this->assertFalse(app(AvailabilityService::class)->isBookableSlot($professional, Carbon::parse('2026-10-08 09:00:00')));
+        $this->actingAs($professional->user)
+            ->from('/profesional/agenda')
+            ->patch("/appointments/{$appointment->id}/reschedule", ['starts_at' => '2026-10-08 09:00:00'])
+            ->assertSessionHasErrors();
+        $this->assertDatabaseHas('appointments', ['id' => $appointment->id, 'starts_at' => '2026-10-09 09:00:00']);
+
+        /* The calendars learn which days are off (orange). */
+        $this->actingAs($professional->user)
+            ->getJson("/appointments/{$appointment->id}/reschedule-options?date=2026-10-08&month=2026-10-01")
+            ->assertOk()
+            ->assertJsonPath('offDays', ['2026-10-08']);
+        $this->actingAs($professional->user)
+            ->getJson("/professionals/{$professional->id}/slot-options?date=2026-10-08&month=2026-10-01")
+            ->assertOk()
+            ->assertJsonPath('offDays', ['2026-10-08']);
+    }
+
     public function test_an_otro_horario_exception_takes_several_franjas(): void
     {
         $professional = $this->makeProfessional();

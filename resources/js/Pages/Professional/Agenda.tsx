@@ -5,6 +5,7 @@ import {
     dayExceptionDraft,
     ExceptionEditor,
     ExceptionsPanel,
+    offDatesOf,
     PendingPanel,
     RuleEditor,
     RulesPanel,
@@ -136,11 +137,8 @@ export default function Agenda({
 
     /* Free slots of one day: «+ Asignar turno» inside a franja, «+ Sobreturno» outside (never on a surgery, d61). */
     /* d95: a day with «No atiende» all day shows orange and offers no slots or sobreturnos. */
-    const isOffDay = (date: string) =>
-        schedule.exceptions.some(
-            (exception) =>
-                exception.mode === 'off' && exception.all_day && exception.starts_on.slice(0, 10) <= date && exception.ends_on.slice(0, 10) >= date,
-        );
+    const offDates = useMemo(() => offDatesOf(schedule.exceptions), [schedule.exceptions]);
+    const isOffDay = (date: string) => offDates.includes(date);
     const freeSlotsOf = (
         date: string,
         daySlots: Slot[],
@@ -421,7 +419,7 @@ export default function Agenda({
                                 onFreeSelect={canAssign || canOverbook ? pickSlot : undefined}
                                 onBlockSelect={(block) => selectBlock(block.key)}
                                 onDayEdit={canProgram ? editDay : undefined}
-                                offDates={Array.from({ length: week.days }, (_, index) => addDays(week.start, index)).filter(isOffDay)}
+                                offDates={offDates}
                                 onStartChange={goStart}
                                 month={month}
                                 tones={tones}
@@ -447,6 +445,7 @@ export default function Agenda({
                                     {pendingNotice}
                                     <AgendaView
                                         weekStart={week.start}
+                                        offDates={offDates}
                                         marks={busyDays}
                                         month={month}
                                         selected={selectedDate}

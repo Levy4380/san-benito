@@ -145,6 +145,7 @@ class AgendaService
         $professional = $appointment->professional()->firstOrFail();
         $day = Carbon::parse($date ?? $appointment->starts_at->toDateString());
         $slots = $this->availability->freeSlotsOfDay($professional, $day);
+        $monthDay = Carbon::parse($month ?? $day->toDateString());
 
         return [
             'date' => $day->toDateString(),
@@ -152,7 +153,9 @@ class AgendaService
             'slots' => $slots,
             'slotMinutes' => $professional->slot_duration_minutes,
             'timeline' => $this->dayTimeline($professional, $day),
-            'tones' => $this->tonesForMonth($professional, Carbon::parse($month ?? $day->toDateString())),
+            'tones' => $this->tonesForMonth($professional, $monthDay),
+            /* d95: days with «No atiende» all day (the month plus the week strip around it): orange, no slots, no sobreturnos. */
+            'offDays' => $this->schedule->offDays($professional, $monthDay->copy()->startOfMonth()->subDays(7), $monthDay->copy()->endOfMonth()->addDays(7)),
             'overbook' => $overbook,
         ];
     }

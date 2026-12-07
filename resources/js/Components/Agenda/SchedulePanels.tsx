@@ -3,7 +3,7 @@ import Field from '@/Components/Form/Field';
 import FieldError from '@/Components/Form/FieldError';
 import TextInput from '@/Components/Form/TextInput';
 import Time24 from '@/Components/Form/Time24';
-import { formatDateLabel, wallDate, wallTime } from '@/lib/datetime';
+import { addDays, formatDateLabel, wallDate, wallTime } from '@/lib/datetime';
 import { cn } from '@/lib/utils';
 import type { AppointmentRecord } from '@/types';
 import { router, useForm } from '@inertiajs/react';
@@ -411,6 +411,23 @@ export function RangesFields({
             </Btn>
         </fieldset>
     );
+}
+
+/** Every civil day (Y-m-d) covered by an all-day «No atiende» exception, for the orange days of the calendars (d95). */
+export function offDatesOf(exceptions: ScheduleException[]): string[] {
+    const dates: string[] = [];
+
+    for (const exception of exceptions) {
+        if (exception.mode !== 'off' || !exception.all_day) {
+            continue;
+        }
+        const last = day(exception.ends_on);
+        for (let cursor = day(exception.starts_on), guard = 0; cursor <= last && guard < 400; cursor = addDays(cursor, 1), guard++) {
+            dates.push(cursor);
+        }
+    }
+
+    return dates;
 }
 
 /** Franjas of an «otro horario» exception, also for rows that only have opens_at–closes_at. */

@@ -26,6 +26,8 @@ export type SlotOptions = {
     days: string[];
     slots: Slot[];
     tones: Record<string, 'empty' | 'has' | 'full'>;
+    /** Staff and the owner: days the professional does not attend (all day), d95. */
+    offDays?: string[];
     offerMode: 'all' | 'earliest-per-day';
     canOverbook: boolean;
     /** Staff and the agenda owner only. `surgeries`: the professional's scheduled surgeries of the day (d61). */

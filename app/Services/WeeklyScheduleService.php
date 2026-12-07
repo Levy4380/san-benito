@@ -87,6 +87,35 @@ class WeeklyScheduleService
     }
 
     /**
+     * d95: the civil days of [$from, $to] on which the professional does not attend (all-day «No atiende»).
+     *
+     * @return list<string> Y-m-d
+     */
+    public function offDays(Professional $professional, Carbon $from, Carbon $to): array
+    {
+        $days = [];
+
+        AvailabilityException::query()
+            ->where('professional_id', $professional->id)
+            ->where('mode', AvailabilityException::MODE_OFF)
+            ->where('all_day', true)
+            ->touching($from, $to)
+            ->get()
+            ->each(function (AvailabilityException $exception) use (&$days, $from, $to): void {
+                $start = Carbon::parse(max($exception->starts_on->toDateString(), $from->toDateString()));
+                $end = Carbon::parse(min($exception->ends_on->toDateString(), $to->toDateString()));
+
+                for ($day = $start->copy(); $day->lte($end); $day->addDay()) {
+                    $days[$day->toDateString()] = true;
+                }
+            });
+
+        ksort($days);
+
+        return array_keys($days);
+    }
+
+    /**
      * Future reservations that no effective window covers whole («Turnos a reprogramar», d63).
      *
      * @return Collection<int, array{appointment: Appointment, reason: string}>

@@ -236,6 +236,12 @@ export default function DayTimeline({
                     ) : null,
                 )}
 
+                {dayHours === null && !opensAt ? (
+                    <div className="bg-day-closed text-day-closed-ink pointer-events-none absolute inset-y-0 right-0 left-[var(--tl-gutter)] px-[0.45rem] py-[0.5rem] text-center text-[length:var(--text-xs)] font-medium opacity-80">
+                        Sanatorio cerrado
+                    </div>
+                ) : null}
+
                 {offLabel ? (
                     <div className="bg-status-pending text-status-pending-ink pointer-events-none absolute inset-y-0 right-0 left-[var(--tl-gutter)] px-[0.45rem] py-[0.5rem] text-center text-[length:var(--text-xs)] font-medium opacity-80">
                         {offLabel}

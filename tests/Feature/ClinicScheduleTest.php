@@ -131,10 +131,20 @@ class ClinicScheduleTest extends TestCase
 
         $this->assertDatabaseCount('availability_rules', 0);
 
-        /* A rule on a weekday the sanatorium closes is saved, but that day offers nothing (d48 on top of d63). */
+        /* d98: the sanatorium is the authority: no schedule can be loaded for a weekday it does not open. */
         $this->actingAs($professional->user)
+            ->from('/profesional/agenda')
             ->post('/agenda/rules', [
                 'weekdays' => [4, 7],
+                'ranges' => [['start' => '08:00', 'end' => '10:00']],
+            ])
+            ->assertSessionHasErrors('weekdays');
+
+        $this->assertDatabaseCount('availability_rules', 0);
+
+        $this->actingAs($professional->user)
+            ->post('/agenda/rules', [
+                'weekdays' => [4],
                 'ranges' => [['start' => '08:00', 'end' => '10:00']],
             ])
             ->assertRedirect()
@@ -279,6 +289,45 @@ class ClinicScheduleTest extends TestCase
             ->assertRedirect();
 
         $this->assertCount(6, $this->slots($professional, $sunday));
+    }
+
+    public function test_a_professional_cannot_load_exceptions_for_days_the_sanatorium_is_closed(): void
+    {
+        ClinicSchedule::query()->firstOrFail()->update([
+            'open_days' => [1, 2, 3, 4, 5],
+            'ranges' => [['start' => '08:00', 'end' => '12:00'], ['start' => '14:00', 'end' => '18:00']],
+            'opens_at' => '08:00:00',
+            'closes_at' => '18:00:00',
+        ]);
+        $professional = $this->makeProfessional();
+        $sunday = '2026-10-18';
+
+        /* «Otro horario» on a closed day, or outside the franjas of an open one. */
+        $this->actingAs($professional->user)
+            ->from('/profesional/agenda')
+            ->post('/agenda/exceptions', ['mode' => 'custom', 'starts_on' => $sunday, 'ends_on' => $sunday, 'ranges' => [['start' => '09:00', 'end' => '10:00']]])
+            ->assertSessionHasErrors('starts_on');
+        $this->actingAs($professional->user)
+            ->from('/profesional/agenda')
+            ->post('/agenda/exceptions', ['mode' => 'custom', 'starts_on' => '2026-10-20', 'ends_on' => '2026-10-20', 'ranges' => [['start' => '11:00', 'end' => '15:00']]])
+            ->assertSessionHasErrors('ranges');
+        /* «No atiende» on a day that is closed anyway. */
+        $this->actingAs($professional->user)
+            ->from('/profesional/agenda')
+            ->post('/agenda/exceptions', ['mode' => 'off', 'starts_on' => $sunday, 'ends_on' => $sunday, 'reason' => 'Enfermedad'])
+            ->assertSessionHasErrors('starts_on');
+        /* A range that includes open days is fine (vacations over a weekend). */
+        $this->actingAs($professional->user)
+            ->post('/agenda/exceptions', ['mode' => 'off', 'starts_on' => '2026-10-16', 'ends_on' => '2026-10-19', 'reason' => 'Vacaciones'])
+            ->assertSessionHasNoErrors();
+        /* A rule outside the lunch break. */
+        $this->actingAs($professional->user)
+            ->from('/profesional/agenda')
+            ->post('/agenda/rules', ['weekdays' => [2], 'ranges' => [['start' => '11:00', 'end' => '15:00']]])
+            ->assertSessionHasErrors('ranges');
+
+        $this->assertDatabaseCount('availability_exceptions', 1);
+        $this->assertDatabaseCount('availability_rules', 0);
     }
 
     public function test_the_weekly_schedule_takes_several_franjas_a_day(): void

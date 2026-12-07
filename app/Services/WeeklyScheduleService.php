@@ -175,7 +175,21 @@ class WeeklyScheduleService
     public function saveRule(Professional $professional, array $data, ?AvailabilityRule $rule = null): AvailabilityRule
     {
         $weekdays = collect($data['weekdays'])->map(fn ($day) => (int) $day)->unique()->sort()->values()->all();
-        $ranges = $this->validRanges($professional, $data['ranges'], 'ranges');
+
+        /* d98: the sanatorium's schedule is the authority: no rule on a weekday it does not open, none outside its franjas. */
+        $plural = [1 => 'lunes', 2 => 'martes', 3 => 'miércoles', 4 => 'jueves', 5 => 'viernes', 6 => 'sábados', 7 => 'domingos'];
+        $clinicSets = [];
+        foreach ($weekdays as $weekday) {
+            $clinicRanges = $this->clinic->weeklyRanges($weekday);
+
+            if ($clinicRanges === []) {
+                throw ValidationException::withMessages(['weekdays' => 'El sanatorio no abre los '.($plural[$weekday] ?? 'días elegidos').'. No se puede cargar un horario esos días.']);
+            }
+
+            $clinicSets[] = $clinicRanges;
+        }
+
+        $ranges = $this->validRanges($professional, $data['ranges'], 'ranges', $clinicSets);
 
         $clash = AvailabilityRule::query()
             ->where('professional_id', $professional->id)
@@ -220,12 +234,27 @@ class WeeklyScheduleService
         $opensAt = null;
         $closesAt = null;
 
+        /* d98: the sanatorium is the authority: effective franjas of every day of the exception (weekly schedule + its exceptions). */
+        $clinicSets = [];
+        for ($cursor = $from->copy(); $cursor->lte($to) && count($clinicSets) < 400; $cursor->addDay()) {
+            $clinicSets[$cursor->toDateString()] = $this->clinic->rangesOn($cursor);
+        }
+        $closedDays = array_keys(array_filter($clinicSets, fn (array $set): bool => $set === []));
+
+        if (! $custom && count($closedDays) === count($clinicSets)) {
+            throw ValidationException::withMessages(['starts_on' => 'El sanatorio está cerrado '.($from->eq($to) ? 'el '.$from->format('d/m/Y') : 'esos días').'. No hace falta cargar una excepción.']);
+        }
+
+        if ($custom && $closedDays !== []) {
+            throw ValidationException::withMessages(['starts_on' => 'El sanatorio está cerrado el '.Carbon::parse($closedDays[0])->format('d/m/Y').'. No se puede cargar otro horario ese día.']);
+        }
+
         if ($custom) {
             $input = $data['ranges'] ?? null;
             if (! is_array($input) || $input === []) {
                 $input = [['start' => (string) ($data['opens_at'] ?? ''), 'end' => (string) ($data['closes_at'] ?? '')]];
             }
-            $ranges = $this->validRanges($professional, $input, 'ranges');
+            $ranges = $this->validRanges($professional, $input, 'ranges', array_values($clinicSets));
             $opensAt = $ranges[0]['start'];
             $closesAt = $ranges[count($ranges) - 1]['end'];
 
@@ -353,13 +382,11 @@ class WeeklyScheduleService
 
     /**
      * @param  list<array{start?: string, end?: string}>  $ranges
+     * @param  list<list<array{start: string, end: string}>>  $clinicSets  franjas of the sanatorium for each day the ranges apply to
      * @return list<array{start: string, end: string}>
      */
-    private function validRanges(Professional $professional, array $ranges, string $field): array
+    private function validRanges(Professional $professional, array $ranges, string $field, array $clinicSets = []): array
     {
-        $schedule = $this->clinic->current();
-        $opens = substr((string) $schedule->opens_at, 0, 5);
-        $closes = substr((string) $schedule->closes_at, 0, 5);
         $step = (int) $professional->slot_duration_minutes;
         $clean = [];
 
@@ -370,8 +397,14 @@ class WeeklyScheduleService
             if (! $this->isClock($start) || ! $this->isClock($end) || $end <= $start) {
                 throw ValidationException::withMessages([$field => 'En cada franja, el fin tiene que ser posterior al inicio.']);
             }
-            if ($start < $opens || $end > $closes) {
-                throw ValidationException::withMessages([$field => "La franja {$start}–{$end} queda fuera del horario del sanatorio ({$opens}–{$closes})."]);
+            foreach ($clinicSets as $clinicRanges) {
+                $inside = collect($clinicRanges)->contains(fn (array $open): bool => $start >= $open['start'] && $end <= $open['end']);
+
+                if (! $inside) {
+                    $label = collect($clinicRanges)->map(fn (array $open): string => $open['start'].'–'.$open['end'])->implode(' y ');
+
+                    throw ValidationException::withMessages([$field => "La franja {$start}–{$end} queda fuera del horario del sanatorio ({$label})."]);
+                }
             }
             if ($this->minutes($end) - $this->minutes($start) < $step) {
                 throw ValidationException::withMessages([$field => "La franja {$start}–{$end} es más corta que un turno ({$step} min)."]);

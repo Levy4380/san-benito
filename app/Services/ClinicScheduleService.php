@@ -158,6 +158,18 @@ class ClinicScheduleService
     }
 
     /**
+     * d98: franjas of a weekly ISO weekday, ignoring date exceptions. Empty when the sanatorium does not open that day.
+     *
+     * @return list<array{start: string, end: string}>
+     */
+    public function weeklyRanges(int $weekday): array
+    {
+        $schedule = $this->current();
+
+        return in_array($weekday, $this->openDays($schedule), true) ? $this->scheduleRanges($schedule) : [];
+    }
+
+    /**
      * Envelope of the day's franjas (first opening, last closing). Null means the sanatorium is closed that day.
      *
      * @return array{opensAt: string, closesAt: string}|null

@@ -50,4 +50,4 @@ Header actions (`.header-actions`): one primary (optional) + outline siblings; n
 - Home watermark: logo top-right, opacity 0.1, pointer-events none.
 - Upcoming card: hairline, radius-card, left-aligned list; row hover tints the title accent.
 
-Page actions (d92): `PageHeader` has no `actions`. Pass them to `PageScreen actions={…}`: one row inside the shell above the content (`data-page-actions`), right-aligned from md, full width with equal buttons on phones. No actions, no row.
+Page actions (d92): `PageHeader` has no `actions`. Pass them to `PageScreen actions={…}`: one row inside the shell above the content (`data-page-actions`), right-aligned from md, full width with equal buttons on phones. No actions, no row. Pages with a week bar (Calendario de cirugías, Mis turnos del paciente) put the action in that bar instead, right-aligned like «Configurar horarios» in Mi agenda: `WeekAgenda actions` in week mode, and `Agenda actions` (a full-width row above the date button) in day mode. No extra row.

@@ -233,6 +233,14 @@ export default function AdminSurgeryCalendar({
         visit({ date: day, month: `${day.slice(0, 7)}-01` });
     };
 
+    /* «Solicitar cirugía» sits where «Configurar horarios» does in Mi agenda: in the week bar, right side. */
+    const actions = canCreate ? (
+        <Btn type="button" onClick={() => setRequesting(true)}>
+            <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+            Solicitar cirugía
+        </Btn>
+    ) : null;
+
     const week = (
         <WeekAgenda
             start={weekStart}
@@ -258,6 +266,7 @@ export default function AdminSurgeryCalendar({
             legend={legend}
             onMonthChange={(next) => visit({ month: next })}
             minDate={scheduling ? today : undefined}
+            actions={actions}
         />
     );
 
@@ -274,6 +283,7 @@ export default function AdminSurgeryCalendar({
             onMonthChange={(next) => visit({ month: next })}
             legend={legend}
             week={week}
+            actions={actions}
             dayClassName={controls ? undefined : 'mx-auto max-w-[48rem]'}
         >
             <SurgeryTimeline
@@ -292,14 +302,6 @@ export default function AdminSurgeryCalendar({
             <Head title="Calendario de cirugías" />
             <PageScreen
                 layout="split"
-                actions={
-                    canCreate ? (
-                        <Btn type="button" onClick={() => setRequesting(true)}>
-                            <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                            Solicitar cirugía
-                        </Btn>
-                    ) : null
-                }
                 header={<PageHeader title="Calendario" crumbs={[{ label: hideProfessional ? 'Mis cirugías' : 'Cirugías' }]} description={subtitle} />}
             >
                 {controls ? (

@@ -23,10 +23,29 @@ export function pad2(value: number): string {
     return String(value).padStart(2, '0');
 }
 
-export function todayKey(): string {
-    const now = new Date();
+/** Institutional time zone (d17 / d96): «hoy» never depends on the browser's zone nor on UTC. */
+export const CLINIC_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
-    return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+const clinicClock = new Intl.DateTimeFormat('en-CA', {
+    timeZone: CLINIC_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+});
+
+/** Current wall-clock time in Buenos Aires as `Y-m-d H:i:s` (same shape the server sends in `now`). */
+export function clinicNow(): string {
+    const parts = Object.fromEntries(clinicClock.formatToParts(new Date()).map((part) => [part.type, part.value]));
+
+    return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
+}
+
+export function todayKey(): string {
+    return clinicNow().slice(0, 10);
 }
 
 export function isWeekendKey(dateKey: string): boolean {

@@ -155,7 +155,7 @@ class WeeklyScheduleService
     }
 
     /**
-     * @param  array{mode: string, starts_on: string, ends_on: string, all_day?: bool|null, opens_at?: string|null, closes_at?: string|null, reason?: string|null}  $data
+     * @param  array{mode: string, starts_on: string, ends_on: string, all_day?: bool|null, opens_at?: string|null, closes_at?: string|null, ranges?: list<array{start?: string, end?: string}>|null, reason?: string|null}  $data
      */
     public function saveException(Professional $professional, array $data, ?AvailabilityException $exception = null): AvailabilityException
     {
@@ -170,14 +170,20 @@ class WeeklyScheduleService
             throw ValidationException::withMessages(['ends_on' => 'La fecha de fin no puede ser anterior a la de inicio.']);
         }
 
+        /* «No atiende» is always the whole day; partial hours go through «Otro horario» (d94). */
         $custom = $data['mode'] === AvailabilityException::MODE_CUSTOM;
-        $allDay = ! $custom && (bool) ($data['all_day'] ?? true);
+        $ranges = null;
         $opensAt = null;
         $closesAt = null;
 
         if ($custom) {
-            [$range] = $this->validRanges($professional, [['start' => (string) ($data['opens_at'] ?? ''), 'end' => (string) ($data['closes_at'] ?? '')]], 'opens_at');
-            [$opensAt, $closesAt] = [$range['start'], $range['end']];
+            $input = $data['ranges'] ?? null;
+            if (! is_array($input) || $input === []) {
+                $input = [['start' => (string) ($data['opens_at'] ?? ''), 'end' => (string) ($data['closes_at'] ?? '')]];
+            }
+            $ranges = $this->validRanges($professional, $input, 'ranges');
+            $opensAt = $ranges[0]['start'];
+            $closesAt = $ranges[count($ranges) - 1]['end'];
 
             $overlap = AvailabilityException::query()
                 ->where('professional_id', $professional->id)
@@ -189,13 +195,6 @@ class WeeklyScheduleService
             if ($overlap) {
                 throw ValidationException::withMessages(['starts_on' => 'Esos días ya tienen otro horario cargado. Quitalo primero.']);
             }
-        } elseif (! $allDay) {
-            $opensAt = (string) ($data['opens_at'] ?? '');
-            $closesAt = (string) ($data['closes_at'] ?? '');
-
-            if (! $this->isClock($opensAt) || ! $this->isClock($closesAt) || $closesAt <= $opensAt) {
-                throw ValidationException::withMessages(['closes_at' => 'La hora de fin tiene que ser posterior a la de inicio.']);
-            }
         }
 
         $exception ??= new AvailabilityException(['professional_id' => $professional->id]);
@@ -203,9 +202,10 @@ class WeeklyScheduleService
             'mode' => $custom ? AvailabilityException::MODE_CUSTOM : AvailabilityException::MODE_OFF,
             'starts_on' => $from->toDateString(),
             'ends_on' => $to->toDateString(),
-            'all_day' => $allDay,
+            'all_day' => ! $custom,
             'opens_at' => $opensAt,
             'closes_at' => $closesAt,
+            'ranges' => $ranges,
             'reason' => $custom ? null : ($data['reason'] ?? 'Otro'),
         ])->save();
 
@@ -247,7 +247,7 @@ class WeeklyScheduleService
         $custom = $dayExceptions->last(fn (AvailabilityException $exception) => $exception->mode === AvailabilityException::MODE_CUSTOM);
 
         $base = $custom instanceof AvailabilityException
-            ? [[$this->minutes((string) $custom->opens_at), $this->minutes((string) $custom->closes_at)]]
+            ? array_map(fn (array $range) => [$this->minutes($range['start']), $this->minutes($range['end'])], $custom->customRanges())
             : $rules
                 ->filter(fn (AvailabilityRule $rule) => in_array($day->dayOfWeekIso, array_map('intval', $rule->weekdays), true))
                 ->flatMap(fn (AvailabilityRule $rule) => collect($rule->ranges)->map(fn (array $range) => [$this->minutes($range['start']), $this->minutes($range['end'])]))

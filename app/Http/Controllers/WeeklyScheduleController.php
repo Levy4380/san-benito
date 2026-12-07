@@ -130,18 +130,20 @@ class WeeklyScheduleController extends Controller
     }
 
     /**
-     * @return array{mode: string, starts_on: string, ends_on: string, all_day?: bool|null, opens_at?: string|null, closes_at?: string|null, reason?: string|null}
+     * @return array{mode: string, starts_on: string, ends_on: string, all_day?: bool|null, opens_at?: string|null, closes_at?: string|null, ranges?: list<array{start: string, end: string}>|null, reason?: string|null}
      */
     private function exceptionData(Request $request): array
     {
-        /** @var array{mode: string, starts_on: string, ends_on: string, all_day?: bool|null, opens_at?: string|null, closes_at?: string|null, reason?: string|null} $data */
+        /** @var array{mode: string, starts_on: string, ends_on: string, all_day?: bool|null, opens_at?: string|null, closes_at?: string|null, ranges?: list<array{start: string, end: string}>|null, reason?: string|null} $data */
         $data = $request->validate([
             'mode' => ['required', Rule::in([AvailabilityException::MODE_OFF, AvailabilityException::MODE_CUSTOM])],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['required', 'date_format:Y-m-d'],
-            'all_day' => ['nullable', 'boolean'],
             'opens_at' => ['nullable', 'date_format:H:i'],
             'closes_at' => ['nullable', 'date_format:H:i'],
+            'ranges' => ['nullable', 'array', 'max:6'],
+            'ranges.*.start' => ['required', 'date_format:H:i'],
+            'ranges.*.end' => ['required', 'date_format:H:i'],
             'reason' => ['nullable', Rule::in(AvailabilityException::REASONS)],
         ]);
 

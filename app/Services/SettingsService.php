@@ -16,7 +16,7 @@ class SettingsService
     /**
      * Keys are present only when the user holds the category's permission.
      *
-     * @return array{specialties?: int, healthInsurances?: int, clinic?: array{openDays: list<int>, opensAt: string, closesAt: string, upcomingExceptions: int}}
+     * @return array{specialties?: int, healthInsurances?: int, clinic?: array{openDays: list<int>, opensAt: string, closesAt: string, ranges: list<array{start: string, end: string}>, upcomingExceptions: int}}
      */
     public function overview(User $user): array
     {
@@ -36,6 +36,7 @@ class SettingsService
                 'openDays' => $shared['openDays'],
                 'opensAt' => $shared['opensAt'],
                 'closesAt' => $shared['closesAt'],
+                'ranges' => $shared['ranges'],
                 'upcomingExceptions' => ClinicScheduleException::query()->upcoming()->count(),
             ];
         }

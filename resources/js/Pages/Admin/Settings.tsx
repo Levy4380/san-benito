@@ -18,6 +18,7 @@ type Overview = {
         openDays: number[];
         opensAt: string;
         closesAt: string;
+        ranges?: { start: string; end: string }[];
         upcomingExceptions: number;
     };
 };
@@ -65,7 +66,8 @@ function groupsFor(overview: Overview): Group[] {
     const clinic: Entry[] = [];
 
     if (overview.clinic) {
-        const { openDays, opensAt, closesAt, upcomingExceptions } = overview.clinic;
+        const { openDays, opensAt, closesAt, ranges, upcomingExceptions } = overview.clinic;
+        const hours = ranges && ranges.length > 0 ? ranges.map((range) => `${range.start}–${range.end}`).join(' y ') : `${opensAt}–${closesAt}`;
         const exceptions = upcomingExceptions > 0 ? plural(upcomingExceptions, 'excepción', 'excepciones') : 'Sin excepciones';
 
         clinic.push({
@@ -73,7 +75,7 @@ function groupsFor(overview: Overview): Group[] {
             icon: Building2,
             title: 'Horario y excepciones',
             description: 'Días y horas de atención, feriados y días especiales.',
-            summary: [openDaysLabel(openDays), `${opensAt}–${closesAt}`, exceptions],
+            summary: [openDaysLabel(openDays), hours, exceptions],
         });
     }
 

@@ -95,10 +95,17 @@ class ClinicScheduleTest extends TestCase
             ->from('/admin/configuracion/sanatorio')
             ->patch('/admin/configuracion/sanatorio', [
                 'open_days' => [],
-                'opens_at' => '18:00',
-                'closes_at' => '08:00',
+                'ranges' => [['start' => '18:00', 'end' => '08:00']],
             ])
-            ->assertSessionHasErrors(['open_days', 'closes_at']);
+            ->assertSessionHasErrors('open_days');
+
+        $this->actingAs($this->makeSuperAdmin())
+            ->from('/admin/configuracion/sanatorio')
+            ->patch('/admin/configuracion/sanatorio', [
+                'open_days' => [1],
+                'ranges' => [['start' => '18:00', 'end' => '08:00']],
+            ])
+            ->assertSessionHasErrors('ranges');
     }
 
     public function test_closed_day_and_hours_outside_the_schedule_cannot_be_programmed(): void
@@ -213,10 +220,9 @@ class ClinicScheduleTest extends TestCase
             ->post('/admin/configuracion/sanatorio/excepciones', [
                 'date' => '',
                 'closed' => false,
-                'opens_at' => '18:00',
-                'closes_at' => '08:00',
+                'ranges' => [['start' => '18:00', 'end' => '08:00']],
             ])
-            ->assertSessionHasErrors(['date', 'closes_at']);
+            ->assertSessionHasErrors(['date', 'ranges']);
 
         $this->actingAs($admin)
             ->post('/admin/configuracion/sanatorio/excepciones', [
@@ -271,6 +277,74 @@ class ClinicScheduleTest extends TestCase
             ->assertRedirect();
 
         $this->assertCount(6, $this->slots($professional, $sunday));
+    }
+
+    public function test_the_weekly_schedule_takes_several_franjas_a_day(): void
+    {
+        $this->actingAs($this->makeSuperAdmin())
+            ->from('/admin/configuracion/sanatorio')
+            ->patch('/admin/configuracion/sanatorio', [
+                'open_days' => [1, 2, 3, 4, 5],
+                'ranges' => [['start' => '14:00', 'end' => '20:00'], ['start' => '08:00', 'end' => '12:00']],
+            ])
+            ->assertRedirect('/admin/configuracion/sanatorio')
+            ->assertSessionHasNoErrors();
+
+        $schedule = ClinicSchedule::query()->firstOrFail();
+        $this->assertSame([['start' => '08:00', 'end' => '12:00'], ['start' => '14:00', 'end' => '20:00']], $schedule->ranges);
+        $this->assertSame('08:00', substr((string) $schedule->opens_at, 0, 5));
+        $this->assertSame('20:00', substr((string) $schedule->closes_at, 0, 5));
+
+        $thursday = '2026-10-22';
+        $professional = $this->makeProfessional();
+        $this->rule($professional, '08:00', '20:00');
+
+        $starts = $this->slots($professional, $thursday)->pluck('starts_at');
+        $this->assertTrue($starts->contains($thursday.' 11:40:00'));
+        $this->assertFalse($starts->contains($thursday.' 12:00:00'));
+        $this->assertFalse($starts->contains($thursday.' 13:40:00'));
+        $this->assertTrue($starts->contains($thursday.' 14:00:00'));
+
+        $this->actingAs($this->makeSuperAdmin())
+            ->from('/admin/configuracion/sanatorio')
+            ->patch('/admin/configuracion/sanatorio', [
+                'open_days' => [4],
+                'ranges' => [['start' => '08:00', 'end' => '13:00'], ['start' => '12:00', 'end' => '18:00']],
+            ])
+            ->assertSessionHasErrors('ranges');
+    }
+
+    public function test_an_otro_horario_exception_takes_several_franjas(): void
+    {
+        $thursday = '2026-10-22';
+        $professional = $this->makeProfessional();
+        $this->rule($professional, '08:00', '20:00');
+
+        $this->actingAs($this->makeSuperAdmin())
+            ->post('/admin/configuracion/sanatorio/excepciones', [
+                'date' => $thursday,
+                'closed' => false,
+                'ranges' => [['start' => '15:00', 'end' => '16:00'], ['start' => '09:00', 'end' => '10:00']],
+                'label' => 'Reducido',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $exception = ClinicScheduleException::query()->firstOrFail();
+        $this->assertSame([['start' => '09:00', 'end' => '10:00'], ['start' => '15:00', 'end' => '16:00']], $exception->ranges);
+
+        $starts = $this->slots($professional, $thursday)->pluck('starts_at');
+        $this->assertTrue($starts->contains($thursday.' 09:00:00'));
+        $this->assertFalse($starts->contains($thursday.' 10:00:00'));
+        $this->assertTrue($starts->contains($thursday.' 15:40:00'));
+        $this->assertFalse($starts->contains($thursday.' 16:00:00'));
+
+        $this->actingAs($this->makeSuperAdmin())
+            ->from('/admin/configuracion/sanatorio')
+            ->get('/admin/configuracion/sanatorio')
+            ->assertInertia(fn ($page) => $page
+                ->where('clinic.exceptions.0.ranges', [['start' => '09:00', 'end' => '10:00'], ['start' => '15:00', 'end' => '16:00']])
+                ->where('clinic.ranges', [['start' => '07:00', 'end' => '21:00']]));
     }
 
     /**

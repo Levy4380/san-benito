@@ -23,7 +23,7 @@ class ClinicScheduleController extends Controller
     public function update(UpdateClinicScheduleRequest $request, ClinicScheduleService $clinic): RedirectResponse
     {
         $data = $request->validated();
-        $clinic->update($data['open_days'], $data['opens_at'], $data['closes_at']);
+        $clinic->update($data['open_days'], $data['ranges']);
 
         return back()->with('toast', [
             'message' => 'Guardaste el horario del sanatorio.',
@@ -37,8 +37,7 @@ class ClinicScheduleController extends Controller
         $clinic->storeException(
             $data['date'],
             $request->boolean('closed'),
-            $data['opens_at'] ?? null,
-            $data['closes_at'] ?? null,
+            $data['ranges'] ?? null,
             $data['label'] ?? null,
         );
 

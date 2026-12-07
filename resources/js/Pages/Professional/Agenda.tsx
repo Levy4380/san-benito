@@ -135,12 +135,21 @@ export default function Agenda({
     }, [serverMonth]);
 
     /* Free slots of one day: «+ Asignar turno» inside a franja, «+ Sobreturno» outside (never on a surgery, d61). */
+    /* d95: a day with «No atiende» all day shows orange and offers no slots or sobreturnos. */
+    const isOffDay = (date: string) =>
+        schedule.exceptions.some(
+            (exception) =>
+                exception.mode === 'off' && exception.all_day && exception.starts_on.slice(0, 10) <= date && exception.ends_on.slice(0, 10) >= date,
+        );
     const freeSlotsOf = (
         date: string,
         daySlots: Slot[],
         dayWindows: AvailabilityWindowRecord[],
         dayAppointments: AppointmentRecord[],
     ): FreeSlot[] => {
+        if (isOffDay(date)) {
+            return [];
+        }
         const hours = clinicHours(date, clinic);
         const assign = canAssign
             ? daySlots.filter((slot) => wallDate(slot.starts_at) === date).map((slot) => ({ ...slot, label: '+ Asignar turno' }))
@@ -410,6 +419,7 @@ export default function Agenda({
                                 onFreeSelect={canAssign || canOverbook ? pickSlot : undefined}
                                 onBlockSelect={(block) => selectBlock(block.key)}
                                 onDayEdit={canProgram ? editDay : undefined}
+                                offDates={Array.from({ length: week.days }, (_, index) => addDays(week.start, index)).filter(isOffDay)}
                                 onStartChange={goStart}
                                 month={month}
                                 tones={tones}
@@ -457,10 +467,14 @@ export default function Agenda({
                                             blocks={[...appointments.map(appointmentBlock), ...daySurgeries]}
                                             onBlockSelect={selectBlock}
                                             freeSlots={dayFreeSlots}
+                                            offLabel={isOffDay(selectedDate) ? 'No atiende' : undefined}
                                             onFreeSelect={dayFreeSlots.length > 0 ? pickSlot : undefined}
                                         />
                                     </AgendaView>
-                                    {canProgram && clinicHours(selectedDate, clinic) !== null && selectedDate >= todayKey ? (
+                                    {canProgram &&
+                                    clinicHours(selectedDate, clinic) !== null &&
+                                    !isOffDay(selectedDate) &&
+                                    selectedDate >= todayKey ? (
                                         <Btn type="button" variant="outline" className="w-full shrink-0" onClick={() => editDay(selectedDate)}>
                                             <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                                             Otro horario este día

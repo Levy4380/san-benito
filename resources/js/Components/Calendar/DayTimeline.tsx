@@ -34,6 +34,8 @@ type Props = {
     /** Overrides the hours of `date` (for example the shared window of several days). */
     opensAt?: string;
     closesAt?: string;
+    /** The whole day is switched off («No atiende»): an orange layer with this text; no slots are offered (d95). */
+    offLabel?: string;
 };
 
 type PaintDraft = { from: number; to: number; on: boolean; origin: number };
@@ -98,6 +100,7 @@ export default function DayTimeline({
     onPaint,
     opensAt,
     closesAt,
+    offLabel,
 }: Props) {
     const clinic = useClinic();
     const dayHours = clinicHours(date, clinic);
@@ -232,6 +235,12 @@ export default function DayTimeline({
                         </div>
                     ) : null,
                 )}
+
+                {offLabel ? (
+                    <div className="bg-status-pending text-status-pending-ink pointer-events-none absolute inset-y-0 right-0 left-[var(--tl-gutter)] px-[0.45rem] py-[0.5rem] text-center text-[length:var(--text-xs)] font-medium opacity-80">
+                        {offLabel}
+                    </div>
+                ) : null}
 
                 {onPaint ? (
                     <div

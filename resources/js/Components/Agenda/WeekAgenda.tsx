@@ -32,6 +32,8 @@ type Props = {
     /** Per-day «Editar franjas» (today or later). */
     onDayEdit?: (date: string) => void;
     onStartChange: (start: string) => void;
+    /** Days the professional does not attend («No atiende» all day, d95): orange, no free slots. */
+    offDates?: string[];
     /** Month calendar behind the range button. */
     month: string;
     tones: Record<string, 'empty' | 'has' | 'full'>;
@@ -99,6 +101,7 @@ export default function WeekAgenda({
     onMonthChange,
     actions,
     minDate,
+    offDates = [],
 }: Props) {
     const clinic = useClinic();
     const [calendarOpen, setCalendarOpen] = useState(false);
@@ -131,7 +134,7 @@ export default function WeekAgenda({
                 .map((item) => ({ item, range: clipToDay(date, item.starts_at, item.ends_at) }))
                 .filter(({ range: [from, to] }) => to > from);
 
-        return { date, hours, bands: inDay(bands), blocks: inDay(blocks), free: inDay(freeSlots) };
+        return { date, hours, off: offDates.includes(date), bands: inDay(bands), blocks: inDay(blocks), free: inDay(freeSlots) };
     });
 
     const ranges = columns.flatMap((column) => [...column.bands, ...column.blocks].map(({ range }) => range));
@@ -226,9 +229,9 @@ export default function WeekAgenda({
                     <div className="min-h-0 flex-1 overflow-y-auto">
                         <div className="grid" style={{ gridTemplateColumns: template }} role="group" aria-label="Agenda de la semana por día y hora">
                             <div className="border-rule bg-paper sticky top-0 z-[3] border-b" />
-                            {columns.map(({ date, hours }) => {
+                            {columns.map(({ date, hours, off }) => {
                                 const label = parts(date).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' }).replace('.', '');
-                                const editable = onDayEdit && hours !== null && date >= todayKey;
+                                const editable = onDayEdit && hours !== null && !off && date >= todayKey;
 
                                 return (
                                     <div
@@ -240,7 +243,11 @@ export default function WeekAgenda({
                                     >
                                         <h3 className="m-0 truncate text-sm leading-[1.2] font-medium capitalize">
                                             {label}
-                                            {hours === null ? <span className="block text-[0.68rem] font-normal">Cerrado</span> : null}
+                                            {hours === null ? (
+                                                <span className="block text-[0.68rem] font-normal">Cerrado</span>
+                                            ) : off ? (
+                                                <span className="block text-[0.68rem] font-normal">No atiende</span>
+                                            ) : null}
                                         </h3>
                                         {editable ? (
                                             <button
@@ -292,6 +299,11 @@ export default function WeekAgenda({
                                         {column.hours === null ? (
                                             <div className="bg-day-closed text-day-closed-ink absolute inset-0 z-[1] px-[0.35rem] py-[0.5rem] text-center text-[length:var(--text-xs)] font-medium opacity-80">
                                                 Sanatorio cerrado
+                                            </div>
+                                        ) : null}
+                                        {column.hours !== null && column.off ? (
+                                            <div className="bg-status-pending text-status-pending-ink absolute inset-0 z-[1] px-[0.35rem] py-[0.5rem] text-center text-[length:var(--text-xs)] font-medium opacity-80">
+                                                No atiende
                                             </div>
                                         ) : null}
                                         {column.bands.map(({ item, range: [from, to] }) => (

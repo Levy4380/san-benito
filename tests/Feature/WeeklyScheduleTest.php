@@ -72,6 +72,29 @@ class WeeklyScheduleTest extends TestCase
         $this->assertCount(6, $this->slots($professional, '2026-10-16'));
     }
 
+    public function test_no_sobreturno_can_be_loaded_on_a_day_the_professional_does_not_attend(): void
+    {
+        $professional = $this->makeProfessional();
+
+        $this->actingAs($professional->user)
+            ->post('/agenda/exceptions', ['mode' => 'off', 'starts_on' => '2026-10-08', 'ends_on' => '2026-10-08', 'reason' => 'Enfermedad'])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($professional->user)
+            ->from('/profesional/agenda')
+            ->post('/agenda/windows', ['starts_at' => '2026-10-08 09:00:00'])
+            ->assertSessionHasErrors('starts_at');
+
+        $this->assertDatabaseCount('availability_windows', 0);
+
+        /* The next day is not affected. */
+        $this->actingAs($professional->user)
+            ->post('/agenda/windows', ['starts_at' => '2026-10-09 09:00:00'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('availability_windows', 1);
+    }
+
     public function test_an_otro_horario_exception_takes_several_franjas(): void
     {
         $professional = $this->makeProfessional();

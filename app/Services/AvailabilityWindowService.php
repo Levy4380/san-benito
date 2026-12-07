@@ -98,6 +98,12 @@ class AvailabilityWindowService
 
         app(ClinicScheduleService::class)->assertWindow($start, $end);
 
+        if (app(WeeklyScheduleService::class)->isOffDay($professional, $start)) {
+            throw ValidationException::withMessages([
+                'starts_at' => 'El profesional no atiende el '.$start->format('d/m/Y').'. No se pueden cargar sobreturnos ese día.',
+            ]);
+        }
+
         if ($minutes < (int) $professional->slot_duration_minutes) {
             throw ValidationException::withMessages([
                 'ends_at' => sprintf(

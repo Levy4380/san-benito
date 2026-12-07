@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property bool $all_day
  * @property string|null $opens_at
  * @property string|null $closes_at
+ * @property list<array{start: string, end: string}>|null $ranges
  * @property string|null $reason
  */
 class AvailabilityException extends Model
@@ -37,6 +38,7 @@ class AvailabilityException extends Model
         'all_day',
         'opens_at',
         'closes_at',
+        'ranges',
         'reason',
     ];
 
@@ -46,7 +48,26 @@ class AvailabilityException extends Model
             'starts_on' => 'date:Y-m-d',
             'ends_on' => 'date:Y-m-d',
             'all_day' => 'boolean',
+            'ranges' => 'array',
         ];
+    }
+
+    /**
+     * Franjas of an «otro horario» exception (rows saved before d94 only have opens_at–closes_at).
+     *
+     * @return list<array{start: string, end: string}>
+     */
+    public function customRanges(): array
+    {
+        if (is_array($this->ranges) && $this->ranges !== []) {
+            return array_values($this->ranges);
+        }
+
+        if ($this->opens_at === null || $this->closes_at === null) {
+            return [];
+        }
+
+        return [['start' => substr((string) $this->opens_at, 0, 5), 'end' => substr((string) $this->closes_at, 0, 5)]];
     }
 
     /**

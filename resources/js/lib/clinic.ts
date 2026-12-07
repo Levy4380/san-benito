@@ -7,6 +7,7 @@ const FALLBACK: ClinicSchedule = {
     openDays: [1, 2, 3, 4, 5, 6, 7],
     opensAt: '07:00',
     closesAt: '21:00',
+    ranges: [{ start: '07:00', end: '21:00' }],
     exceptions: [],
 };
 
@@ -69,7 +70,7 @@ export function clinicDayMark(dateKey: string, clinic: ClinicSchedule): 'closed'
         }
 
         const weeklyOpen = clinic.openDays.includes(isoWeekday(dateKey));
-        const sameHours = exception.opensAt === clinic.opensAt && exception.closesAt === clinic.closesAt;
+        const sameHours = JSON.stringify(exception.ranges) === JSON.stringify(clinic.ranges);
 
         return weeklyOpen && sameHours ? null : 'shifted';
     }
@@ -126,9 +127,18 @@ export function openDaysLabel(openDays: number[]): string {
 }
 
 /** «Cerrado» or «08:00–13:00» for one exception row. */
-export function exceptionHoursLabel(item: { closed: boolean; opensAt: string | null; closesAt: string | null }): string {
+export function exceptionHoursLabel(item: {
+    closed: boolean;
+    opensAt: string | null;
+    closesAt: string | null;
+    ranges?: { start: string; end: string }[];
+}): string {
     if (item.closed || !item.opensAt || !item.closesAt) {
         return 'Cerrado';
+    }
+
+    if (item.ranges && item.ranges.length > 0) {
+        return item.ranges.map((range) => `${range.start}–${range.end}`).join(' y ');
     }
 
     return `${item.opensAt}–${item.closesAt}`;

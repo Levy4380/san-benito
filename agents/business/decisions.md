@@ -95,3 +95,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d91 | «Configurar agenda»: duración del turno y turnos que ve el paciente por día (N más tempranos) | [availability.md](availability.md) |
 | d92 | Las acciones de página salen del heading: una fila de acciones dentro del shell, arriba del contenido | [pages.md](pages.md) |
 | d93 | El profesional no tiene Calendario de cirugías (sus cirugías ya están en Mi agenda): solo listados y programar; en la sidebar del admin «Cirugías» es un acordeón con Calendario como primer hijo | [surgeries.md](surgeries.md) |
+| d94 | Horarios con varias franjas: el sanatorio y el «Otro horario» (agenda y sanatorio) admiten varias franjas por día; «No atiende / Cerrado» es siempre el día completo; los editores sin «Volver» | [availability.md](availability.md) |

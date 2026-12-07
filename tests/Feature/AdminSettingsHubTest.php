@@ -34,7 +34,7 @@ class AdminSettingsHubTest extends TestCase
     public function test_super_admin_sees_every_category_with_its_live_summary(): void
     {
         HealthInsurance::factory()->count(3)->create();
-        app(ClinicScheduleService::class)->update([1, 2, 3, 4, 5], '08:00', '20:00');
+        app(ClinicScheduleService::class)->update([1, 2, 3, 4, 5], [['start' => '08:00', 'end' => '20:00']]);
         ClinicScheduleException::query()->create(['date' => '2026-12-02', 'closed' => true]);
         ClinicScheduleException::query()->create(['date' => '2026-12-03', 'closed' => true]);
         ClinicScheduleException::query()->create([

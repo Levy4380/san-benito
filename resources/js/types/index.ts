@@ -23,16 +23,22 @@ export type ClinicException = {
     /** Y-m-d */
     date: string;
     closed: boolean;
+    /** Envelope: first opening and last closing. */
     opensAt: string | null;
     closesAt: string | null;
+    /** Franjas of an «otro horario» exception; empty when closed (d94). */
+    ranges: { start: string; end: string }[];
     label: string | null;
 };
 
 export type ClinicSchedule = {
     /** ISO-8601: 1 = lunes … 7 = domingo */
     openDays: number[];
+    /** Envelope: first opening and last closing. */
     opensAt: string;
     closesAt: string;
+    /** Franjas of every open day (d94). */
+    ranges: { start: string; end: string }[];
     exceptions: ClinicException[];
 };
 

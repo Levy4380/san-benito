@@ -1,5 +1,4 @@
 import { Btn } from '@/Components/Form/Btn';
-import CheckLabel from '@/Components/Form/CheckLabel';
 import Field from '@/Components/Form/Field';
 import FieldError from '@/Components/Form/FieldError';
 import TextInput from '@/Components/Form/TextInput';
@@ -10,7 +9,9 @@ import type { AppointmentRecord } from '@/types';
 import { router, useForm } from '@inertiajs/react';
 import { ChevronRight, Plus, X } from 'lucide-react';
 
-export type ScheduleRule = { id: number; weekdays: number[]; ranges: { start: string; end: string }[] };
+export type TimeRange = { start: string; end: string };
+
+export type ScheduleRule = { id: number; weekdays: number[]; ranges: TimeRange[] };
 
 export type ScheduleException = {
     id: number;
@@ -20,6 +21,8 @@ export type ScheduleException = {
     all_day: boolean;
     opens_at: string | null;
     closes_at: string | null;
+    /** «Otro horario»: one or more franjas (d94). Rows saved before only have opens_at–closes_at. */
+    ranges?: TimeRange[] | null;
     reason: string | null;
 };
 
@@ -326,6 +329,99 @@ export function RulesPanel({
     );
 }
 
+/** Local check of a list of franjas; null when valid. `slotMinutes` > 0 also asks each one to fit a turno. */
+export function rangesError(ranges: TimeRange[], slotMinutes = 0): string | null {
+    const sorted = [...ranges].sort((a, b) => a.start.localeCompare(b.start));
+
+    if (ranges.length === 0) {
+        return 'Agregá al menos una franja.';
+    }
+    if (ranges.some((range) => range.end <= range.start)) {
+        return 'En cada franja, el fin tiene que ser posterior al inicio.';
+    }
+    if (slotMinutes > 0 && ranges.some((range) => toMinutes(range.end) - toMinutes(range.start) < slotMinutes)) {
+        return `Cada franja tiene que durar al menos un turno (${slotMinutes} min).`;
+    }
+    if (sorted.some((range, index) => index > 0 && range.start < sorted[index - 1].end)) {
+        return 'Dos franjas se pisan.';
+    }
+
+    return null;
+}
+
+/** «09:00 a 13:00 y 15:00 a 18:00». */
+export function rangesLabel(ranges: TimeRange[]): string {
+    return ranges.map((range) => `${range.start} a ${range.end}`).join(' y ');
+}
+
+/** The franjas of a day: Desde / Hasta rows, «Agregar otra franja» and a remove button. Shared by every schedule editor (d94). */
+export function RangesFields({
+    ranges,
+    onChange,
+    idPrefix,
+    legend = 'Franjas',
+}: {
+    ranges: TimeRange[];
+    onChange: (ranges: TimeRange[]) => void;
+    idPrefix: string;
+    legend?: string;
+}) {
+    return (
+        <fieldset className="m-0 flex flex-col gap-[var(--space-2xs)] border-0 p-0">
+            <legend className="mb-[var(--space-2xs)] p-0 text-sm font-medium">{legend}</legend>
+            {ranges.map((range, index) => (
+                <div key={index} className="flex items-end gap-[var(--space-2xs)]">
+                    <Field label="Desde" htmlFor={`${idPrefix}-from-${index}`} flush className="min-w-0 flex-1">
+                        <Time24
+                            id={`${idPrefix}-from-${index}`}
+                            value={range.start}
+                            onChange={(value) => onChange(ranges.map((item, position) => (position === index ? { ...item, start: value } : item)))}
+                        />
+                    </Field>
+                    <Field label="Hasta" htmlFor={`${idPrefix}-to-${index}`} flush className="min-w-0 flex-1">
+                        <Time24
+                            id={`${idPrefix}-to-${index}`}
+                            value={range.end}
+                            onChange={(value) => onChange(ranges.map((item, position) => (position === index ? { ...item, end: value } : item)))}
+                        />
+                    </Field>
+                    <Btn
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="size-[var(--control-h)] shrink-0"
+                        aria-label={`Quitar franja ${range.start} a ${range.end}`}
+                        disabled={ranges.length === 1}
+                        onClick={() => onChange(ranges.filter((_, position) => position !== index))}
+                    >
+                        <X className="size-[1rem]" aria-hidden strokeWidth={2} />
+                    </Btn>
+                </div>
+            ))}
+            <Btn
+                type="button"
+                variant="outline"
+                onClick={() => {
+                    const last = ranges[ranges.length - 1];
+                    onChange([...ranges, { start: last ? last.end : '09:00', end: last ? '18:00' : '13:00' }]);
+                }}
+            >
+                <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                Agregar otra franja
+            </Btn>
+        </fieldset>
+    );
+}
+
+/** Franjas of an «otro horario» exception, also for rows that only have opens_at–closes_at. */
+export function exceptionRanges(exception: Pick<ScheduleException, 'ranges' | 'opens_at' | 'closes_at'>): TimeRange[] {
+    if (exception.ranges && exception.ranges.length > 0) {
+        return exception.ranges;
+    }
+
+    return exception.opens_at && exception.closes_at ? [{ start: clock(exception.opens_at), end: clock(exception.closes_at) }] : [];
+}
+
 /** Editor of one rule: days + several franjas. Saving never rejects because of reservations (d63). */
 export function RuleEditor({
     rule,
@@ -338,22 +434,12 @@ export function RuleEditor({
     slotMinutes: number;
     onDone: () => void;
 }) {
-    const form = useForm<{ weekdays: number[]; ranges: { start: string; end: string }[] }>({
+    const form = useForm<{ weekdays: number[]; ranges: TimeRange[] }>({
         weekdays: rule?.weekdays ?? [1, 2, 3, 4, 5],
         ranges: rule?.ranges ?? [{ start: '09:00', end: '13:00' }],
     });
     const { data, setData, errors, processing } = form;
-    const sorted = [...data.ranges].sort((a, b) => a.start.localeCompare(b.start));
-    const localError =
-        data.weekdays.length === 0
-            ? 'Elegí al menos un día.'
-            : data.ranges.some((range) => range.end <= range.start)
-              ? 'En cada franja, el fin tiene que ser posterior al inicio.'
-              : data.ranges.some((range) => toMinutes(range.end) - toMinutes(range.start) < slotMinutes)
-                ? `Cada franja tiene que durar al menos un turno (${slotMinutes} min).`
-                : sorted.some((range, index) => index > 0 && range.start < sorted[index - 1].end)
-                  ? 'Dos franjas se pisan.'
-                  : null;
+    const localError = data.weekdays.length === 0 ? 'Elegí al menos un día.' : rangesError(data.ranges, slotMinutes);
     const turns = localError
         ? 0
         : data.ranges.reduce((total, range) => total + Math.floor((toMinutes(range.end) - toMinutes(range.start)) / slotMinutes), 0);
@@ -380,68 +466,11 @@ export function RuleEditor({
             }}
         >
             <WeekdayPicker value={data.weekdays} onChange={(days) => setData('weekdays', days)} />
-            <fieldset className="m-0 flex flex-col gap-[var(--space-2xs)] border-0 p-0">
-                <legend className="mb-[var(--space-2xs)] p-0 text-sm font-medium">Franjas</legend>
-                {data.ranges.map((range, index) => (
-                    <div key={index} className="flex items-end gap-[var(--space-2xs)]">
-                        <Field label="Desde" htmlFor={`rule-from-${index}`} flush className="min-w-0 flex-1">
-                            <Time24
-                                id={`rule-from-${index}`}
-                                value={range.start}
-                                onChange={(value) =>
-                                    setData(
-                                        'ranges',
-                                        data.ranges.map((item, position) => (position === index ? { ...item, start: value } : item)),
-                                    )
-                                }
-                            />
-                        </Field>
-                        <Field label="Hasta" htmlFor={`rule-to-${index}`} flush className="min-w-0 flex-1">
-                            <Time24
-                                id={`rule-to-${index}`}
-                                value={range.end}
-                                onChange={(value) =>
-                                    setData(
-                                        'ranges',
-                                        data.ranges.map((item, position) => (position === index ? { ...item, end: value } : item)),
-                                    )
-                                }
-                            />
-                        </Field>
-                        <Btn
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="size-[var(--control-h)] shrink-0"
-                            aria-label={`Quitar franja ${range.start} a ${range.end}`}
-                            disabled={data.ranges.length === 1}
-                            onClick={() =>
-                                setData(
-                                    'ranges',
-                                    data.ranges.filter((_, position) => position !== index),
-                                )
-                            }
-                        >
-                            <X className="size-[1rem]" aria-hidden strokeWidth={2} />
-                        </Btn>
-                    </div>
-                ))}
-                <Btn
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                        const last = data.ranges[data.ranges.length - 1];
-                        setData('ranges', [...data.ranges, { start: last ? last.end : '09:00', end: last ? '18:00' : '13:00' }]);
-                    }}
-                >
-                    <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                    Agregar otra franja
-                </Btn>
-            </fieldset>
+            <RangesFields ranges={data.ranges} onChange={(ranges) => setData('ranges', ranges)} idPrefix="rule" />
             <p className="text-ink-2 m-0 text-sm">
                 {localError
                     ? 'Se repite todas las semanas desde hoy.'
-                    : `${weekdaysLabel(data.weekdays)}, ${data.ranges.map((range) => `${range.start} a ${range.end}`).join(' y ')} · ${turns} turnos por día. Se repite todas las semanas.`}
+                    : `${weekdaysLabel(data.weekdays)}, ${rangesLabel(data.ranges)} · ${turns} turnos por día. Se repite todas las semanas.`}
             </p>
             {localError || serverError ? <FieldError>{localError ?? serverError}</FieldError> : null}
             <p className="text-ink-2 m-0 text-[length:var(--text-xs)]">Si algún turno reservado queda fuera, pasa a «Turnos a reprogramar».</p>
@@ -480,7 +509,9 @@ export function ExceptionsPanel({ exceptions, baseUrl, onNew }: { exceptions: Sc
                         : `${shortDate(exception.starts_on)} al ${shortDate(exception.ends_on)}`;
                 const detail =
                     exception.mode === 'custom'
-                        ? `Atiende de ${clock(exception.opens_at)} a ${clock(exception.closes_at)}`
+                        ? `Atiende de ${exceptionRanges(exception)
+                              .map((range) => `${range.start} a ${range.end}`)
+                              .join(' y de ')}`
                         : exception.all_day
                           ? 'No atiende en todo el día'
                           : `No atiende de ${clock(exception.opens_at)} a ${clock(exception.closes_at)}`;
@@ -511,31 +542,30 @@ export function ExceptionEditor({ draft, baseUrl, today, onDone }: { draft: Exce
         mode: draft.mode,
         starts_on: day(draft.starts_on),
         ends_on: day(draft.ends_on),
-        all_day: draft.all_day,
-        opens_at: clock(draft.opens_at) || '09:00',
-        closes_at: clock(draft.closes_at) || '13:00',
+        ranges: (exceptionRanges(draft).length > 0 ? exceptionRanges(draft) : [{ start: '09:00', end: '13:00' }]) as TimeRange[],
         reason: draft.reason ?? 'Enfermedad',
     });
     const { data, setData, errors, processing } = form;
     const custom = data.mode === 'custom';
-    const hours = custom || !data.all_day;
     const localError =
-        data.ends_on < data.starts_on
-            ? 'La fecha de fin no puede ser anterior a la de inicio.'
-            : hours && data.closes_at <= data.opens_at
-              ? 'La hora de fin tiene que ser posterior a la de inicio.'
-              : null;
-    const serverError = errors.starts_on ?? errors.ends_on ?? errors.opens_at ?? errors.closes_at ?? errors.mode ?? errors.reason;
+        data.ends_on < data.starts_on ? 'La fecha de fin no puede ser anterior a la de inicio.' : custom ? rangesError(data.ranges) : null;
+    const serverError =
+        errors.starts_on ??
+        errors.ends_on ??
+        errors.mode ??
+        errors.reason ??
+        errors.ranges ??
+        Object.entries(errors).find(([key]) => key.startsWith('ranges.'))?.[1];
 
     const submit = () => {
         if (localError) {
             return;
         }
         form.transform((values) => ({
-            ...values,
-            all_day: custom ? false : values.all_day,
-            opens_at: hours ? values.opens_at : null,
-            closes_at: hours ? values.closes_at : null,
+            mode: values.mode,
+            starts_on: values.starts_on,
+            ends_on: values.ends_on,
+            ranges: custom ? values.ranges : null,
             reason: custom ? null : values.reason,
         }));
         const options = { preserveScroll: true, preserveState: true, onSuccess: onDone };
@@ -589,24 +619,14 @@ export function ExceptionEditor({ draft, baseUrl, today, onDone }: { draft: Exce
                     />
                 </Field>
             </div>
-            {!custom ? (
-                <CheckLabel checked={data.all_day} onChange={(checked) => setData('all_day', checked)}>
-                    Todo el día
-                </CheckLabel>
-            ) : null}
-            {hours ? (
-                <div className="grid grid-cols-2 gap-[var(--space-2xs)]">
-                    <Field label={custom ? 'Atiende desde' : 'No atiende desde'} htmlFor="exception-opens" flush>
-                        <Time24 id="exception-opens" value={data.opens_at} onChange={(value) => setData('opens_at', value)} />
-                    </Field>
-                    <Field label="Hasta" htmlFor="exception-closes" flush>
-                        <Time24 id="exception-closes" value={data.closes_at} onChange={(value) => setData('closes_at', value)} />
-                    </Field>
-                </div>
+            {custom ? (
+                <RangesFields ranges={data.ranges} onChange={(ranges) => setData('ranges', ranges)} idPrefix="exception" legend="Franjas ese día" />
             ) : null}
             <p className="text-ink-2 m-0 text-sm">
-                {custom ? 'Esos días se ofrecen turnos solo en este horario.' : 'Esos días dejan de ofrecer turnos apenas guardes.'} Los turnos
-                reservados que queden afuera pasan a «Turnos a reprogramar».
+                {custom
+                    ? 'Esos días se ofrecen turnos solo en estas franjas.'
+                    : 'No atiende en todo el día: esos días dejan de ofrecer turnos apenas guardes. Para atender solo unas horas, usá «Otro horario».'}{' '}
+                Los turnos reservados que queden afuera pasan a «Turnos a reprogramar».
             </p>
             {localError || serverError ? <FieldError>{localError ?? serverError}</FieldError> : null}
             <div className="flex flex-wrap gap-[var(--space-2xs)]">
@@ -639,6 +659,7 @@ export function dayExceptionDraft(date: string, exceptions: ScheduleException[],
         all_day: false,
         opens_at: ofDay[0] ? wallTime(ofDay[0].starts_at) : '09:00',
         closes_at: ofDay.length ? wallTime(ofDay[ofDay.length - 1].ends_at) : '13:00',
+        ranges: ofDay.length ? ofDay.map((window) => ({ start: wallTime(window.starts_at), end: wallTime(window.ends_at) })) : null,
         reason: null,
     };
 }

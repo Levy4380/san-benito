@@ -11,6 +11,7 @@ class ClinicSchedule extends Model
      */
     protected $fillable = [
         'open_days',
+        'ranges',
         'opens_at',
         'closes_at',
     ];
@@ -22,6 +23,7 @@ class ClinicSchedule extends Model
     {
         return [
             'open_days' => 'array',
+            'ranges' => 'array',
         ];
     }
 }

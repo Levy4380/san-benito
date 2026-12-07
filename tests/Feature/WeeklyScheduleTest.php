@@ -65,9 +65,46 @@ class WeeklyScheduleTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame([], $this->slots($professional, '2026-10-08'));
-        $this->assertSame(['2026-10-09 10:00:00', '2026-10-09 10:20:00', '2026-10-09 10:40:00'], $this->slots($professional, '2026-10-09'));
+        /* «No atiende» is always the whole day: the hours sent are ignored (d94). */
+        $this->assertSame([], $this->slots($professional, '2026-10-09'));
+        $this->assertTrue(AvailabilityException::query()->where('starts_on', '2026-10-09')->firstOrFail()->all_day);
         $this->assertSame(['2026-10-15 14:00:00', '2026-10-15 14:20:00'], $this->slots($professional, '2026-10-15'));
         $this->assertCount(6, $this->slots($professional, '2026-10-16'));
+    }
+
+    public function test_an_otro_horario_exception_takes_several_franjas(): void
+    {
+        $professional = $this->makeProfessional();
+        AvailabilityRule::query()->create(['professional_id' => $professional->id, 'weekdays' => [4], 'ranges' => [['start' => '09:00', 'end' => '13:00'], ['start' => '15:00', 'end' => '18:00']]]);
+
+        $this->actingAs($professional->user)
+            ->post('/agenda/exceptions', [
+                'mode' => 'custom',
+                'starts_on' => '2026-10-15',
+                'ends_on' => '2026-10-15',
+                'ranges' => [['start' => '15:00', 'end' => '16:00'], ['start' => '09:00', 'end' => '10:00']],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $exception = AvailabilityException::query()->firstOrFail();
+        $this->assertEquals([['start' => '09:00', 'end' => '10:00'], ['start' => '15:00', 'end' => '16:00']], $exception->ranges);
+        $this->assertSame('09:00', substr((string) $exception->opens_at, 0, 5));
+        $this->assertSame('16:00', substr((string) $exception->closes_at, 0, 5));
+
+        $this->assertSame([
+            '2026-10-15 09:00:00', '2026-10-15 09:20:00', '2026-10-15 09:40:00',
+            '2026-10-15 15:00:00', '2026-10-15 15:20:00', '2026-10-15 15:40:00',
+        ], $this->slots($professional, '2026-10-15'));
+
+        $this->actingAs($professional->user)
+            ->post('/agenda/exceptions', [
+                'mode' => 'custom',
+                'starts_on' => '2026-10-22',
+                'ends_on' => '2026-10-22',
+                'ranges' => [['start' => '09:00', 'end' => '11:00'], ['start' => '10:00', 'end' => '12:00']],
+            ])
+            ->assertSessionHasErrors('ranges');
     }
 
     public function test_reservations_left_outside_are_listed_to_reschedule(): void

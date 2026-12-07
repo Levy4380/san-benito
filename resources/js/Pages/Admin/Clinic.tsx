@@ -1,4 +1,15 @@
-import { ChoiceChips, ExceptionCard, ModeSegment, ScheduleRow, shortDate, WeekdayPicker, WeekGlance } from '@/Components/Agenda/SchedulePanels';
+import {
+    ChoiceChips,
+    ExceptionCard,
+    ModeSegment,
+    rangesError,
+    RangesFields,
+    rangesLabel,
+    ScheduleRow,
+    shortDate,
+    WeekdayPicker,
+    WeekGlance,
+} from '@/Components/Agenda/SchedulePanels';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
@@ -8,9 +19,8 @@ import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import FieldError from '@/Components/Form/FieldError';
 import TextInput from '@/Components/Form/TextInput';
-import Time24 from '@/Components/Form/Time24';
 import Results from '@/Components/Surfaces/Results';
-import { clockMinutes, openDaysLabel } from '@/lib/clinic';
+import { openDaysLabel } from '@/lib/clinic';
 import { formatDateLabel, todayKey } from '@/lib/datetime';
 import type { ClinicException, ClinicSchedule } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
@@ -38,7 +48,7 @@ const DAY_END = '24:00';
 
 /**
  * Sanatorio (d82): same UX as «Configurar horarios» of the agenda (d63). Tabs Horario / Excepciones; each tab is a
- * list, and an editor replaces the tabs until it is saved or «‹ Volver».
+ * list, and an editor replaces the tabs until it is saved or cancelled. Hours and «otro horario» take several franjas (d94).
  */
 export default function AdminClinic({ clinic }: Props) {
     const [tab, setTab] = useState<Tab>('hours');
@@ -77,16 +87,12 @@ export default function AdminClinic({ clinic }: Props) {
                     {tab === 'hours' ? (
                         <>
                             <WeekGlance
-                                rangesOf={(weekday) => (clinic.openDays.includes(weekday) ? [{ start: clinic.opensAt, end: clinic.closesAt }] : [])}
+                                rangesOf={(weekday) => (clinic.openDays.includes(weekday) ? clinic.ranges : [])}
                                 opensAt={DAY_START}
                                 closesAt={DAY_END}
                                 emptyLabel="cerrado"
                             />
-                            <ScheduleRow
-                                days={openDaysLabel(clinic.openDays)}
-                                ranges={[{ start: clinic.opensAt, end: clinic.closesAt }]}
-                                onClick={() => setEditor('hours')}
-                            />
+                            <ScheduleRow days={openDaysLabel(clinic.openDays)} ranges={clinic.ranges} onClick={() => setEditor('hours')} />
                             <p className="text-ink-2 m-0 text-sm">
                                 Un día cerrado no se puede programar y las franjas de los profesionales tienen que entrar en este horario.
                             </p>
@@ -95,7 +101,7 @@ export default function AdminClinic({ clinic }: Props) {
                         <>
                             {clinic.exceptions.length === 0 ? <p className="text-ink-2 m-0 text-sm">No hay excepciones cargadas.</p> : null}
                             {clinic.exceptions.map((item) => {
-                                const closed = item.closed || !item.opensAt || !item.closesAt;
+                                const closed = item.closed || item.ranges.length === 0;
 
                                 return (
                                     <ExceptionCard
@@ -106,7 +112,7 @@ export default function AdminClinic({ clinic }: Props) {
                                         detail={
                                             closed
                                                 ? 'Cerrado todo el día'
-                                                : `Abre de ${item.opensAt} a ${item.closesAt}${item.label ? ` · ${item.label}` : ''}`
+                                                : `Abre de ${item.ranges.map((range) => `${range.start} a ${range.end}`).join(' y de ')}${item.label ? ` · ${item.label}` : ''}`
                                         }
                                         removeLabel={`Quitar la excepción del ${formatDateLabel(item.date)}`}
                                         onRemove={() => void removeException(item)}
@@ -138,18 +144,7 @@ export default function AdminClinic({ clinic }: Props) {
                                 aria-label={title ?? 'Horario del sanatorio'}
                                 className="mx-auto flex w-full max-w-[36rem] flex-col gap-[var(--space-xs)]"
                             >
-                                {editor ? (
-                                    <>
-                                        <button
-                                            type="button"
-                                            className="text-ink-2 hover:text-ink cursor-pointer self-start border-0 bg-transparent p-0 text-sm"
-                                            onClick={() => setEditor(null)}
-                                        >
-                                            ‹ Volver
-                                        </button>
-                                        <h2 className="m-0 text-[length:var(--text-md)] font-semibold">{title}</h2>
-                                    </>
-                                ) : null}
+                                {editor ? <h2 className="m-0 text-[length:var(--text-md)] font-semibold">{title}</h2> : null}
                                 {body}
                             </section>
                         </div>
@@ -161,21 +156,15 @@ export default function AdminClinic({ clinic }: Props) {
     );
 }
 
-/** Weekly hours: which days it opens + one franja Abre / Cierra (d48). Same layout as the agenda's RuleEditor. */
+/** Weekly hours: which days it opens + one or more franjas, e.g. closing at noon (d48, d94). Same layout as the agenda's RuleEditor. */
 function HoursEditor({ clinic, onDone }: { clinic: ClinicSchedule; onDone: () => void }) {
-    const form = useForm({
+    const form = useForm<{ open_days: number[]; ranges: { start: string; end: string }[] }>({
         open_days: clinic.openDays,
-        opens_at: clinic.opensAt,
-        closes_at: clinic.closesAt,
+        ranges: clinic.ranges,
     });
     const { data, setData, errors, processing } = form;
-    const localError =
-        data.open_days.length === 0
-            ? 'Elegí al menos un día.'
-            : clockMinutes(data.closes_at) <= clockMinutes(data.opens_at)
-              ? 'El cierre tiene que ser posterior a la apertura.'
-              : null;
-    const serverError = errors.open_days ?? errors.opens_at ?? errors.closes_at;
+    const localError = data.open_days.length === 0 ? 'Elegí al menos un día.' : rangesError(data.ranges);
+    const serverError = errors.open_days ?? errors.ranges ?? Object.entries(errors).find(([key]) => key.startsWith('ranges.'))?.[1];
 
     return (
         <form
@@ -189,18 +178,11 @@ function HoursEditor({ clinic, onDone }: { clinic: ClinicSchedule; onDone: () =>
             }}
         >
             <WeekdayPicker legend="Qué días abre" value={data.open_days} onChange={(days) => setData('open_days', days)} />
-            <div className="grid grid-cols-2 gap-[var(--space-2xs)]">
-                <Field label="Abre" htmlFor="clinic-opens-h" flush>
-                    <Time24 id="clinic-opens" value={data.opens_at} onChange={(value) => setData('opens_at', value)} />
-                </Field>
-                <Field label="Cierra" htmlFor="clinic-closes-h" flush>
-                    <Time24 id="clinic-closes" value={data.closes_at} onChange={(value) => setData('closes_at', value)} />
-                </Field>
-            </div>
+            <RangesFields ranges={data.ranges} onChange={(ranges) => setData('ranges', ranges)} idPrefix="clinic" legend="Franjas en que abre" />
             <p className="text-ink-2 m-0 text-sm">
                 {localError
                     ? 'Se repite todas las semanas.'
-                    : `${openDaysLabel(data.open_days)}, ${data.opens_at} a ${data.closes_at}. Se repite todas las semanas.`}
+                    : `${openDaysLabel(data.open_days)}, ${rangesLabel(data.ranges)}. Se repite todas las semanas.`}
             </p>
             {localError || serverError ? <FieldError>{localError ?? serverError}</FieldError> : null}
             <p className="text-ink-2 m-0 text-[length:var(--text-xs)]">Las franjas y los turnos ya cargados no se borran.</p>
@@ -216,21 +198,24 @@ function HoursEditor({ clinic, onDone }: { clinic: ClinicSchedule; onDone: () =>
     );
 }
 
-/** One exception: «Cerrado» or «Otro horario» for a single day, with an optional motivo (d48). Same layout as the agenda's ExceptionEditor. */
+/** One exception: «Cerrado» (always the whole day) or «Otro horario» (one or more franjas) for a single day, with an optional motivo (d48, d94). Same layout as the agenda's ExceptionEditor. */
 function ClinicExceptionEditor({ onDone }: { onDone: () => void }) {
     const today = todayKey();
     const form = useForm({
         mode: 'closed' as 'closed' | 'custom',
         date: today,
-        opens_at: '08:00',
-        closes_at: '13:00',
+        ranges: [{ start: '08:00', end: '13:00' }] as { start: string; end: string }[],
         label: 'Feriado',
     });
     const { data, setData, errors, processing } = form;
     const custom = data.mode === 'custom';
-    const localError =
-        custom && clockMinutes(data.closes_at) <= clockMinutes(data.opens_at) ? 'El cierre tiene que ser posterior a la apertura.' : null;
-    const serverError = errors.date ?? errors.opens_at ?? errors.closes_at ?? errors.label ?? (errors as Record<string, string>).closed;
+    const localError = custom ? rangesError(data.ranges) : null;
+    const serverError =
+        errors.date ??
+        errors.ranges ??
+        Object.entries(errors).find(([key]) => key.startsWith('ranges.'))?.[1] ??
+        errors.label ??
+        (errors as Record<string, string>).closed;
 
     const submit = () => {
         if (localError) {
@@ -240,8 +225,7 @@ function ClinicExceptionEditor({ onDone }: { onDone: () => void }) {
             date: values.date,
             closed: !custom,
             label: values.label.trim() === '' ? null : values.label.trim(),
-            opens_at: custom ? values.opens_at : null,
-            closes_at: custom ? values.closes_at : null,
+            ranges: custom ? values.ranges : null,
         }));
         form.post('/admin/configuracion/sanatorio/excepciones', { preserveScroll: true, preserveState: true, onSuccess: onDone });
     };
@@ -286,18 +270,13 @@ function ClinicExceptionEditor({ onDone }: { onDone: () => void }) {
                 </Field>
             </div>
             {custom ? (
-                <div className="grid grid-cols-2 gap-[var(--space-2xs)]">
-                    <Field label="Abre" htmlFor="exception-opens-h" flush>
-                        <Time24 id="exception-opens" value={data.opens_at} onChange={(value) => setData('opens_at', value)} />
-                    </Field>
-                    <Field label="Cierra" htmlFor="exception-closes-h" flush>
-                        <Time24 id="exception-closes" value={data.closes_at} onChange={(value) => setData('closes_at', value)} />
-                    </Field>
-                </div>
+                <RangesFields ranges={data.ranges} onChange={(ranges) => setData('ranges', ranges)} idPrefix="exception" legend="Franjas ese día" />
             ) : null}
             <p className="text-ink-2 m-0 text-sm">
-                {custom ? 'Ese día el sanatorio abre solo en este horario.' : 'Ese día el sanatorio no abre y no se ofrecen turnos.'} Las franjas y
-                los turnos ya cargados no se borran.
+                {custom
+                    ? 'Ese día el sanatorio abre solo en estas franjas.'
+                    : 'Ese día el sanatorio no abre en todo el día y no se ofrecen turnos. Para abrir solo unas horas, usá «Otro horario».'}{' '}
+                Las franjas y los turnos ya cargados no se borran.
             </p>
             {localError || serverError ? <FieldError>{localError ?? serverError}</FieldError> : null}
             <div className="flex flex-wrap gap-[var(--space-2xs)]">

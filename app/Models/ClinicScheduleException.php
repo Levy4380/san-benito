@@ -13,6 +13,7 @@ class ClinicScheduleException extends Model
     protected $fillable = [
         'date',
         'closed',
+        'ranges',
         'opens_at',
         'closes_at',
         'label',
@@ -37,6 +38,7 @@ class ClinicScheduleException extends Model
         return [
             'date' => 'date:Y-m-d',
             'closed' => 'boolean',
+            'ranges' => 'array',
         ];
     }
 }

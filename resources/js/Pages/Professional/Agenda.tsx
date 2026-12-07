@@ -358,13 +358,14 @@ export default function Agenda({
                         all_day: true,
                         opens_at: null,
                         closes_at: null,
+                        ranges: null,
                         reason: 'Enfermedad',
                     },
                 })
             }
         />
     ) : null;
-    /* Configurar horarios: the tabs sit above the list; an open editor replaces both (‹ Volver goes back to its tab). */
+    /* Configurar horarios: the tabs sit above the list; an open editor replaces both (Cancelar goes back to its tab). */
     const sectionBody =
         section === 'config' && !editor ? (
             <>
@@ -474,18 +475,7 @@ export default function Agenda({
             {(section === 'config' && wide) || section === 'pend' ? (
                 <>
                     <ConfirmDialog title={panelTitle} onDismiss={closePanels} kind="workspace" className="md:w-[min(36rem,calc(100vw-3rem))]">
-                        <div className="flex flex-col gap-[var(--space-xs)]">
-                            {editor && section !== null ? (
-                                <button
-                                    type="button"
-                                    className="text-ink-2 hover:text-ink cursor-pointer self-start border-0 bg-transparent p-0 text-sm"
-                                    onClick={() => setEditor(null)}
-                                >
-                                    ‹ Volver
-                                </button>
-                            ) : null}
-                            {sectionBody}
-                        </div>
+                        <div className="flex flex-col gap-[var(--space-xs)]">{sectionBody}</div>
                     </ConfirmDialog>
                 </>
             ) : null}

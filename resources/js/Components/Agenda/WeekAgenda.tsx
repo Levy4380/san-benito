@@ -10,10 +10,10 @@ const DAY_MINUTES = 24 * 60;
 
 export type WeekInterval = { key: string | number; starts_at: string; ends_at: string };
 
-export type WeekBlock = WeekInterval & { title: string; subtitle?: string | null; tone?: 'surgery' };
+export type WeekBlock = WeekInterval & { title: string; subtitle?: string | null; tone?: 'surgery' | 'pending' };
 
 /** Week-only tones. `appointment`: a reservation that blocks (dashed accent); `ok` / `danger`: the preview being placed. */
-export type WeekAgendaBlock = Omit<WeekBlock, 'tone'> & { tone?: 'surgery' | 'appointment' | 'ok' | 'danger' };
+export type WeekAgendaBlock = Omit<WeekBlock, 'tone'> & { tone?: 'surgery' | 'pending' | 'appointment' | 'ok' | 'danger' };
 
 export type WeekFreeSlot = { starts_at: string; ends_at: string; label: string };
 
@@ -352,13 +352,15 @@ export default function WeekAgenda({
                                                             ? 'border-ok bg-status-attended text-status-attended-ink z-[3]'
                                                             : item.tone === 'danger'
                                                               ? 'border-danger bg-status-absent text-status-absent-ink z-[3]'
-                                                              : item.tone === 'appointment'
-                                                                ? 'border-accent text-accent bg-paper border-dashed'
-                                                                : done
-                                                                  ? 'border-rule text-ink-2 bg-[var(--tl-done-bg)]'
-                                                                  : item.tone === 'surgery'
-                                                                    ? 'border-[var(--tl-surgery-border)] bg-[var(--tl-surgery-bg)] text-[var(--tl-surgery-ink)]'
-                                                                    : 'border-[var(--tl-busy-border)] bg-[var(--tl-busy-bg)] text-[var(--tl-busy-ink)]',
+                                                              : item.tone === 'pending'
+                                                                ? 'border-status-pending-ink/40 bg-status-pending text-status-pending-ink z-[3]'
+                                                                : item.tone === 'appointment'
+                                                                  ? 'border-accent text-accent bg-paper border-dashed'
+                                                                  : done
+                                                                    ? 'border-rule text-ink-2 bg-[var(--tl-done-bg)]'
+                                                                    : item.tone === 'surgery'
+                                                                      ? 'border-[var(--tl-surgery-border)] bg-[var(--tl-surgery-bg)] text-[var(--tl-surgery-ink)]'
+                                                                      : 'border-[var(--tl-busy-border)] bg-[var(--tl-busy-bg)] text-[var(--tl-busy-ink)]',
                                                         onBlockSelect &&
                                                             'focus-visible:outline-focus cursor-pointer outline-none hover:brightness-95 focus-visible:outline-2',
                                                     )}

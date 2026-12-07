@@ -12,7 +12,7 @@ const STEP_MAX = 120;
 export type DayTimelineBand = { key: string | number; starts_at: string; ends_at: string };
 
 /** `tone: 'surgery'`: the professional's own surgery (violet), not a reservation (d61). */
-export type DayTimelineBlock = DayTimelineBand & { title: string; subtitle?: string | null; tone?: 'surgery' };
+export type DayTimelineBlock = DayTimelineBand & { title: string; subtitle?: string | null; tone?: 'surgery' | 'pending' };
 
 type Props = {
     /** Y-m-d (institutional wall date) */
@@ -314,9 +314,11 @@ export default function DayTimeline({
                                 'tl-block tl-busy absolute right-[0.35rem] left-[var(--tl-inset)] block min-h-[1.1rem] overflow-hidden rounded-[var(--radius-input)] border px-[0.45rem] py-[0.2rem] text-left text-[length:var(--text-xs)] leading-[1.25]',
                                 now && block.ends_at <= now
                                     ? 'is-done border-rule text-ink-2 bg-[var(--tl-done-bg)]'
-                                    : block.tone === 'surgery'
-                                      ? 'border-[var(--tl-surgery-border)] bg-[var(--tl-surgery-bg)] text-[var(--tl-surgery-ink)]'
-                                      : 'border-[var(--tl-busy-border)] bg-[var(--tl-busy-bg)] text-[var(--tl-busy-ink)]',
+                                    : block.tone === 'pending'
+                                      ? 'border-status-pending-ink/40 bg-status-pending text-status-pending-ink'
+                                      : block.tone === 'surgery'
+                                        ? 'border-[var(--tl-surgery-border)] bg-[var(--tl-surgery-bg)] text-[var(--tl-surgery-ink)]'
+                                        : 'border-[var(--tl-busy-border)] bg-[var(--tl-busy-bg)] text-[var(--tl-busy-ink)]',
                                 onBlockSelect &&
                                     'focus-visible:outline-focus cursor-pointer outline-none hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid',
                             )}

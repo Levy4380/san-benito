@@ -206,6 +206,8 @@ export default function Agenda({
         ends_at: appointment.ends_at,
         title: appointment.patient?.name ?? 'Paciente',
         subtitle: appointment.specialty?.name,
+        /* d95: a reservation waiting to be rescheduled shows orange; tapping it opens it to reschedule. */
+        tone: schedule.pending.some((item) => item.id === appointment.id) ? ('pending' as const) : undefined,
     });
 
     const visit = (query: Record<string, string>) => router.get(basePath, query, { preserveState: true, preserveScroll: true });

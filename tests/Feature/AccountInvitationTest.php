@@ -147,6 +147,65 @@ class AccountInvitationTest extends TestCase
         $this->assertStringContainsString('email=pendiente%40example.com', $mail->actionUrl);
     }
 
+    public function test_the_invitation_mail_is_worded_for_a_patient(): void
+    {
+        [$user, $token] = $this->pendingUser();
+
+        $mail = (new AccountInvitation($token))->toMail($user);
+
+        $this->assertSame('Tu cuenta en el portal de pacientes del Sanatorio San Benito', $mail->subject);
+        $this->assertSame("¡Hola, {$user->name}!", $mail->greeting);
+        $this->assertStringContainsString('portal de pacientes', $mail->introLines[0]);
+        $this->assertStringContainsString('reprogramar', $mail->introLines[1]);
+        $this->assertStringContainsString('7 días', $mail->outroLines[0]);
+        $this->assertStringContainsString('una sola vez', $mail->outroLines[0]);
+    }
+
+    public function test_the_invitation_mail_is_worded_for_a_professional_with_their_title(): void
+    {
+        Notification::fake();
+
+        $professional = $this->makeProfessional(
+            ['email' => 'doctora@example.com', 'password' => null],
+            ['name' => 'Ana Gómez', 'gender' => 'female', 'degree' => 'doctor'],
+        );
+        $user = $professional->user;
+
+        $mail = (new AccountInvitation(Str::random(40)))->toMail($user);
+
+        $this->assertSame('Tu cuenta en el portal de profesionales del Sanatorio San Benito', $mail->subject);
+        $this->assertSame('¡Hola, Dra. Ana Gómez!', $mail->greeting);
+        $this->assertStringContainsString('portal de profesionales', $mail->introLines[0]);
+        $this->assertStringContainsString('agenda', $mail->introLines[1]);
+    }
+
+    public function test_the_mail_layout_has_the_logo_the_blue_button_and_spanish_texts(): void
+    {
+        [$user, $token] = $this->pendingUser();
+
+        $html = (string) (new AccountInvitation($token))->toMail($user)->render();
+
+        $this->assertStringContainsString('images/san-benito-logo.png', $html);
+        $this->assertStringContainsString('#0f55b4', $html);
+        $this->assertStringContainsString('Crear mi contraseña', $html);
+        $this->assertStringContainsString('Todos los derechos reservados', $html);
+        $this->assertStringNotContainsString('All rights reserved', $html);
+    }
+
+    public function test_the_password_reset_mail_is_in_spanish(): void
+    {
+        $user = User::factory()->create();
+
+        $mail = (new \Illuminate\Auth\Notifications\ResetPassword(Str::random(40)))->toMail($user);
+        $html = (string) $mail->render();
+
+        $this->assertSame('Recuperar contraseña', $mail->subject);
+        $this->assertStringContainsString('¡Hola!', $html);
+        $this->assertStringContainsString('vence en 60 minutos', $html);
+        $this->assertStringNotContainsString('Reset Password', $html);
+        $this->assertStringNotContainsString('Regards', $html);
+    }
+
     public function test_an_account_without_password_cannot_log_in(): void
     {
         $user = User::factory()->create(['email' => 'sinclave@example.com', 'password' => null]);

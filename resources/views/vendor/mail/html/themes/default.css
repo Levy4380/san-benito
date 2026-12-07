@@ -15,7 +15,7 @@ body *:not(html):not(style):not(br):not(tr):not(code) {
 
 body {
     -webkit-text-size-adjust: none;
-    background-color: #f1f4f9;
+    background-color: #ffffff;
     color: #131a26;
     height: 100%;
     line-height: 1.5;
@@ -86,7 +86,7 @@ img {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    background-color: #f1f4f9;
+    background-color: #ffffff;
     margin: 0;
     padding: 0;
     width: 100%;
@@ -128,9 +128,9 @@ img {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    background-color: #f1f4f9;
-    border-bottom: 1px solid #f1f4f9;
-    border-top: 1px solid #f1f4f9;
+    background-color: #ffffff;
+    border-bottom: 1px solid #ffffff;
+    border-top: 1px solid #ffffff;
     margin: 0;
     padding: 0;
     width: 100%;
@@ -140,7 +140,7 @@ img {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 570px;
-    background-color: #fcfdff;
+    background-color: #ffffff;
     border: 1px solid #d9dee7;
     border-radius: 8px;
     margin: 0 auto;
@@ -233,7 +233,7 @@ img {
 .button {
     -webkit-text-size-adjust: none;
     border-radius: 6px;
-    color: #fcfdff;
+    color: #ffffff;
     display: inline-block;
     overflow: hidden;
     text-decoration: none;
@@ -246,7 +246,7 @@ img {
     border-left: 24px solid #0f55b4;
     border-right: 24px solid #0f55b4;
     border-top: 12px solid #0f55b4;
-    color: #fcfdff;
+    color: #ffffff;
     font-weight: 600;
 }
 

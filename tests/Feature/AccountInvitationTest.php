@@ -185,7 +185,7 @@ class AccountInvitationTest extends TestCase
 
         $html = (string) (new AccountInvitation($token))->toMail($user)->render();
 
-        $this->assertStringContainsString('images/san-benito-logo.png', $html);
+        $this->assertStringContainsString('images/san-benito-logo-mail.png', $html);
         $this->assertStringContainsString('#0f55b4', $html);
         $this->assertStringContainsString('Crear mi contraseña', $html);
         $this->assertStringContainsString('Todos los derechos reservados', $html);

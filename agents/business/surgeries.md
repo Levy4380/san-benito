@@ -95,7 +95,7 @@ Contadores = totales de la sección. `surgeryNavCounts` global si el user tiene 
 
 Parity de nav/UI con staff: mismo patrón de grupo + 4 hijos + counts + headers/chrome/botones. **Única diferencia de copy del grupo:** label **«Mis Cirugías»** (no «Cirugías»). Paths bajo `/profesional/cirugias…`. `groupForPath` / active state reconocen el prefijo portal. Agenda de turnos sigue en `/profesional/agenda` (fuera de este recurso).
 
-Grupo en `portalNav`: `label: 'Mis Cirugías'`, `permission: own.surgeries.view`, `href: '/profesional/cirugias'`, mismos 4 hijos (Pendientes / Solicitadas / Aprobadas / Historial) con `?section=` y counts scoped a `professional_id` del actor vía la misma prop `surgeryNavCounts` cuando tiene `own.surgeries.view` (patient sigue `null`; staff global con `catalog.view`).
+Grupo en `portalNav`: `label: 'Mis Cirugías'`, `permission: own.surgeries.view`, sin `href` (solo acordeón, sin link ni «Calendario» en sidebar ni en el menú mobile, d93), mismos 4 hijos (Pendientes / Solicitadas / Aprobadas / Historial) con `?section=` y counts scoped a `professional_id` del actor vía la misma prop `surgeryNavCounts` cuando tiene `own.surgeries.view` (patient sigue `null`; staff global con `catalog.view`).
 
 `GET /profesional/cirugias?section=pending|requested|approved|history`. Default `pending`. Redirect post-alta: Particular → `approved`; obra social → `pending`.
 

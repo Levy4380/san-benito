@@ -193,15 +193,6 @@ function MoreList({ entries, path, url, counts }: { entries: NavEntry[]; path: s
 
                     return (
                         <MoreGroup key={item.id} label={item.label}>
-                            {item.href ? (
-                                <MoreLink
-                                    href={item.href}
-                                    active={path === item.href}
-                                    icon={<item.icon className="size-[1.1rem] shrink-0" aria-hidden />}
-                                >
-                                    Calendario
-                                </MoreLink>
-                            ) : null}
                             {item.children.map((child) =>
                                 'section' in child ? (
                                     <MoreLink

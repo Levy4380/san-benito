@@ -15,7 +15,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Buscador del paciente (d83): sus turnos y sus cirugías, pasados y futuros, por Doctor, Fecha o Especialidad.
+ * Buscador del paciente (d83): sus turnos y sus cirugías, pasados y futuros, por Doctor, Fecha, Especialidad o Futuros (d103).
  * Reemplaza «Historial de turnos»; los resultados siempre quedan acotados al paciente que busca.
  */
 class SearchController extends Controller
@@ -24,7 +24,7 @@ class SearchController extends Controller
     {
         $patient = $patients->forUser($request->user());
         $by = SearchCriteria::patientBy($request);
-        $filters = $this->filters($request);
+        $filters = [...$this->filters($request), 'upcoming' => $by === 'upcoming'];
 
         return Inertia::render('Patient/AppointmentSearch', [
             'appointments' => $by === null
@@ -50,6 +50,7 @@ class SearchController extends Controller
         $insurance = $request->string('health_insurance_id')->toString();
         $filters = [
             ...$this->filters($request),
+            'upcoming' => $by === 'upcoming',
             'q' => '',
             'health_insurance_id' => $insurance === 'particular' ? 'particular' : ((int) $insurance ?: null),
             'status' => null,

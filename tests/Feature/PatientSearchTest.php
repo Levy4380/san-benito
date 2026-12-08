@@ -146,6 +146,65 @@ class PatientSearchTest extends TestCase
                 ->where('surgeries.data.0.patient_id', $patient->id));
     }
 
+    public function test_upcoming_lists_only_own_appointments_that_have_not_started_nearest_first(): void
+    {
+        $patient = $this->makePatient();
+        $other = $this->makePatient();
+        $professional = $this->makeProfessional();
+        $soon = now()->addDays(1)->setTime(10, 0);
+        $later = now()->addDays(6)->setTime(10, 0);
+
+        $this->appointmentFor($patient->id, $professional->id, now()->subDays(2)->setTime(10, 0));
+        $this->appointmentFor($patient->id, $professional->id, $later);
+        $this->appointmentFor($patient->id, $professional->id, $soon);
+        $this->appointmentFor($other->id, $professional->id, $soon->copy()->addHour());
+
+        $this->actingAs($patient->user)
+            ->get('/paciente/buscar/mis-turnos?by=upcoming')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('by', 'upcoming')
+                ->has('appointments.data', 2)
+                ->where('appointments.data.0.starts_at', $soon->format('Y-m-d H:i:s'))
+                ->where('appointments.data.1.starts_at', $later->format('Y-m-d H:i:s')));
+    }
+
+    public function test_upcoming_surgeries_skip_past_and_undated_ones(): void
+    {
+        $patient = $this->makePatient();
+        $other = $this->makePatient();
+        $professional = $this->makeProfessional();
+        $future = now()->addDays(4)->setTime(9, 0);
+        $past = now()->subDays(4)->setTime(9, 0);
+
+        foreach ([$future, $past] as $starts) {
+            Surgery::factory()->create([
+                'patient_id' => $patient->id,
+                'professional_id' => $professional->id,
+                'status' => SurgeryStatus::Scheduled,
+                'starts_at' => $starts,
+                'ends_at' => $starts->copy()->addHours(2),
+            ]);
+        }
+        Surgery::factory()->create(['patient_id' => $patient->id, 'professional_id' => $professional->id]);
+        Surgery::factory()->create([
+            'patient_id' => $other->id,
+            'professional_id' => $professional->id,
+            'status' => SurgeryStatus::Scheduled,
+            'starts_at' => $future,
+            'ends_at' => $future->copy()->addHours(2),
+        ]);
+
+        $this->actingAs($patient->user)
+            ->get('/paciente/buscar/mis-cirugias?by=upcoming')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('by', 'upcoming')
+                ->has('surgeries.data', 1)
+                ->where('surgeries.data.0.patient_id', $patient->id)
+                ->where('surgeries.data.0.starts_at', fn ($value) => Carbon::parse($value)->eq($future)));
+    }
+
     public function test_other_roles_cannot_open_the_patient_buscador(): void
     {
         $professional = $this->makeProfessional();

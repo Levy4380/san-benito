@@ -186,6 +186,11 @@ class AdminSurgeryService
             $query->whereDate('starts_at', $filters['date']);
         }
 
+        if (! empty($filters['upcoming'])) {
+            // Futuros (d103): cirugías con fecha que todavía no empezó; las que no tienen fecha no entran.
+            $query->whereNotNull('starts_at')->where('starts_at', '>', now())->reorder()->orderBy('starts_at')->orderBy('id');
+        }
+
         if ($section === 'approved') {
             $status = $filters['status'] ?? null;
 

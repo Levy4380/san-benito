@@ -41,7 +41,10 @@ export type AppointmentSearchProps = {
     specialties: Specialty[];
 };
 
-function fixedKey(by: SearchCriterion): keyof AppointmentFilters {
+function fixedKey(by: SearchCriterion): keyof AppointmentFilters | null {
+    if (by === 'upcoming') {
+        return null;
+    }
     if (by === 'professional') {
         return 'professional_id';
     }
@@ -62,6 +65,9 @@ function lockedLabel(
     patients: PatientRecord[] | undefined,
     specialties: Specialty[],
 ): string {
+    if (by === 'upcoming') {
+        return 'Futuros';
+    }
     if (by === 'date') {
         return filters.date ? formatDateLabel(filters.date).replace(/^./, (letter) => letter.toUpperCase()) : '';
     }
@@ -113,6 +119,11 @@ export default function AppointmentSearchPanel({
 
     /* d79: the X (or another «Buscar por») goes back to the start step with that criterion open. */
     const restart = (key: SearchCriterion | null) => {
+        if (key === 'upcoming') {
+            router.get(PATH, { by: 'upcoming' }, { preserveState: true });
+
+            return;
+        }
         setStartWith(key);
         router.get(PATH, {}, { preserveState: true });
     };
@@ -188,6 +199,7 @@ export default function AppointmentSearchPanel({
                         options={startOptions}
                         initial={startWith}
                         onSearch={(key, value) => router.get(PATH, { by: key, [PARAM[key]]: value }, { preserveState: true })}
+                        onText={(key) => router.get(PATH, { by: key }, { preserveState: true })}
                     />
                 ) : null}
 
@@ -206,7 +218,7 @@ export default function AppointmentSearchPanel({
                                     flush
                                     className="min-w-0"
                                 >
-                                    <LockedSearchInput id="locked-primary" value={display} onClear={() => restart(by)} />
+                                    <LockedSearchInput id="locked-primary" value={display} onClear={() => restart(by === 'upcoming' ? null : by)} />
                                     <input type="hidden" name="by" value={by} />
                                     {by === 'date' ? <input type="hidden" name="date" value={filters.date ?? ''} /> : null}
                                     {by === 'professional' ? (
@@ -275,7 +287,7 @@ export default function AppointmentSearchPanel({
                         >
                             <ListSummary page={appointments} label="turnos" />
                             {appointments.data.length === 0 ? (
-                                <Empty>No hay turnos con esos filtros.</Empty>
+                                <Empty>{by === 'upcoming' ? 'No tenés turnos futuros con esos filtros.' : 'No hay turnos con esos filtros.'}</Empty>
                             ) : (
                                 <AppointmentTable appointments={appointments.data} onOpen={setOpenId} />
                             )}

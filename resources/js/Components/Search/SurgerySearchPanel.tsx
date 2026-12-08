@@ -58,6 +58,9 @@ function lockedLabel(
     specialties: Specialty[],
     healthInsurances: HealthInsurance[],
 ): string {
+    if (by === 'upcoming') {
+        return 'Futuros';
+    }
     if (by === 'date') {
         return filters.date ?? '';
     }
@@ -112,8 +115,8 @@ export default function SurgerySearchPanel({
 
     /* d79/d81: the X (or another «Buscar por») goes back to that criterion: its own step, or the results for text. */
     const restart = (key: SearchCriterion | null) => {
-        if (key === 'patient') {
-            router.get(path, { by: 'patient' }, { preserveState: true });
+        if (key === 'patient' || key === 'upcoming') {
+            router.get(path, { by: key }, { preserveState: true });
 
             return;
         }
@@ -230,7 +233,11 @@ export default function SurgerySearchPanel({
                                         flush
                                         className={ownPatient ? 'min-w-0' : 'min-w-0 flex-1'}
                                     >
-                                        <LockedSearchInput id="locked-primary" value={display} onClear={() => restart(by)} />
+                                        <LockedSearchInput
+                                            id="locked-primary"
+                                            value={display}
+                                            onClear={() => restart(by === 'upcoming' ? null : by)}
+                                        />
                                         {by === 'date' ? <input type="hidden" name="date" value={filters.date ?? ''} /> : null}
                                         {by === 'professional' ? (
                                             <input type="hidden" name="professional_id" value={String(filters.professional_id ?? '')} />
@@ -322,7 +329,13 @@ export default function SurgerySearchPanel({
                         {waitingForText ? (
                             <Empty>Escribí un nombre o DNI para buscar.</Empty>
                         ) : surgeries.data.length === 0 ? (
-                            <Empty>{hasFilters ? 'No hay cirugías con esos filtros.' : 'No hay cirugías en esta sección.'}</Empty>
+                            <Empty>
+                                {by === 'upcoming'
+                                    ? 'No tenés cirugías futuras con esos filtros.'
+                                    : hasFilters
+                                      ? 'No hay cirugías con esos filtros.'
+                                      : 'No hay cirugías en esta sección.'}
+                            </Empty>
                         ) : (
                             <SurgeryTable surgeries={surgeries.data} section="search" basePath={basePath} onOpen={onOpen} {...rowActions} />
                         )}

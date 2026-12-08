@@ -264,6 +264,23 @@ class AdminSurgeryService
             ->get();
     }
 
+    /**
+     * d101: las próximas cirugías programadas del paciente que todavía no terminaron (home del paciente).
+     *
+     * @return Collection<int, Surgery>
+     */
+    public function nextScheduledForPatient(Patient $patient, int $limit = 5): Collection
+    {
+        return Surgery::query()
+            ->with(['professional.specialties', 'healthInsurance'])
+            ->where('patient_id', $patient->id)
+            ->where('status', SurgeryStatus::Scheduled)
+            ->where('ends_at', '>', now())
+            ->orderBy('starts_at')
+            ->limit($limit)
+            ->get();
+    }
+
     public function scheduledToday(int $limit = 3): Collection
     {
         return Surgery::query()

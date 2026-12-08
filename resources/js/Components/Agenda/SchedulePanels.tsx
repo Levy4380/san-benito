@@ -756,10 +756,10 @@ export function AgendaSettingsPanel({ url, slotMinutes, visibleSlots }: { url: s
                 </NativeSelect>
             </Field>
             <Field
-                label="Turnos que ve el paciente por día"
+                label="Turnos libres que se ofrecen por día"
                 htmlFor="agenda-visible-slots"
                 error={errors.patient_visible_slots}
-                hint="Al reservar, el paciente ve solo los más tempranos libres de cada día."
+                hint="Limita la oferta de turnos libres para evitar agendas fragmentadas: se ofrecen solo los más tempranos de cada día."
             >
                 <TextInput
                     id="agenda-visible-slots"
@@ -772,7 +772,7 @@ export function AgendaSettingsPanel({ url, slotMinutes, visibleSlots }: { url: s
                 />
             </Field>
             <p className="text-ink-2 m-0 text-sm">
-                {`Turnos de ${data.slot_duration_minutes} min. El paciente ve ${data.patient_visible_slots === 1 ? 'el primer turno libre' : `los ${data.patient_visible_slots} primeros turnos libres`} de cada día.`}
+                {`Turnos de ${data.slot_duration_minutes} min. Se ofrece${data.patient_visible_slots === 1 ? ' solo el primer turno libre' : `n los ${data.patient_visible_slots} primeros turnos libres`} de cada día.`}
             </p>
             <div className="flex flex-wrap gap-[var(--space-2xs)]">
                 <Btn

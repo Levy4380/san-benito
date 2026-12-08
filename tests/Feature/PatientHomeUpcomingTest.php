@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\SurgeryStatus;
 use App\Models\Appointment;
+use App\Models\Surgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\Concerns\CreatesDomainUsers;
@@ -67,5 +69,39 @@ class PatientHomeUpcomingTest extends TestCase
                 ->where('upcoming.2.id', $created['2026-12-10 09:00:00']->id)
                 ->where('upcoming.3.id', $created['2026-12-20 09:00:00']->id)
                 ->where('upcoming.4.id', $created['2026-12-30 10:00:00']->id));
+    }
+
+    public function test_home_also_sends_own_scheduled_surgeries_not_yet_over(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-07 15:00:00'));
+        $patient = $this->makePatient();
+        $other = $this->makePatient();
+        $professional = $this->makeProfessional();
+
+        $future = $this->surgery($patient->id, $professional->id, '2026-12-10 09:00:00', SurgeryStatus::Scheduled);
+        $this->surgery($patient->id, $professional->id, '2026-12-05 09:00:00', SurgeryStatus::Scheduled);
+        $this->surgery($other->id, $professional->id, '2026-12-11 09:00:00', SurgeryStatus::Scheduled);
+        $this->surgery($patient->id, $professional->id, null, SurgeryStatus::ToSchedule);
+
+        $this->actingAs($patient->user)
+            ->get('/paciente')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Patient/Home')
+                ->has('surgeries', 1)
+                ->where('surgeries.0.id', $future->id));
+    }
+
+    private function surgery(int $patientId, int $professionalId, ?string $startsAt, SurgeryStatus $status): Surgery
+    {
+        $start = $startsAt ? Carbon::parse($startsAt) : null;
+
+        return Surgery::factory()->create([
+            'patient_id' => $patientId,
+            'professional_id' => $professionalId,
+            'status' => $status,
+            'starts_at' => $start,
+            'ends_at' => $start?->copy()->addHours(2),
+        ]);
     }
 }

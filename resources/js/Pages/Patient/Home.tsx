@@ -49,7 +49,7 @@ export default function PatientHome({ upcoming }: Props) {
                         }
                     >
                         {upcoming.length === 0 ? (
-                            <Empty>Esta semana no tenés ningún turno.</Empty>
+                            <Empty>No tenés turnos próximos.</Empty>
                         ) : (
                             <HomeUpcomingList>
                                 {upcoming.map((appointment) => (

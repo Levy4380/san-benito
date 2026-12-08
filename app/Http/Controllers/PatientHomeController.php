@@ -17,7 +17,7 @@ class PatientHomeController extends Controller
         $patient = $patients->forUser($request->user());
 
         return Inertia::render('Patient/Home', [
-            'upcoming' => $appointments->upcomingThisWeekForPatient($patient),
+            'upcoming' => $appointments->nextForPatient($patient),
         ]);
     }
 }

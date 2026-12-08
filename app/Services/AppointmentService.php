@@ -316,9 +316,14 @@ class AppointmentService
     /**
      * @return Collection<int, Appointment>
      */
-    public function upcomingThisWeekForPatient(Patient $patient): Collection
+    public function nextForPatient(Patient $patient, int $limit = 5): Collection
     {
-        return $this->upcomingThisWeek(Appointment::query()->forPatient($patient));
+        return Appointment::query()
+            ->forPatient($patient)
+            ->upcoming()
+            ->with(['professional.specialties', 'patient.user', 'specialty'])
+            ->limit($limit)
+            ->get();
     }
 
     /**

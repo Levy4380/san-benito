@@ -102,5 +102,6 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d98 | El horario del sanatorio es la autoridad máxima: no se cargan horarios ni excepciones de un profesional en días (ni fuera de las franjas) en que el sanatorio está cerrado | [availability.md](availability.md) |
 | d99 | Mails con la identidad del portal: tema azul `#0f55b4` con logo + nombre, textos en español (`lang/es.json`, incluido «Recuperar contraseña») y la invitación de alta con texto distinto para paciente, profesional («Dr./Dra.» según género) y staff | [permissions.md](permissions.md) |
 | d100 | Un sobreturno que se mueve o se cancela libera su franja corta: no quedan franjas sueltas que ofrecen «Asignar turno» fuera del horario | [availability.md](availability.md) |
+| d101 | Home del paciente: listado de sus próximos 5 turnos y cirugías programadas juntos, por fecha (sin límite de semana) | [appointments.md](appointments.md) |
 
 

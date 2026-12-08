@@ -104,5 +104,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d100 | Un sobreturno que se mueve o se cancela libera su franja corta: no quedan franjas sueltas que ofrecen «Asignar turno» fuera del horario | [availability.md](availability.md) |
 | d101 | Home del paciente: listado de sus próximos 5 turnos y cirugías programadas juntos, por fecha (sin límite de semana) | [appointments.md](appointments.md) |
 | d102 | La duración del turno en «Configurar agenda» es un selector con opciones fijas de 20 a 60 min en pasos de 5 (backend valida lo mismo, también al crear profesional) | [availability.md](availability.md) |
-
-
+| d103 | Buscador del paciente (Mis turnos y Mis cirugías): opción «Futuros», lista de una lo programado que todavía no pasó | [appointments.md](appointments.md) |

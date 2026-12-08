@@ -60,7 +60,7 @@ final class SearchCriteria
     }
 
     /**
-     * Patient's own Buscador (turnos y cirugías): Doctor, Fecha o Especialidad. The patient is always the actor.
+     * Patient's own Buscador (turnos y cirugías): Doctor, Fecha, Especialidad o Futuros (d103, sin valor propio). The patient is always the actor.
      */
     public static function patientBy(Request $request): ?string
     {
@@ -70,6 +70,7 @@ final class SearchCriteria
             'date' => $request->filled('date'),
             'professional' => $request->integer('professional_id') > 0,
             'specialty' => $request->integer('specialty_id') > 0,
+            'upcoming' => true,
             default => false,
         };
 

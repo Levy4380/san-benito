@@ -6,14 +6,26 @@ import Results from '@/Components/Surfaces/Results';
 import { choiceTileClass, focusVisibleClass } from '@/lib/clinico-control';
 import { addDays, todayKey } from '@/lib/datetime';
 import { cn } from '@/lib/utils';
-import { BadgeCheck, CalendarDays, HeartPulse, List, Search, Shield, Stethoscope, UserRound, UserSearch, type LucideIcon } from 'lucide-react';
+import {
+    BadgeCheck,
+    CalendarClock,
+    CalendarDays,
+    HeartPulse,
+    List,
+    Search,
+    Shield,
+    Stethoscope,
+    UserRound,
+    UserSearch,
+    type LucideIcon,
+} from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 /**
  * Criteria of the buscadores (d49, d79). `name` = profesional por nombre o matrícula; `person` = paciente por
  * nombre, DNI o correo; `all` = «Ver todos» (no fixed criterion, everything goes to Refinar).
  */
-export type SearchCriterion = 'date' | 'professional' | 'patient' | 'specialty' | 'insurance' | 'name' | 'person' | 'all';
+export type SearchCriterion = 'date' | 'professional' | 'patient' | 'specialty' | 'insurance' | 'upcoming' | 'name' | 'person' | 'all';
 
 export type SearchCriterionOption = {
     key: SearchCriterion;
@@ -40,11 +52,13 @@ export const appointmentCriteria = (includeProfessional: boolean, includePatient
     { key: 'specialty', label: 'Especialidad', icon: HeartPulse },
 ];
 
-/** The patient's own Buscador (d83), turnos and cirugías: Doctor, Fecha o Especialidad. */
+/** The patient's own Buscador (d83), turnos and cirugías: Doctor, Fecha, Especialidad o Futuros. */
 export const patientOwnCriteria: SearchCriterionOption[] = [
     { key: 'professional', label: 'Doctor', icon: Stethoscope },
     { key: 'date', label: 'Fecha', icon: CalendarDays },
     { key: 'specialty', label: 'Especialidad', icon: HeartPulse },
+    /* d103: «Futuros» no pide valor: lista de una los turnos/cirugías que todavía no pasaron. */
+    { key: 'upcoming', label: 'Futuros', icon: CalendarClock, text: true },
 ];
 
 export const surgeryCriteria = (includeProfessional: boolean): SearchCriterionOption[] => [

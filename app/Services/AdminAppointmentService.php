@@ -39,6 +39,11 @@ class AdminAppointmentService
             $query->whereDate('starts_at', $filters['date']);
         }
 
+        if (! empty($filters['upcoming'])) {
+            // Futuros (d103): todavía no empezaron (zona horaria de la app), el más próximo primero.
+            $query->where('starts_at', '>', now())->reorder('starts_at');
+        }
+
         return $query->paginate(25)->withQueryString();
     }
 

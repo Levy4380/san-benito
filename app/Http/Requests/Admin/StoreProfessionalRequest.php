@@ -44,7 +44,7 @@ class StoreProfessionalRequest extends FormRequest
             'health_insurance_ids' => ['sometimes', 'array'],
             'health_insurance_ids.*' => ['integer', 'distinct', 'exists:health_insurances,id'],
             'phone' => ['nullable', 'string', 'max:32'],
-            'slot_duration_minutes' => ['nullable', 'integer', 'min:5', 'max:120'],
+            'slot_duration_minutes' => ['nullable', 'integer', Rule::in(range(20, 60, 5))],
         ];
     }
 

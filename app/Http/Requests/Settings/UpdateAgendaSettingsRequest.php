@@ -5,8 +5,9 @@ namespace App\Http\Requests\Settings;
 use App\Enums\Permission;
 use App\Models\Professional;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
-/** d91: «Configurar agenda», own (`PATCH /agenda/settings`) or staff (`PATCH /professionals/{professional}/agenda/settings`). */
+/** d91 (duración: d102, selector de 20 a 60 en pasos de 5): «Configurar agenda», own (`PATCH /agenda/settings`) or staff (`PATCH /professionals/{professional}/agenda/settings`). */
 class UpdateAgendaSettingsRequest extends FormRequest
 {
     public function authorize(): bool
@@ -24,7 +25,7 @@ class UpdateAgendaSettingsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'slot_duration_minutes' => ['required', 'integer', 'min:5', 'max:120'],
+            'slot_duration_minutes' => ['required', 'integer', Rule::in(range(20, 60, 5))],
             'patient_visible_slots' => ['required', 'integer', 'min:1', 'max:20'],
         ];
     }

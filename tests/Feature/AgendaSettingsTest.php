@@ -81,6 +81,24 @@ class AgendaSettingsTest extends TestCase
         $this->assertSame(3, $professional->fresh()->patient_visible_slots);
     }
 
+    public function test_slot_duration_only_accepts_the_preset_options_from_20_to_60_in_steps_of_5(): void
+    {
+        $professional = $this->makeProfessional();
+
+        foreach ([0, 15, 19, 22, 61, 65, 120] as $invalid) {
+            $this->actingAs($professional->user)
+                ->patch('/agenda/settings', ['slot_duration_minutes' => $invalid, 'patient_visible_slots' => 3])
+                ->assertSessionHasErrors(['slot_duration_minutes']);
+        }
+
+        foreach (range(20, 60, 5) as $valid) {
+            $this->actingAs($professional->user)
+                ->patch('/agenda/settings', ['slot_duration_minutes' => $valid, 'patient_visible_slots' => 3])
+                ->assertSessionHasNoErrors();
+            $this->assertSame($valid, $professional->fresh()->slot_duration_minutes);
+        }
+    }
+
     public function test_staff_saves_another_professionals_settings_and_others_cannot(): void
     {
         $professional = $this->makeProfessional();

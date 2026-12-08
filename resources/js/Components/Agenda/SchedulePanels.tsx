@@ -1,6 +1,7 @@
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import FieldError from '@/Components/Form/FieldError';
+import NativeSelect from '@/Components/Form/NativeSelect';
 import TextInput from '@/Components/Form/TextInput';
 import Time24 from '@/Components/Form/Time24';
 import { clinicHours, useClinic } from '@/lib/clinic';
@@ -714,6 +715,11 @@ export function dayExceptionDraft(date: string, exceptions: ScheduleException[],
     };
 }
 
+/** d102: preset turno durations (20–60 in steps of 5); a legacy saved value outside the list stays selectable. */
+const SLOT_DURATION_OPTIONS = Array.from({ length: 9 }, (_, index) => 20 + index * 5);
+const slotDurationOptions = (current: number): number[] =>
+    SLOT_DURATION_OPTIONS.includes(current) ? SLOT_DURATION_OPTIONS : [...SLOT_DURATION_OPTIONS, current].sort((a, b) => a - b);
+
 /**
  * «Configurar agenda» (d91): turno duration and how many of the earliest slots of each day a patient is offered.
  * Changing the duration does not touch saved rules or reservations (d20).
@@ -737,16 +743,17 @@ export function AgendaSettingsPanel({ url, slotMinutes, visibleSlots }: { url: s
                 error={errors.slot_duration_minutes}
                 hint="No cambia los turnos ya reservados."
             >
-                <TextInput
+                <NativeSelect
                     id="agenda-slot-minutes"
-                    type="number"
-                    inputMode="numeric"
-                    min={5}
-                    max={120}
-                    step={5}
                     value={data.slot_duration_minutes}
                     onChange={(event) => setData('slot_duration_minutes', Number(event.target.value))}
-                />
+                >
+                    {slotDurationOptions(slotMinutes).map((minutes) => (
+                        <option key={minutes} value={minutes}>
+                            {minutes} min
+                        </option>
+                    ))}
+                </NativeSelect>
             </Field>
             <Field
                 label="Turnos que ve el paciente por día"

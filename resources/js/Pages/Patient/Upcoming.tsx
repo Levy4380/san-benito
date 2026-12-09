@@ -4,6 +4,7 @@ import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
 import { Btn } from '@/Components/Form/Btn';
 import Empty from '@/Components/Surfaces/Empty';
+import Results, { ResultList } from '@/Components/Surfaces/Results';
 import SurgeryDetailDialog from '@/Components/Surgeries/SurgeryDetailDialog';
 import { dayHeading, wallTime } from '@/lib/datetime';
 import { cn } from '@/lib/utils';
@@ -81,56 +82,59 @@ export default function PatientUpcoming({ appointments, surgeries, patient }: Pr
             <Head title="Próximos" />
             <PageScreen header={<PageHeader title="Próximos" crumbs={crumbs} />}>
                 <StageCard>
-                    <div className="mb-[var(--space-xs)] flex flex-wrap items-center gap-x-[1rem] gap-y-[0.25rem] text-sm">
-                        <Legend tone="appointment" label="Turnos" />
-                        <Legend tone="surgery" label="Cirugías" />
-                    </div>
-                    {items.length === 0 ? (
-                        <Empty>{patient ? 'Este paciente no tiene turnos ni cirugías próximos.' : 'No tenés turnos ni cirugías próximos.'}</Empty>
-                    ) : (
-                        <ul
-                            aria-label="Turnos y cirugías próximos"
-                            className="m-0 grid min-h-0 flex-1 list-none content-start gap-[0.6rem] overflow-y-auto p-0 md:grid-cols-2 xl:grid-cols-3"
-                        >
-                            {items.map((item) => (
-                                <li key={item.key} className="border-rule bg-paper overflow-hidden rounded-[var(--radius-card)] border">
+                    <Results>
+                        <div data-band="" className="flex flex-wrap items-center gap-x-[1rem] gap-y-[0.25rem] text-sm">
+                            <Legend tone="appointment" label="Turnos" />
+                            <Legend tone="surgery" label="Cirugías" />
+                        </div>
+                        {items.length === 0 ? (
+                            <Empty>{patient ? 'Este paciente no tiene turnos ni cirugías próximos.' : 'No tenés turnos ni cirugías próximos.'}</Empty>
+                        ) : (
+                            <ResultList role="list" aria-label="Turnos y cirugías próximos" className="md:grid-cols-2 xl:grid-cols-3">
+                                {items.map((item) => (
                                     <div
-                                        className={cn(
-                                            'flex items-baseline justify-between gap-[0.5rem] px-[0.75rem] py-[0.6rem] text-[0.95rem] font-semibold tracking-[0.02em] uppercase',
-                                            toneBand[item.kind],
-                                        )}
+                                        role="listitem"
+                                        key={item.key}
+                                        className="border-rule bg-paper-2 overflow-hidden rounded-[var(--radius-card)] border"
                                     >
-                                        <span className="min-w-0 truncate">{dayHeading(item.starts_at)}</span>
-                                        <span className="shrink-0 font-mono text-[1.15rem] leading-none tabular-nums">
-                                            {wallTime(item.starts_at)} — {wallTime(item.ends_at)}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-end justify-between gap-[0.5rem] px-[0.75rem] py-[0.7rem]">
-                                        <div className="grid min-w-0 gap-[0.2rem]">
-                                            <span className="font-display text-ink truncate text-[length:var(--text-md)] font-semibold">
-                                                {item.title}
-                                            </span>
-                                            {item.lines.map((line) => (
-                                                <span key={line} className="text-ink-2 truncate text-[0.8125rem]">
-                                                    {line}
-                                                </span>
-                                            ))}
-                                        </div>
-                                        <Btn
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => setOpenKey(item.key)}
-                                            aria-haspopup="dialog"
-                                            aria-label={`Info del ${item.kind === 'surgery' ? 'cirugía' : 'turno'} del ${dayHeading(item.starts_at)}`}
+                                        <div
+                                            className={cn(
+                                                'flex items-baseline justify-between gap-[0.5rem] px-[0.75rem] py-[0.6rem] text-[0.95rem] font-semibold tracking-[0.02em] uppercase',
+                                                toneBand[item.kind],
+                                            )}
                                         >
-                                            <Info className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                            Info
-                                        </Btn>
+                                            <span className="min-w-0 truncate">{dayHeading(item.starts_at)}</span>
+                                            <span className="shrink-0 font-mono text-[1.15rem] leading-none tabular-nums">
+                                                {wallTime(item.starts_at)} — {wallTime(item.ends_at)}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-end justify-between gap-[0.5rem] px-[0.75rem] py-[0.7rem]">
+                                            <div className="grid min-w-0 gap-[0.2rem]">
+                                                <span className="font-display text-ink truncate text-[length:var(--text-md)] font-semibold">
+                                                    {item.title}
+                                                </span>
+                                                {item.lines.map((line) => (
+                                                    <span key={line} className="text-ink-2 truncate text-[0.8125rem]">
+                                                        {line}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                            <Btn
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => setOpenKey(item.key)}
+                                                aria-haspopup="dialog"
+                                                aria-label={`Info del ${item.kind === 'surgery' ? 'cirugía' : 'turno'} del ${dayHeading(item.starts_at)}`}
+                                            >
+                                                <Info className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                                Info
+                                            </Btn>
+                                        </div>
                                     </div>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
+                                ))}
+                            </ResultList>
+                        )}
+                    </Results>
                 </StageCard>
             </PageScreen>
             {open?.appointment ? <AppointmentDetailDialog appointment={open.appointment} onDismiss={() => setOpenKey(null)} /> : null}

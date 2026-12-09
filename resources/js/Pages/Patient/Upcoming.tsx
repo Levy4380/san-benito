@@ -90,16 +90,16 @@ export default function PatientUpcoming({ appointments, surgeries, patient }: Pr
                         {items.length === 0 ? (
                             <Empty>{patient ? 'Este paciente no tiene turnos ni cirugías próximos.' : 'No tenés turnos ni cirugías próximos.'}</Empty>
                         ) : (
-                            <ResultList role="list" aria-label="Turnos y cirugías próximos" className="md:grid-cols-2 xl:grid-cols-3">
+                            <ResultList role="list" aria-label="Turnos y cirugías próximos" className="auto-rows-max md:grid-cols-2 xl:grid-cols-3">
                                 {items.map((item) => (
                                     <div
                                         role="listitem"
                                         key={item.key}
-                                        className="border-rule bg-paper-2 overflow-hidden rounded-[var(--radius-card)] border"
+                                        className="border-rule bg-paper-2 min-h-fit rounded-[var(--radius-card)] border"
                                     >
                                         <div
                                             className={cn(
-                                                'flex items-baseline justify-between gap-[0.5rem] px-[0.75rem] py-[0.6rem] text-[0.95rem] font-semibold tracking-[0.02em] uppercase',
+                                                'flex items-baseline justify-between gap-[0.5rem] rounded-t-[calc(var(--radius-card)-1px)] px-[0.75rem] py-[0.6rem] text-[0.95rem] font-semibold tracking-[0.02em] uppercase',
                                                 toneBand[item.kind],
                                             )}
                                         >

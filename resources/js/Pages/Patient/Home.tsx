@@ -61,9 +61,9 @@ export default function PatientHome({ upcoming, surgeries }: Props) {
                     <HomeUpcoming
                         actions={
                             <Btn variant="outline" size="sm" asChild>
-                                <Link href="/paciente/buscar/mis-turnos?by=upcoming">
+                                <Link href="/paciente/mis-turnos">
                                     <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                    Ver turnos
+                                    Ver próximos
                                 </Link>
                             </Btn>
                         }

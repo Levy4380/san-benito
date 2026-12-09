@@ -387,20 +387,25 @@ export function RangesFields({
             <legend className="mb-[var(--space-2xs)] p-0 text-sm font-medium">{legend}</legend>
             {ranges.map((range, index) => (
                 <div key={index} className="flex items-end gap-[var(--space-2xs)]">
-                    <Field label="Desde" htmlFor={`${idPrefix}-from-${index}`} flush className="min-w-0 flex-1">
-                        <Time24
-                            id={`${idPrefix}-from-${index}`}
-                            value={range.start}
-                            onChange={(value) => onChange(ranges.map((item, position) => (position === index ? { ...item, start: value } : item)))}
-                        />
-                    </Field>
-                    <Field label="Hasta" htmlFor={`${idPrefix}-to-${index}`} flush className="min-w-0 flex-1">
-                        <Time24
-                            id={`${idPrefix}-to-${index}`}
-                            value={range.end}
-                            onChange={(value) => onChange(ranges.map((item, position) => (position === index ? { ...item, end: value } : item)))}
-                        />
-                    </Field>
+                    {/* Celular: Desde y Hasta uno sobre otro, así los selectores de hora no se salen del modal. */}
+                    <div className="grid min-w-0 flex-1 grid-cols-1 gap-[var(--space-2xs)] sm:grid-cols-2">
+                        <Field label="Desde" htmlFor={`${idPrefix}-from-${index}`} flush className="min-w-0">
+                            <Time24
+                                id={`${idPrefix}-from-${index}`}
+                                value={range.start}
+                                onChange={(value) =>
+                                    onChange(ranges.map((item, position) => (position === index ? { ...item, start: value } : item)))
+                                }
+                            />
+                        </Field>
+                        <Field label="Hasta" htmlFor={`${idPrefix}-to-${index}`} flush className="min-w-0">
+                            <Time24
+                                id={`${idPrefix}-to-${index}`}
+                                value={range.end}
+                                onChange={(value) => onChange(ranges.map((item, position) => (position === index ? { ...item, end: value } : item)))}
+                            />
+                        </Field>
+                    </div>
                     <Btn
                         type="button"
                         variant="outline"

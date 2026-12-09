@@ -1,6 +1,6 @@
 # developer.md — cómo levantar San Benito
 
-Guía de entorno local. La fuente de verdad de **producto** es [new-design.md](new-design.md). Visual: [design.md](design.md). Este archivo cubre bootstrap, puertos, hostname y errores reales al clonar el repo.
+Guía de entorno local. La fuente de verdad de **producto** es [agents/business/](agents/README.md). Visual: [agents/frontend/](agents/README.md). Este archivo cubre bootstrap, puertos, hostname y errores reales al clonar el repo.
 
 ## Qué es
 
@@ -80,6 +80,16 @@ yarn run build
 ```
 
 Si el dashboard todavía tiene `corepack enable` / `corepack prepare --activate` / `yarn@4.x`, reemplazalo por lo de arriba. Cloud vuelve a Yarn 1.22.22; con `"packageManager"` en `package.json` el build aborta. El commit desplegado tiene que ser el que **no** tiene ese campo.
+
+### Data de prueba en staging
+
+`StagingSeeder` carga el staff real del sanatorio (`docs/servicios-y-staff-actualizado.md`) con horario semanal y excepciones, las 14 obras sociales, 80 pacientes, turnos de 5 semanas atrás a 5 adelante (con asistencia en los pasados y algunos «a reprogramar») y cirugías en todos los estados. No usa Faker, así que corre sin dependencias de desarrollo. Desde la consola de comandos de Laravel Cloud:
+
+```bash
+php artisan db:seed --class=StagingSeeder --force
+```
+
+Si alguno de esos profesionales ya existe, no hace nada. Las fechas son relativas al día en que corre. Cuentas (contraseña `password`): `secretaria@sanbenito.test` (admin), `sabrina.rojo@`, `daiana.marifil@`, `angeles.videla@`, `evangelina.gagna@` (profesionales) y `paciente1@` … `paciente6@` (pacientes), todas `@sanbenito.test`.
 
 ## URL local
 
@@ -216,4 +226,4 @@ Cambiá `APP_PORT` o `VITE_PORT` en `.env` y recreá contenedores (`./vendor/bin
 
 ## Calidad
 
-Ver [CLAUDE.md](CLAUDE.md) / [AGENTS.md](AGENTS.md): tests, Pint, `yarn build`, `yarn lint`. Ramas `feature/<slug>` desde `main`; Conventional Commits; todo por PR.
+Ver [agents/system/workflow.md](agents/system/workflow.md): tests, Pint, `yarn build`, `yarn lint`. Ramas `feature/<slug>` desde `staging`; Conventional Commits; todo por PR.

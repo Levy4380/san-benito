@@ -38,6 +38,7 @@ class AdminPatientsDirectoryTest extends TestCase
                 'password' => 'password',
                 'dni' => '40111222',
                 'birth_date' => '1995-04-10',
+                'address' => 'Av. Siempre Viva 742',
             ])->assertRedirect(RoleRedirector::landing($user));
             $this->actingAs($user)->post('/admins', [
                 'name' => 'Otro Admin',
@@ -81,6 +82,7 @@ class AdminPatientsDirectoryTest extends TestCase
                 'password' => 'password',
                 'dni' => '40111000',
                 'birth_date' => '1995-04-10',
+                'address' => 'Av. Siempre Viva 742',
                 'health_insurance_id' => 'OSDE',
             ])
             ->assertSessionHasErrors('health_insurance_id');
@@ -95,8 +97,10 @@ class AdminPatientsDirectoryTest extends TestCase
                 'password' => 'password',
                 'dni' => '40111222',
                 'birth_date' => '1995-04-10',
+                'address' => 'Av. Siempre Viva 742',
                 'phone' => '1144445555',
                 'health_insurance_id' => $osde->id,
+                'affiliate_number' => '123456',
             ])
             ->assertRedirect('/admin/pacientes');
 
@@ -111,11 +115,9 @@ class AdminPatientsDirectoryTest extends TestCase
         $this->assertSame('nora.admin@example.com', $user->patient->email);
         $this->assertSame('1144445555', $user->patient->phone);
         $this->assertSame('OSDE', $user->patient->health_insurance);
-        $this->assertDatabaseHas('patient_health_insurance', [
-            'patient_id' => $user->patient->id,
-            'health_insurance_id' => $osde->id,
-        ]);
-        $this->assertArrayNotHasKey('health_insurances', $user->patient->load('healthInsurances')->toArray());
+        $this->assertSame($osde->id, $user->patient->health_insurance_id);
+        $this->assertSame('123456', $user->patient->affiliate_number);
+        $this->assertArrayNotHasKey('insurance', $user->patient->load('insurance')->toArray());
     }
 
     public function test_admin_patient_create_rejects_duplicate_email_and_dni(): void
@@ -130,6 +132,7 @@ class AdminPatientsDirectoryTest extends TestCase
                 'password' => 'password',
                 'dni' => '40111223',
                 'birth_date' => '1995-04-10',
+                'address' => 'Av. Siempre Viva 742',
             ])
             ->assertSessionHasErrors('email');
 
@@ -140,11 +143,28 @@ class AdminPatientsDirectoryTest extends TestCase
                 'password' => 'password',
                 'dni' => $existing->dni,
                 'birth_date' => '1995-04-10',
+                'address' => 'Av. Siempre Viva 742',
             ])
             ->assertSessionHasErrors('dni');
 
         $this->assertAuthenticatedAs($super);
         $this->assertNull(User::query()->where('email', 'otro@example.com')->first());
+    }
+
+    public function test_admin_patients_page_lists_professionals_for_assigning(): void
+    {
+        $admin = $this->makeAdmin();
+        $professional = $this->makeProfessional();
+        $this->makeProfessional([], ['specialty_ids' => []]);
+
+        $this->actingAs($admin)
+            ->get('/admin/pacientes')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Admin/Patients')
+                ->has('professionals', 1)
+                ->where('professionals.0.id', $professional->id)
+                ->where('professionals.0.name', $professional->display_name));
     }
 
     public function test_there_is_no_individual_admin_patient_page(): void
@@ -183,7 +203,7 @@ class AdminPatientsDirectoryTest extends TestCase
                 ->assertJsonPath('selectedDate', '2026-10-07')
                 ->assertJsonPath('bookingTones.2026-10-07', 'has')
                 ->assertJsonCount(1, 'timeline.appointments')
-                ->assertJsonPath('timeline.appointments.0.professional.user.name', $professional->user->name);
+                ->assertJsonPath('timeline.appointments.0.professional.name', $professional->name);
         }
 
         $this->actingAs($super)->getJson('/patients/999999')->assertNotFound();

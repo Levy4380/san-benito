@@ -13,6 +13,7 @@
     --color-ink: var(--color-ink);
     --color-ink-2: var(--color-ink-2);
     --color-rule: var(--color-rule);
+    --color-rule-strong: var(--color-rule-strong);
     --color-accent: var(--color-accent);
     --color-accent-ink: var(--color-accent-ink);
     --color-accent-soft: var(--color-accent-soft);
@@ -29,14 +30,31 @@
 @theme {
     --radius-sm: 4px;
     --duration-short: 180ms;
+    /* Barra mobile: la burbuja del ítem activo sube con un leve rebote (380ms) al cambiar de página. */
+    --ease-bubble: cubic-bezier(0.34, 1.45, 0.64, 1);
     /* Atendido / Ausente (D7): botones de marca en «Detalle del turno» (faint = reposo, soft = hover). */
     --color-ok: oklch(52% 0.13 150);
     --color-ok-soft: oklch(96% 0.035 150);
     --color-danger-soft: oklch(96% 0.03 25);
     --color-ok-faint: oklch(98.5% 0.015 150);
     --color-danger-faint: oklch(98.5% 0.012 25);
+    /* Estado de turnos / cirugías (D7, d52): un solo set de tokens para badges y avisos. */
+    --color-status-scheduled: oklch(88% 0.06 250);
+    --color-status-scheduled-ink: oklch(32% 0.08 250);
+    --color-status-past: oklch(92% 0.01 250);
+    --color-status-past-ink: oklch(40% 0.02 250);
+    --color-status-attended: oklch(90% 0.08 150);
+    --color-status-attended-ink: oklch(36% 0.1 150);
+    --color-status-absent: oklch(90% 0.06 25);
+    --color-status-absent-ink: oklch(42% 0.14 25);
+    --color-status-pending: oklch(88% 0.12 55);
+    --color-status-pending-ink: oklch(35% 0.1 45);
+    --color-status-requested: oklch(90% 0.06 200);
+    --color-status-requested-ink: oklch(32% 0.08 210);
+    --color-scrim: oklch(22% 0.02 255 / 0.42);
+    --color-hover-ink: oklch(22% 0.02 255 / 0.06);
     --color-day: oklch(90% 0.008 260);
-    --color-day-ink: oklch(55% 0.02 260);
+    --color-day-ink: oklch(40% 0.02 260);
     --color-day-has: oklch(88% 0.06 250);
     --color-day-has-ink: oklch(32% 0.08 250);
     --color-day-full: oklch(88% 0.12 55);
@@ -54,6 +72,49 @@
     --animate-confirm-in: confirm-in 180ms var(--ease-out);
     --animate-toast-in: toast-in 200ms var(--ease-out);
     --animate-route-load-bar: route-load-bar 900ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    --animate-sheet-up: sheet-up 280ms var(--ease-out);
+    --animate-sheet-down: sheet-down 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    --animate-scrim-in: scrim-in 280ms var(--ease-out);
+    --animate-drawer-in: drawer-in 260ms var(--ease-out);
+    --animate-scrim-out: scrim-in 200ms cubic-bezier(0.4, 0, 1, 1) reverse forwards;
+
+    /* Bottom sheet («Más»): rises from the bar and slides back down on close. */
+    @keyframes sheet-up {
+        from {
+            transform: translateY(100%);
+        }
+        to {
+            transform: none;
+        }
+    }
+
+    @keyframes sheet-down {
+        from {
+            transform: none;
+        }
+        to {
+            transform: translateY(100%);
+        }
+    }
+
+    /* Side drawer («Refinar búsqueda», md+): slides in from the right edge. */
+    @keyframes drawer-in {
+        from {
+            transform: translateX(100%);
+        }
+        to {
+            transform: none;
+        }
+    }
+
+    @keyframes scrim-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
 
     @keyframes fade {
         from {
@@ -193,40 +254,57 @@
     }
 }
 
-@media (max-width: 1199px) {
-    [data-app-sidebar] {
-        transform: translateY(-100%);
-        visibility: hidden;
-        pointer-events: none;
-        transition:
-            transform 320ms var(--ease-out),
-            visibility 0s linear 320ms;
+/* d77: booking wizard motion. Steps slide in by direction; «Listo» pops and draws its check.
+   Used through `motion-safe:animate-[…]`, so reduced motion keeps the plain cut. */
+@keyframes step-in-fwd {
+    from {
+        opacity: 0;
+        transform: translateX(1.5rem);
     }
-
-    [data-app-sidebar][data-open] {
-        transform: translateY(0);
-        visibility: visible;
-        pointer-events: auto;
-        transition:
-            transform 320ms var(--ease-out),
-            visibility 0s linear 0s;
+    to {
+        opacity: 1;
+        transform: none;
     }
 }
 
-@media (max-width: 1199px) and (prefers-reduced-motion: reduce) {
-    [data-app-sidebar] {
-        transform: none;
+@keyframes step-in-back {
+    from {
         opacity: 0;
-        transition:
-            opacity 150ms var(--ease-out),
-            visibility 0s linear 150ms;
+        transform: translateX(-1.5rem);
     }
-
-    [data-app-sidebar][data-open] {
-        transform: none;
+    to {
         opacity: 1;
-        transition:
-            opacity 150ms var(--ease-out),
-            visibility 0s linear 0s;
+        transform: none;
+    }
+}
+
+@keyframes rise-in {
+    from {
+        opacity: 0;
+        transform: translateY(0.5rem);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes pop-in {
+    0% {
+        opacity: 0;
+        transform: scale(0.4);
+    }
+    70% {
+        transform: scale(1.12);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes check-draw {
+    to {
+        stroke-dashoffset: 0;
     }
 }

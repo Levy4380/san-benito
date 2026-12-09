@@ -76,13 +76,14 @@ class SearchHardeningTest extends TestCase
             ->assertRedirect(route('admin.search.appointments'));
     }
 
-    public function test_admin_home_lands_on_surgery_calendar(): void
+    public function test_admin_home_renders_staff_home(): void
     {
         $admin = $this->makeAdmin();
 
         $this->actingAs($admin)
             ->get('/admin')
-            ->assertRedirect(route('admin.surgeries.calendar'));
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Admin/Home'));
 
         $this->actingAs($admin)
             ->get('/admin/cirugias/calendario')
@@ -246,7 +247,7 @@ class SearchHardeningTest extends TestCase
 
     public function test_sidebar_buscador_nav_contract_without_reservas_or_search_child(): void
     {
-        $sidebar = File::get(base_path('resources/js/Components/Layout/Sidebar.tsx'));
+        $sidebar = File::get(base_path('resources/js/lib/nav.ts'));
 
         $this->assertStringNotContainsString("label: 'Reservas'", $sidebar);
         $this->assertStringNotContainsString('/admin/reservas', $sidebar);
@@ -269,7 +270,9 @@ class SearchHardeningTest extends TestCase
 
     public function test_docs_and_package_json_aligned_with_search(): void
     {
-        $design = File::get(base_path('new-design.md'));
+        $design = collect(File::glob(base_path('agents/business/*.md')))
+            ->map(fn (string $path): string => File::get($path))
+            ->implode("\n");
         $this->assertStringContainsString('/admin/buscar/turnos', $design);
         $this->assertStringContainsString('/admin/buscar/cirugias', $design);
         $this->assertStringContainsString('/profesional/buscar/mis-turnos', $design);

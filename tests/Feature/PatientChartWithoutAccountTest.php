@@ -37,6 +37,7 @@ class PatientChartWithoutAccountTest extends TestCase
                 'password' => 'password',
                 'dni' => '50111222',
                 'birth_date' => '1992-03-04',
+                'address' => 'Av. Siempre Viva 742',
                 'phone' => '1199990000',
                 'health_insurance_id' => '',
             ])
@@ -53,32 +54,31 @@ class PatientChartWithoutAccountTest extends TestCase
         $this->assertNull($chart->user_id);
         $this->assertSame('Nora Sin Cuenta', $chart->name);
         $this->assertSame('50111222', $chart->dni);
-        $this->assertSame(0, $chart->healthInsurances()->count());
+        $this->assertNull($chart->health_insurance_id);
 
         $this->actingAs($super)
             ->get('/admin/pacientes')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Patients')
-                ->has('patients', 1)
-                ->where('patients.0.name', 'Nora Sin Cuenta')
-                ->where('patients.0.email', 'nora.sin@example.com')
-                ->where('patients.0.dni', '50111222')
-                ->where('patients.0.user', null));
+                ->has('patients.data', 1)
+                ->where('patients.data.0.name', 'Nora Sin Cuenta')
+                ->where('patients.data.0.email', 'nora.sin@example.com')
+                ->where('patients.data.0.dni', '50111222')
+                ->where('patients.data.0.user', null));
 
         $this->actingAs($super)
             ->get('/admin/pacientes?q=nora.sin')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('patients', 1)->where('patients.0.id', $chart->id));
+            ->assertInertia(fn ($page) => $page->has('patients.data', 1)->where('patients.data.0.id', $chart->id));
 
         $this->actingAs($professional->user)
-            ->get('/profesional/mis-pacientes?q=Nora')
+            ->getJson('/my-patients/candidates?q=Nora')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->has('candidates', 1)
-                ->where('candidates.0.id', $chart->id)
-                ->where('candidates.0.name', 'Nora Sin Cuenta')
-                ->where('candidates.0.user', null));
+            ->assertJsonCount(1, 'candidates')
+            ->assertJsonPath('candidates.0.id', $chart->id)
+            ->assertJsonPath('candidates.0.name', 'Nora Sin Cuenta')
+            ->assertJsonPath('candidates.0.user', null);
 
         $this->actingAs($professional->user)
             ->post('/my-patients', ['patient_id' => $chart->id])
@@ -102,7 +102,7 @@ class PatientChartWithoutAccountTest extends TestCase
             'dni' => '30111000',
             'birth_date' => '1988-07-21',
         ]);
-        $chart->healthInsurances()->sync([$osde->id]);
+        $chart->insurance()->associate($osde->id)->save();
         $professional->patients()->syncWithoutDetaching([$chart->id]);
         $appointment = Appointment::factory()->create([
             'patient_id' => $chart->id,
@@ -116,8 +116,10 @@ class PatientChartWithoutAccountTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '30111000',
             'birth_date' => '1988-07-21',
+            'address' => 'Av. Siempre Viva 742',
             'phone' => '1155556666',
             'health_insurance_id' => $swiss->id,
+            'affiliate_number' => '123456',
         ])->assertRedirect('/paciente');
 
         $this->assertAuthenticated();
@@ -134,7 +136,7 @@ class PatientChartWithoutAccountTest extends TestCase
         $this->assertSame('1155556666', $chart->phone);
         $this->assertSame('1155556666', $user->phone);
         $this->assertSame('ficha@example.com', $chart->email);
-        $this->assertSame([$osde->id], $chart->healthInsurances()->pluck('health_insurances.id')->all());
+        $this->assertSame($osde->id, $chart->health_insurance_id);
         $this->assertDatabaseHas('appointments', [
             'id' => $appointment->id,
             'patient_id' => $chart->id,
@@ -158,6 +160,7 @@ class PatientChartWithoutAccountTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '40111001',
             'birth_date' => '1991-01-01',
+            'address' => 'Av. Siempre Viva 742',
         ])->assertSessionHasErrors('email');
 
         $this->assertGuest();
@@ -182,6 +185,7 @@ class PatientChartWithoutAccountTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '30999000',
             'birth_date' => '1988-07-21',
+            'address' => 'Av. Siempre Viva 742',
         ])->assertSessionHasErrors('dni');
 
         $this->assertGuest();
@@ -196,6 +200,7 @@ class PatientChartWithoutAccountTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '30111000',
             'birth_date' => '1999-01-01',
+            'address' => 'Av. Siempre Viva 742',
         ])->assertSessionHasErrors('birth_date');
 
         $this->assertSame($users, User::query()->count());
@@ -215,6 +220,9 @@ class PatientChartWithoutAccountTest extends TestCase
             ->patch('/settings/profile', [
                 'name' => 'Después',
                 'email' => 'despues@example.com',
+                'birth_date' => '1990-05-04',
+                'address' => 'Av. Siempre Viva 742',
+                'health_insurance_id' => null,
             ])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/settings/profile');

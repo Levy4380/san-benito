@@ -6,6 +6,7 @@ use App\Enums\Permission;
 use App\Enums\SurgeryStatus;
 use App\Models\Appointment;
 use App\Models\ClinicSchedule;
+use App\Models\HealthInsurance;
 use App\Models\Patient;
 use App\Models\Specialty;
 use App\Models\Surgery;
@@ -65,7 +66,7 @@ class AdminSurgeriesTest extends TestCase
         $patient = $this->makePatient();
         $professional = $this->makeProfessional();
 
-        $this->actingAs($admin)->get('/admin')->assertRedirect('/admin/cirugias/calendario');
+        $this->actingAs($admin)->get('/admin')->assertOk()->assertInertia(fn ($page) => $page->component('Admin/Home'));
 
         $this->actingAs($admin)
             ->get('/admin/buscar/turnos')
@@ -111,8 +112,8 @@ class AdminSurgeriesTest extends TestCase
         $admin = $this->makeAdmin();
         $patient = $this->makePatient();
         $professional = $this->makeProfessional();
-        $insurance = $patient->healthInsurances()->create(['name' => 'OSDE Cirugías']);
-        $patient->healthInsurances()->sync([$insurance->id]);
+        $insurance = HealthInsurance::query()->create(['name' => 'OSDE Cirugías']);
+        $patient->insurance()->associate($insurance->id)->save();
 
         $this->actingAs($admin)
             ->post('/admin/cirugias', [
@@ -133,7 +134,7 @@ class AdminSurgeriesTest extends TestCase
             'ends_at' => null,
         ]);
         $this->assertDatabaseCount('professional_patient', 0);
-        $this->assertDatabaseCount('patient_health_insurance', 1);
+        $this->assertSame($insurance->id, $patient->fresh()->health_insurance_id);
 
         $this->actingAs($admin)
             ->post('/admin/cirugias', [
@@ -149,7 +150,7 @@ class AdminSurgeriesTest extends TestCase
             'status' => SurgeryStatus::Pending->value,
             'health_insurance_id' => $insurance->id,
         ]);
-        $this->assertDatabaseCount('patient_health_insurance', 1);
+        $this->assertSame($insurance->id, $patient->fresh()->health_insurance_id);
         $this->assertDatabaseCount('professional_patient', 0);
     }
 
@@ -201,7 +202,7 @@ class AdminSurgeriesTest extends TestCase
         $this->assertSame('2026-10-15 10:00:00', $surgery->ends_at?->format('Y-m-d H:i:s'));
     }
 
-    public function test_overlap_is_institutional_and_ignores_appointments(): void
+    public function test_overlap_is_institutional_and_blocks_the_professionals_own_appointments(): void
     {
         $admin = $this->makeAdmin();
         $firstProfessional = $this->makeProfessional();
@@ -226,6 +227,7 @@ class AdminSurgeriesTest extends TestCase
         $blocked = $this->toSchedule($admin->id, $secondProfessional->id, $patient->id);
         $touching = $this->toSchedule($admin->id, $secondProfessional->id, $patient->id);
         $besideAppointment = $this->toSchedule($admin->id, $secondProfessional->id, $patient->id);
+        $otherProfessional = $this->toSchedule($admin->id, $firstProfessional->id, $patient->id);
 
         $this->actingAs($admin)
             ->postJson('/admin/cirugias/'.$blocked->id.'/programar', [
@@ -244,14 +246,36 @@ class AdminSurgeriesTest extends TestCase
 
         $this->assertSame(SurgeryStatus::Scheduled, $touching->refresh()->status);
 
+        /* d61: the requesting professional has a reservation there. */
         $this->actingAs($admin)
-            ->post('/admin/cirugias/'.$besideAppointment->id.'/programar', [
+            ->postJson('/admin/cirugias/'.$besideAppointment->id.'/programar', [
                 'starts_at' => '2026-10-21 10:00:00',
                 'ends_at' => '2026-10-21 10:30:00',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('starts_at');
+
+        $this->assertNull($besideAppointment->refresh()->starts_at);
+
+        /* Touching the reservation's end is fine. */
+        $this->actingAs($admin)
+            ->post('/admin/cirugias/'.$besideAppointment->id.'/programar', [
+                'starts_at' => '2026-10-21 10:20:00',
+                'ends_at' => '2026-10-21 11:00:00',
             ])
             ->assertRedirect();
 
         $this->assertSame(SurgeryStatus::Scheduled, $besideAppointment->refresh()->status);
+
+        /* Another professional's reservation does not block (only the operating room is institutional). */
+        $this->actingAs($admin)
+            ->post('/admin/cirugias/'.$otherProfessional->id.'/programar', [
+                'starts_at' => '2026-10-21 09:00:00',
+                'ends_at' => '2026-10-21 10:10:00',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(SurgeryStatus::Scheduled, $otherProfessional->refresh()->status);
     }
 
     public function test_schedule_rejects_past_short_and_unordered_ranges(): void
@@ -290,7 +314,7 @@ class AdminSurgeriesTest extends TestCase
             'dni' => '11223344',
             'email' => 'ficha.sola@sanbenito.test',
         ]);
-        $insurance = $patient->healthInsurances()->create(['name' => 'Swiss Cirugías']);
+        $insurance = HealthInsurance::query()->create(['name' => 'Swiss Cirugías']);
 
         $pending = Surgery::factory()->create([
             'patient_id' => $patient->id,
@@ -418,7 +442,12 @@ class AdminSurgeriesTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin/cirugias/calendario?date=2026-10-01')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->where('scheduling', false)->where('date', '2026-10-01'));
+            ->assertInertia(fn ($page) => $page
+                ->where('scheduling', false)
+                ->where('date', '2026-10-01')
+                // d68: without `start` the week starts on the selected day.
+                ->where('weekStart', '2026-10-01')
+                ->has('weekSurgeries', 0));
 
         $this->actingAs($admin)
             ->getJson('/admin/cirugias/'.$surgery->id.'/solicitar')
@@ -429,6 +458,7 @@ class AdminSurgeriesTest extends TestCase
     {
         $admin = $this->makeAdmin();
         ClinicSchedule::query()->firstOrFail()->update([
+            'ranges' => [['start' => '08:00', 'end' => '18:00']],
             'opens_at' => '08:00:00',
             'closes_at' => '18:00:00',
         ]);
@@ -530,7 +560,7 @@ class AdminSurgeriesTest extends TestCase
     private function pendingSurgery(int $adminId): Surgery
     {
         $patient = $this->makePatient();
-        $insurance = $patient->healthInsurances()->create(['name' => 'OSDE '.uniqid()]);
+        $insurance = HealthInsurance::query()->create(['name' => 'OSDE '.uniqid()]);
 
         return Surgery::factory()->create([
             'patient_id' => $patient->id,

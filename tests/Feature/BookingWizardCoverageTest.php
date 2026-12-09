@@ -64,7 +64,7 @@ class BookingWizardCoverageTest extends TestCase
         $osde = HealthInsurance::factory()->create(['name' => 'OSDE']);
         $swiss = HealthInsurance::factory()->create(['name' => 'Swiss Medical']);
         $patient = $this->makePatient();
-        $patient->healthInsurances()->attach($osde->id);
+        $patient->insurance()->associate($osde->id)->save();
 
         $cardio = Specialty::query()->where('name', 'Cardiología')->firstOrFail();
         $derm = Specialty::query()->where('name', 'Dermatología')->firstOrFail();
@@ -72,8 +72,8 @@ class BookingWizardCoverageTest extends TestCase
         $unlinked = $this->makeProfessional(['name' => 'Particular'], ['specialty_id' => $cardio->id]);
         $other = $this->makeProfessional(['name' => 'Otra Obra'], ['specialty_ids' => [$cardio->id, $derm->id]]);
         $dermOnly = $this->makeProfessional(['name' => 'Solo Derma'], ['specialty_id' => $derm->id]);
-        $linked->healthInsurances()->attach($osde->id);
-        $other->healthInsurances()->attach($swiss->id);
+        $linked->insurance()->associate($osde->id)->save();
+        $other->insurance()->associate($swiss->id)->save();
 
         $start = $this->nextWeekdayNine();
 
@@ -121,7 +121,7 @@ class BookingWizardCoverageTest extends TestCase
             ->get('/paciente/profesionales?specialty_id='.$cardio->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('professionals', function ($professionals) use ($linked, $unlinked): bool {
+                ->where('professionals.data', function ($professionals) use ($linked, $unlinked): bool {
                     $ids = collect($professionals)->pluck('id');
 
                     return $ids->contains($linked->id) && $ids->contains($unlinked->id);
@@ -132,7 +132,7 @@ class BookingWizardCoverageTest extends TestCase
                 'starts_at' => $start->format('Y-m-d H:i:s'),
                 'specialty_id' => $cardio->id,
             ])
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $this->assertDatabaseHas('appointments', [
             'professional_id' => $unlinked->id,

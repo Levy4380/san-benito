@@ -36,7 +36,7 @@ class AdminAssignAppointmentTest extends TestCase
                 'patient_id' => $patient->id,
                 'specialty_id' => $specialtyId,
             ])
-            ->assertRedirect('/admin/profesionales?agenda='.$professional->id)
+            ->assertRedirectContains('/admin/profesionales/'.$professional->id.'/agenda')
             ->assertSessionHas('toast');
 
         $this->assertDatabaseHas('appointments', [
@@ -112,13 +112,18 @@ class AdminAssignAppointmentTest extends TestCase
         $this->assertDatabaseCount('appointments', 0);
     }
 
-    public function test_agenda_json_lists_patients_only_for_staff(): void
+    public function test_staff_find_patients_through_search_not_the_agenda_payload(): void
     {
         [$professional] = $this->professionalWithWindow();
         $patient = $this->makePatient();
 
         $this->actingAs($this->makeAdmin())
             ->getJson('/professionals/'.$professional->id.'/agenda')
+            ->assertOk()
+            ->assertJsonMissingPath('patients');
+
+        $this->actingAs($this->makeAdmin())
+            ->getJson('/patients/search?q='.$patient->dni)
             ->assertOk()
             ->assertJsonPath('patients.0.id', $patient->id)
             ->assertJsonPath('patients.0.dni', $patient->dni);
@@ -140,7 +145,7 @@ class AdminAssignAppointmentTest extends TestCase
                 'patient_id' => $patient->id,
                 'specialty_id' => $specialtyId,
             ])
-            ->assertRedirect('/admin/profesionales?agenda='.$professional->id)
+            ->assertRedirectContains('/admin/profesionales/'.$professional->id.'/agenda')
             ->assertSessionHas('toast.message', 'Cargaste el sobreturno de '.$patient->name.' a las 14:00.');
 
         $this->assertDatabaseHas('availability_windows', [

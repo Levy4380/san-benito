@@ -5,12 +5,16 @@ namespace App\Services;
 use App\Models\Appointment;
 use App\Models\AvailabilityWindow;
 use App\Models\Professional;
+use App\Models\Surgery;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class AvailabilityService
 {
-    public function __construct(private readonly ClinicScheduleService $clinic) {}
+    public function __construct(
+        private readonly ClinicScheduleService $clinic,
+        private readonly WeeklyScheduleService $schedule,
+    ) {}
 
     /**
      * @return Collection<int, array{starts_at: string, ends_at: string}>
@@ -19,16 +23,18 @@ class AvailabilityService
     {
         $duration = (int) $professional->slot_duration_minutes;
 
-        $windows = AvailabilityWindow::query()
-            ->forProfessional($professional)
-            ->overlapping($rangeStart, $rangeEnd)
-            ->orderBy('starts_at')
-            ->get();
+        /* d63: weekly schedule ± exceptions + franjas puntuales. */
+        $windows = $this->schedule->effectiveWindows($professional, $rangeStart, $rangeEnd);
 
         $appointments = Appointment::query()
             ->forProfessional($professional)
             ->overlapping($rangeStart, $rangeEnd)
             ->get();
+
+        /* d61: the professional's own scheduled surgeries block their slots. */
+        $surgeries = Surgery::query()
+            ->scheduledForProfessionalOverlapping($professional->id, $rangeStart, $rangeEnd)
+            ->get(['id', 'starts_at', 'ends_at']);
 
         $now = now();
         $slots = collect();
@@ -47,6 +53,9 @@ class AvailabilityService
                 if ($cursor->gt($now) && $this->clinic->contains($cursor, $slotEnd)) {
                     $overlaps = $appointments->contains(function (Appointment $appointment) use ($cursor, $slotEnd) {
                         return $appointment->starts_at->lt($slotEnd) && $appointment->ends_at->gt($cursor);
+                    }) || $surgeries->contains(function (Surgery $surgery) use ($cursor, $slotEnd) {
+                        return $surgery->starts_at !== null && $surgery->ends_at !== null
+                            && $surgery->starts_at->lt($slotEnd) && $surgery->ends_at->gt($cursor);
                     });
 
                     if (! $overlaps) {
@@ -65,15 +74,46 @@ class AvailabilityService
     }
 
     /**
-     * First future non-overlapping slot per civil day (institutional timezone).
+     * Every free calculated slot of one day from now on (past day = none). Staff and the agenda owner
+     * offer all of them (d42, d45); patients get `offerableSlotsPerDay` instead (d91).
      *
      * @return Collection<int, array{starts_at: string, ends_at: string}>
      */
-    public function nextOfferableSlotPerDay(Professional $professional, Carbon $rangeStart, Carbon $rangeEnd): Collection
+    public function freeSlotsOfDay(Professional $professional, Carbon $day): Collection
     {
+        $dayStart = $day->copy()->startOfDay();
+        $dayEnd = $day->copy()->endOfDay();
+
+        if ($dayEnd->lt(now())) {
+            return collect();
+        }
+
+        return $this->calculateSlots($professional, $dayStart->lt(now()) ? now() : $dayStart, $dayEnd)->values();
+    }
+
+    /**
+     * d91 (replaces d39): what a patient is offered. The earliest `patient_visible_slots` free slots of each civil day
+     * (institutional timezone), in order, so the agenda fills from the start of the day.
+     *
+     * @return Collection<int, array{starts_at: string, ends_at: string}>
+     */
+    public function offerableSlotsPerDay(Professional $professional, Carbon $rangeStart, Carbon $rangeEnd): Collection
+    {
+        $perDay = max(1, (int) $professional->patient_visible_slots);
+
         return $this->calculateSlots($professional, $rangeStart, $rangeEnd)
-            ->unique(fn (array $slot): string => substr($slot['starts_at'], 0, 10))
+            ->groupBy(fn (array $slot): string => substr($slot['starts_at'], 0, 10))
+            ->flatMap(fn (Collection $day): Collection => $day->take($perDay))
             ->values();
+    }
+
+    /** d91: whether `$startsAt` is one of the slots the patient is offered that day. */
+    public function isOfferedToPatient(Professional $professional, string $startsAt): bool
+    {
+        $day = Carbon::parse($startsAt);
+
+        return $this->offerableSlotsPerDay($professional, $day->copy()->startOfDay(), $day->copy()->endOfDay())
+            ->contains(fn (array $slot): bool => $slot['starts_at'] === $startsAt);
     }
 
     /** `$ignore`: the reservation being moved (reprogramar) does not block its own new slot. */
@@ -86,12 +126,9 @@ class AvailabilityService
             return false;
         }
 
-        $window = AvailabilityWindow::query()
-            ->forProfessional($professional)
-            ->where('starts_at', '<=', $startsAt)
-            ->where('ends_at', '>=', $endsAt)
-            ->orderBy('starts_at')
-            ->first();
+        $window = $this->schedule
+            ->effectiveWindows($professional, $startsAt->copy()->startOfDay(), $endsAt->copy()->endOfDay())
+            ->first(fn (AvailabilityWindow $candidate) => $candidate->starts_at->lte($startsAt) && $candidate->ends_at->gte($endsAt));
 
         if ($window === null) {
             return false;
@@ -109,7 +146,15 @@ class AvailabilityService
             ->when($ignore !== null, fn ($query) => $query->whereKeyNot($ignore->id))
             ->exists();
 
-        return ! $overlaps;
+        return ! $overlaps && ! $this->hasSurgeryAt($professional, $startsAt, $endsAt);
+    }
+
+    /** d61: the professional is in the operating room (a scheduled surgery of theirs overlaps). */
+    public function hasSurgeryAt(Professional $professional, Carbon $startsAt, Carbon $endsAt): bool
+    {
+        return Surgery::query()
+            ->scheduledForProfessionalOverlapping($professional->id, $startsAt, $endsAt)
+            ->exists();
     }
 
     /**

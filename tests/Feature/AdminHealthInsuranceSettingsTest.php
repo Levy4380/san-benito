@@ -7,7 +7,6 @@ use App\Models\HealthInsurance;
 use App\Models\Specialty;
 use App\Models\User;
 use App\Support\RoleRedirector;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\CreatesDomainUsers;
@@ -29,22 +28,23 @@ class AdminHealthInsuranceSettingsTest extends TestCase
         $this->assertFalse(Schema::hasColumn('patients', 'health_insurance'));
         $this->assertTrue(Schema::hasTable('health_insurances'));
         $this->assertTrue(Schema::hasTable('professional_health_insurance'));
-        $this->assertTrue(Schema::hasTable('patient_health_insurance'));
+        /* d86: one obra social per patient, as a column (the 0..1 pivot is gone). */
+        $this->assertFalse(Schema::hasTable('patient_health_insurance'));
+        $this->assertTrue(Schema::hasColumn('patients', 'health_insurance_id'));
     }
 
-    public function test_a_patient_cannot_attach_a_second_health_insurance(): void
+    public function test_a_patient_has_a_single_health_insurance(): void
     {
         $patient = $this->makePatient();
         $first = HealthInsurance::factory()->create(['name' => 'OSDE']);
         $second = HealthInsurance::factory()->create(['name' => 'Swiss Medical']);
-        $patient->healthInsurances()->attach($first->id);
+        $patient->insurance()->associate($first)->save();
+        $patient->insurance()->associate($second)->save();
 
-        try {
-            $patient->healthInsurances()->attach($second->id);
-            $this->fail('A second health insurance must violate unique(patient_id).');
-        } catch (QueryException) {
-            $this->assertSame([$first->id], $patient->fresh()->healthInsurances()->pluck('health_insurances.id')->all());
-        }
+        $fresh = $patient->fresh();
+        $this->assertSame($second->id, $fresh->health_insurance_id);
+        $this->assertSame('Swiss Medical', $fresh->health_insurance);
+        $this->assertArrayNotHasKey('insurance', $fresh->load('insurance')->toArray());
     }
 
     public function test_patient_professional_and_admin_cannot_manage_health_insurances(): void
@@ -67,6 +67,7 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             ])->assertRedirect(RoleRedirector::landing($user));
             $this->actingAs($user)->patch('/patients/'.$patient->id.'/health-insurance', [
                 'health_insurance_id' => $healthInsurance->id,
+                'affiliate_number' => '123456',
             ])->assertRedirect(RoleRedirector::landing($user));
         }
 
@@ -109,7 +110,11 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             ->post('/professionals', [
                 'name' => 'Carla Ruiz',
                 'email' => 'carla@example.com',
+                'with_account' => true,
                 'password' => 'password',
+                'dni' => '3088888',
+                'gender' => 'female',
+                'degree' => 'doctor',
                 'license_number' => 'MN-88888',
                 'specialty_ids' => [Specialty::query()->firstOrFail()->id],
                 'health_insurance_ids' => [$created->id],
@@ -127,7 +132,11 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             ->post('/professionals', [
                 'name' => 'Sin Obra',
                 'email' => 'sinobra@example.com',
+                'with_account' => true,
                 'password' => 'password',
+                'dni' => '3088889',
+                'gender' => 'female',
+                'degree' => 'doctor',
                 'license_number' => 'MN-88889',
                 'specialty_ids' => [Specialty::query()->firstOrFail()->id],
                 'health_insurance_ids' => [],
@@ -184,7 +193,7 @@ class AdminHealthInsuranceSettingsTest extends TestCase
         $professional = $this->makeProfessional(['name' => 'Ana Vinculada'], ['specialty_id' => $specialty->id]);
         $patient = $this->makePatient(['name' => 'Nora Vinculada']);
         $professional->healthInsurances()->sync([$removed->id, $kept->id]);
-        $patient->healthInsurances()->sync([$removed->id]);
+        $patient->update(['health_insurance_id' => $removed->id, 'affiliate_number' => '777']);
         $appointment = Appointment::factory()->create([
             'professional_id' => $professional->id,
             'patient_id' => $patient->id,
@@ -197,7 +206,7 @@ class AdminHealthInsuranceSettingsTest extends TestCase
 
         $this->assertDatabaseMissing('health_insurances', ['id' => $removed->id]);
         $this->assertDatabaseMissing('professional_health_insurance', ['health_insurance_id' => $removed->id]);
-        $this->assertDatabaseMissing('patient_health_insurance', ['health_insurance_id' => $removed->id]);
+        $this->assertDatabaseHas('patients', ['id' => $patient->id, 'health_insurance_id' => null, 'affiliate_number' => null]);
         $this->assertDatabaseHas('professional_health_insurance', [
             'professional_id' => $professional->id,
             'health_insurance_id' => $kept->id,
@@ -313,6 +322,7 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '40111999',
             'birth_date' => '1995-04-10',
+            'address' => 'Av. Siempre Viva 742',
             'health_insurance_id' => 'OSDE',
         ])->assertSessionHasErrors('health_insurance_id');
 
@@ -328,13 +338,14 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '40111888',
             'birth_date' => '1995-04-10',
+            'address' => 'Av. Siempre Viva 742',
             'health_insurance_id' => '',
         ])->assertRedirect('/paciente');
 
         $empty = User::query()->where('email', 'nora-osde@example.com')->first();
         $this->assertNotNull($empty);
         $this->assertNull($empty->patient->health_insurance);
-        $this->assertDatabaseMissing('patient_health_insurance', ['patient_id' => $empty->patient->id]);
+        $this->assertNull($empty->patient->health_insurance_id);
 
         auth()->logout();
 
@@ -345,7 +356,9 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '40111777',
             'birth_date' => '1994-04-10',
+            'address' => 'Av. Siempre Viva 742',
             'health_insurance_id' => $osde->id,
+            'affiliate_number' => '123456',
         ])->assertRedirect('/paciente');
 
         $linked = User::query()->where('email', 'luis-osde@example.com')->first();
@@ -358,7 +371,7 @@ class AdminHealthInsuranceSettingsTest extends TestCase
         $osde = HealthInsurance::factory()->create(['name' => 'OSDE']);
         $swiss = HealthInsurance::factory()->create(['name' => 'Swiss Medical']);
         $patient = $this->makePatient(['name' => 'Nora Ya Creada']);
-        $patient->healthInsurances()->sync([$osde->id]);
+        $patient->insurance()->associate($osde)->save();
 
         $this->actingAs($super)
             ->getJson('/patients/'.$patient->id)
@@ -370,14 +383,13 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             ->from('/admin/pacientes')
             ->patch('/patients/'.$patient->id.'/health-insurance', [
                 'health_insurance_id' => $swiss->id,
+                'affiliate_number' => '123456',
             ])
             ->assertRedirect('/admin/pacientes');
 
         $this->assertSame('Swiss Medical', $patient->fresh()->health_insurance);
-        $this->assertEqualsCanonicalizing(
-            [$swiss->id],
-            $patient->fresh()->healthInsurances()->pluck('health_insurances.id')->all(),
-        );
+        $this->assertSame($swiss->id, $patient->fresh()->health_insurance_id);
+        $this->assertSame('123456', $patient->fresh()->affiliate_number);
 
         $this->actingAs($super)
             ->from('/admin/pacientes')
@@ -387,7 +399,7 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             ->assertRedirect('/admin/pacientes');
 
         $this->assertNull($patient->fresh()->health_insurance);
-        $this->assertDatabaseMissing('patient_health_insurance', ['patient_id' => $patient->id]);
+        $this->assertDatabaseHas('patients', ['id' => $patient->id, 'health_insurance_id' => null, 'affiliate_number' => null]);
 
         $this->actingAs($super)
             ->patch('/patients/'.$patient->id.'/health-insurance', [
@@ -395,6 +407,6 @@ class AdminHealthInsuranceSettingsTest extends TestCase
             ])
             ->assertSessionHasErrors('health_insurance_id');
 
-        $this->assertDatabaseMissing('patient_health_insurance', ['patient_id' => $patient->id]);
+        $this->assertNull($patient->fresh()->health_insurance_id);
     }
 }

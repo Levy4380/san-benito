@@ -1,7 +1,7 @@
 import AgendaDialog from '@/Components/Admin/AgendaDialog';
-import DayTimeline from '@/Components/Calendar/DayTimeline';
+import { useMonthTones } from '@/Components/Admin/useMonthTones';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
-import { formatDateLabel } from '@/lib/datetime';
+import DayTimeline from '@/Components/Calendar/DayTimeline';
 import { getJson } from '@/lib/json';
 import type { AppointmentRecord } from '@/types';
 import { useEffect, useState } from 'react';
@@ -23,8 +23,8 @@ type Props = {
 
 export default function PatientAgendaModal({ patientId, name, onDismiss }: Props) {
     const [date, setDate] = useState<string | null>(null);
-    const [month, setMonth] = useState('');
     const [data, setData] = useState<AgendaPayload | null>(null);
+    const { month, tones, syncToDay, changeMonth } = useMonthTones(`/patients/${patientId}/agenda`, data?.bookingTones);
     const [failed, setFailed] = useState(false);
     const [openAppointmentId, setOpenAppointmentId] = useState<number | null>(null);
     const [version, setVersion] = useState(0);
@@ -38,7 +38,7 @@ export default function PatientAgendaModal({ patientId, name, onDismiss }: Props
         getJson<AgendaPayload>(`/patients/${patientId}/agenda${query}`, controller.signal)
             .then((payload) => {
                 setData(payload);
-                setMonth(`${payload.selectedDate.slice(0, 7)}-01`);
+                syncToDay(payload.selectedDate);
             })
             .catch(() => {
                 if (!controller.signal.aborted) {
@@ -47,7 +47,7 @@ export default function PatientAgendaModal({ patientId, name, onDismiss }: Props
             });
 
         return () => controller.abort();
-    }, [patientId, date, version]);
+    }, [patientId, date, version, syncToDay]);
 
     const selectedDate = data?.selectedDate ?? null;
     const openAppointment = data?.timeline.appointments.find((appointment) => appointment.id === openAppointmentId) ?? null;
@@ -56,49 +56,39 @@ export default function PatientAgendaModal({ patientId, name, onDismiss }: Props
         <>
             <AgendaDialog
                 title={`Agenda de ${name}`}
-                message={selectedDate ? formatDateLabel(selectedDate) : undefined}
                 onDismiss={onDismiss}
                 failed={failed}
                 month={month}
                 selected={selectedDate}
-                tones={data?.bookingTones ?? {}}
+                tones={tones}
                 today={data?.timeline.now}
                 legend={[
                     { tone: 'empty', label: 'Sin turnos' },
                     { tone: 'has', label: 'Con turnos' },
                 ]}
-                onSelect={setDate}
-                onMonthChange={(next) => {
-                    setMonth(next);
-                    setDate(next);
-                }}
-                panelTitle={selectedDate ? `Turnos del ${formatDateLabel(selectedDate)}` : undefined}
-                panel={
-                    data && selectedDate ? (
-                        <DayTimeline
-                            className="mt-[var(--space-xs)] min-h-[12rem] flex-1"
-                            date={selectedDate}
-                            now={data.timeline.now}
-                            stepMinutes={20}
-                            bands={[]}
-                            blocks={data.timeline.appointments.map((appointment) => ({
-                                key: appointment.id,
-                                starts_at: appointment.starts_at,
-                                ends_at: appointment.ends_at,
-                                title: appointment.professional?.user.name ?? 'Profesional',
-                                subtitle: appointment.specialty?.name,
-                            }))}
-                            onBlockSelect={(key) => setOpenAppointmentId(Number(key))}
-                        />
-                    ) : null
-                }
-            />
+                onSelect={(next) => setDate(next)}
+                onMonthChange={changeMonth}
+            >
+                {data && selectedDate ? (
+                    <DayTimeline
+                        className="min-h-[12rem] flex-1"
+                        date={selectedDate}
+                        now={data.timeline.now}
+                        stepMinutes={20}
+                        bands={[]}
+                        blocks={data.timeline.appointments.map((appointment) => ({
+                            key: appointment.id,
+                            starts_at: appointment.starts_at,
+                            ends_at: appointment.ends_at,
+                            title: appointment.professional?.display_name ?? 'Profesional',
+                            subtitle: appointment.specialty?.name,
+                        }))}
+                        onBlockSelect={(key) => setOpenAppointmentId(Number(key))}
+                    />
+                ) : null}
+            </AgendaDialog>
             {openAppointment ? (
-                <AppointmentDetailDialog
-                    appointment={openAppointment}
-                    onDismiss={() => setOpenAppointmentId(null)}
-                    onChanged={reload}
-                />
+                <AppointmentDetailDialog appointment={openAppointment} onDismiss={() => setOpenAppointmentId(null)} onChanged={reload} />
             ) : null}
         </>
     );

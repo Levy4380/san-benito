@@ -1,75 +1,87 @@
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
-import Combobox from '@/Components/Form/Combobox';
-import Field from '@/Components/Form/Field';
 import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
-import TextInput from '@/Components/Form/TextInput';
 import ProfessionalProfileFields from '@/Components/Professionals/ProfessionalProfileFields';
-import Catalog from '@/Components/Surfaces/Catalog';
-import type { FilterValues } from '@/Components/Surfaces/Filters';
+import { professionalCatalogCriteria } from '@/Components/Search/catalogCriteria';
+import CriterionCatalog from '@/Components/Search/CriterionCatalog';
+import { TableRowActions } from '@/Components/Surfaces/DataTable';
 import { specialtyNames } from '@/lib/specialties';
-import type { ProfessionalRecord, Specialty } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
+import type { Paginated, ProfessionalRecord, Specialty } from '@/types';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CalendarClock } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 type Props = {
-    professionals: ProfessionalRecord[];
+    professionals: Paginated<ProfessionalRecord>;
     specialties: Specialty[];
     filters: { specialty_id: string; q: string };
 };
 
-export default function ProfessionalsIndex({ professionals, specialties, filters }: Props) {
+export default function ProfessionalsIndex({ professionals: page, specialties, filters }: Props) {
+    const professionals = page.data;
     const [info, setInfo] = useState<ProfessionalRecord | null>(null);
     const hasFilters = filters.q.trim() !== '' || (filters.specialty_id !== '' && filters.specialty_id !== 'all');
 
-    const apply = (data: FilterValues) => {
-        router.get('/paciente/profesionales', data, { preserveState: true });
-    };
+    const { url } = usePage();
+    const criteria = useMemo(() => professionalCatalogCriteria(specialties), [specialties]);
 
     return (
         <>
             <Head title="Profesionales" />
-            <PageScreen header={<PageHeader title="Profesionales" description="Buscá por especialidad o nombre." />}>
+            <PageScreen header={<PageHeader title="Profesionales" />}>
                 <StageCard>
-                    <Catalog
-                        applied={{ specialty_id: filters.specialty_id || 'all' }}
-                        onApply={apply}
+                    {/* d79: paso previo «¿Por qué querés buscar?» y Refinar con el otro criterio. */}
+                    <CriterionCatalog
+                        path="/paciente/profesionales"
+                        url={url}
+                        filters={filters}
+                        criteria={criteria}
+                        startTitle="¿Cómo querés buscar al profesional?"
+                        page={page}
+                        pageLabel="profesionales"
                         empty={hasFilters ? 'No hay profesionales con esos filtros.' : 'Todavía no hay profesionales.'}
-                        items={professionals.map((professional) => ({
-                            key: professional.id,
-                            title: professional.user.name,
-                            lines: [specialtyNames(professional.specialties)],
-                            actions: [
-                                { kind: 'info', name: professional.user.name, onClick: () => setInfo(professional) },
-                                { kind: 'slots', href: `/paciente/profesionales/${professional.id}/horarios` },
+                        table={{
+                            label: 'Profesionales',
+                            rows: professionals,
+                            rowKey: (professional) => professional.id,
+                            columns: [
+                                {
+                                    key: 'name',
+                                    header: 'Nombre',
+                                    primary: true,
+                                    card: { avatar: true },
+                                    cell: (professional) => professional.display_name,
+                                },
+                                { key: 'specialties', header: 'Especialidades', cell: (professional) => specialtyNames(professional.specialties) },
+                                {
+                                    key: 'actions',
+                                    header: 'Acciones',
+                                    fit: true,
+                                    /* d71: Ver = ficha; Acciones = ver turnos libres. */
+                                    cell: (professional) => (
+                                        <TableRowActions
+                                            name={professional.display_name}
+                                            view={{ onClick: () => setInfo(professional) }}
+                                            actions={[
+                                                {
+                                                    key: 'slots',
+                                                    label: 'Ver turnos',
+                                                    icon: CalendarClock,
+                                                    onSelect: () => router.visit(`/paciente/profesionales/${professional.id}/horarios`),
+                                                },
+                                            ]}
+                                        />
+                                    ),
+                                },
                             ],
-                        }))}
-                        primary={
-                            <Field label="Buscar" htmlFor="q" flush className="min-w-0">
-                                <TextInput id="q" name="q" defaultValue={filters.q} placeholder="Nombre" />
-                            </Field>
-                        }
-                        advanced={
-                            <Field label="Especialidad" htmlFor="specialty_id" flush className="min-w-0">
-                                <Combobox
-                                    id="specialty_id"
-                                    name="specialty_id"
-                                    defaultValue={filters.specialty_id || 'all'}
-                                    options={[
-                                        { value: 'all', label: 'Todas' },
-                                        ...specialties.map((specialty) => ({ value: String(specialty.id), label: specialty.name })),
-                                    ]}
-                                />
-                            </Field>
-                        }
+                        }}
                     />
                 </StageCard>
             </PageScreen>
             {info ? (
-                <ConfirmDialog title={info.user.name} message="Datos del profesional." onDismiss={() => setInfo(null)} kind="info">
+                <ConfirmDialog title={info.display_name} onDismiss={() => setInfo(null)} kind="info">
                     <ProfessionalProfileFields professional={info} />
                     <DialogActions>
                         <Btn asChild>

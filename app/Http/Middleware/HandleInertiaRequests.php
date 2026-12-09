@@ -36,6 +36,8 @@ class HandleInertiaRequests extends Middleware
                     'phone' => $user->phone,
                     'roles' => $user->getRoleNames()->values()->all(),
                     'permissions' => $user->getAllPermissions()->pluck('name')->values()->all(),
+                    /* Own agenda id for booking dialogs opened outside the agenda page. */
+                    'professional_id' => $user->professional?->id,
                 ],
             ],
             'flash' => [

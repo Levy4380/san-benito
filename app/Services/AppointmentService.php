@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Permission;
 use App\Enums\AppointmentAttendance;
 use App\Models\Appointment;
 use App\Models\AvailabilityWindow;
@@ -25,7 +26,7 @@ class AppointmentService
         private readonly ProfessionalService $professionals,
     ) {}
 
-    public function book(User $actor, Professional $professional, string $startsAt, int $specialtyId): Appointment
+    public function book(User $actor, Professional $professional, string $startsAt, int $specialtyId, ?int $healthInsuranceId = null): Appointment
     {
         $patient = $this->patients->forUser($actor);
         $this->assertSpecialtyOfProfessional($professional, $specialtyId);
@@ -35,7 +36,7 @@ class AppointmentService
         $dayEnd = $requested->copy()->endOfDay();
 
         try {
-            return DB::transaction(function () use ($professional, $patient, $requested, $dayStart, $dayEnd, $specialtyId) {
+            return DB::transaction(function () use ($professional, $patient, $requested, $dayStart, $dayEnd, $specialtyId, $healthInsuranceId) {
                 AvailabilityWindow::query()
                     ->forProfessional($professional)
                     ->overlapping($dayStart, $dayEnd)
@@ -43,23 +44,26 @@ class AppointmentService
                     ->lockForUpdate()
                     ->get();
 
-                $first = $this->availability->nextOfferableSlotPerDay($professional, $dayStart, $dayEnd)->first();
+                /* d91: the patient may take any of the earliest `patient_visible_slots` of the day. */
+                $offered = $this->availability->offerableSlotsPerDay($professional, $dayStart, $dayEnd);
+                $last = $offered->last();
+                $requestedKey = $requested->format('Y-m-d H:i:s');
+                $isOffered = $offered->contains(fn (array $slot): bool => $slot['starts_at'] === $requestedKey);
+                /* Race: someone just took the slot the patient was looking at. */
+                $justTaken = ! $isOffered && Appointment::query()
+                    ->forProfessional($professional)
+                    ->where('starts_at', $requestedKey)
+                    ->exists();
 
-                if (! is_array($first)) {
+                if (! is_array($last) || $requested->gt(Carbon::parse($last['starts_at'])) || (! $isOffered && ! $justTaken)) {
                     throw ValidationException::withMessages([
                         'starts_at' => 'El turno ya no está disponible',
                     ]);
                 }
 
-                $firstStart = Carbon::parse($first['starts_at']);
-
-                if ($requested->gt($firstStart)) {
-                    throw ValidationException::withMessages([
-                        'starts_at' => 'El turno ya no está disponible',
-                    ]);
-                }
-
-                $candidates = $this->availability->calculateSlots($professional, $dayStart, $dayEnd);
+                /* Race: if the chosen slot was just taken, the next free one of the same day. */
+                $candidates = $this->availability->calculateSlots($professional, $dayStart, $dayEnd)
+                    ->filter(fn (array $slot): bool => ! Carbon::parse($slot['starts_at'])->lt($requested));
 
                 foreach ($candidates as $slot) {
                     $start = Carbon::parse($slot['starts_at']);
@@ -70,6 +74,7 @@ class AppointmentService
                             'professional_id' => $professional->id,
                             'patient_id' => $patient->id,
                             'specialty_id' => $specialtyId,
+                            'health_insurance_id' => $healthInsuranceId,
                             'starts_at' => $start,
                             'ends_at' => $end,
                         ]);
@@ -93,7 +98,14 @@ class AppointmentService
         }
     }
 
-    public function assign(User $actor, Professional $professional, int $patientId, string $startsAt, int $specialtyId): Appointment
+    /**
+     * The professional books a linked patient on their own agenda. A free calculated slot only inserts the
+     * appointment; any other future start becomes a sobreturno (short window + insert, same contract as
+     * staff, d59) when the professional may overbook (`own.appointments.overbook`, d66).
+     *
+     * @return array{appointment: Appointment, overbook: bool}
+     */
+    public function assign(User $actor, Professional $professional, int $patientId, string $startsAt, int $specialtyId, ?int $healthInsuranceId = null): array
     {
         $this->professionals->forUser($actor);
 
@@ -109,30 +121,55 @@ class AppointmentService
             ]);
         }
 
-        return $this->insertReservation($professional, $patient, $startsAt, $specialtyId);
+        if ($this->availability->isBookableSlot($professional, Carbon::parse($startsAt)) || ! Permission::OwnAppointmentsOverbook->allows($actor)) {
+            return [
+                'appointment' => $this->insertReservation($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId),
+                'overbook' => false,
+            ];
+        }
+
+        $this->assertSpecialtyOfProfessional($professional, $specialtyId);
+
+        return [
+            'appointment' => $this->insertOverbook($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId),
+            'overbook' => true,
+        ];
     }
 
     /**
      * Staff books a slot for any patient. If `$startsAt` is already a free calculated slot, only inserts the
-     * appointment. Otherwise creates a short window of `slot_duration_minutes` (sobreturno) and then inserts.
-     * The professional_patient link is created if missing.
+     * appointment. Otherwise, with `$allowOverbook` (`appointments.overbook`, d66), creates a short window of
+     * `slot_duration_minutes` (sobreturno) and then inserts. The professional_patient link is created if missing.
      *
      * @return array{appointment: Appointment, overbook: bool}
      */
-    public function assignAsStaff(Professional $professional, int $patientId, string $startsAt, int $specialtyId): array
+    public function assignAsStaff(Professional $professional, int $patientId, string $startsAt, int $specialtyId, ?int $healthInsuranceId = null, bool $allowOverbook = true): array
     {
         $patient = Patient::query()->findOrFail($patientId);
         $this->assertSpecialtyOfProfessional($professional, $specialtyId);
 
         $start = Carbon::parse($startsAt);
 
-        if ($this->availability->isBookableSlot($professional, $start)) {
+        if ($this->availability->isBookableSlot($professional, $start) || ! $allowOverbook) {
             return [
-                'appointment' => $this->insertReservation($professional, $patient, $startsAt, $specialtyId),
+                'appointment' => $this->insertReservation($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId),
                 'overbook' => false,
             ];
         }
 
+        return [
+            'appointment' => $this->insertOverbook($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId),
+            'overbook' => true,
+        ];
+    }
+
+    /**
+     * Sobreturno: a future start outside every window, not clashing with another reservation. Creates the short
+     * window of `slot_duration_minutes` and inserts the reservation in one transaction.
+     */
+    private function insertOverbook(Professional $professional, Patient $patient, string $startsAt, int $specialtyId, ?int $healthInsuranceId): Appointment
+    {
+        $start = Carbon::parse($startsAt);
         $end = $start->copy()->addMinutes((int) $professional->slot_duration_minutes);
 
         if (! $start->gt(now())) {
@@ -147,22 +184,23 @@ class AppointmentService
             ]);
         }
 
+        if ($this->availability->hasSurgeryAt($professional, $start, $end)) {
+            throw ValidationException::withMessages([
+                'starts_at' => 'El profesional tiene una cirugía programada en ese horario.',
+            ]);
+        }
+
         try {
-            $appointment = DB::transaction(function () use ($professional, $patient, $startsAt, $specialtyId) {
+            return DB::transaction(function () use ($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId) {
                 $this->windows->createShortWindow($professional, $startsAt);
 
-                return $this->insertReservation($professional, $patient, $startsAt, $specialtyId);
+                return $this->insertReservation($professional, $patient, $startsAt, $specialtyId, $healthInsuranceId);
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages([
                 'starts_at' => 'El turno ya no está disponible',
             ]);
         }
-
-        return [
-            'appointment' => $appointment,
-            'overbook' => true,
-        ];
     }
 
     public function cancel(Appointment $appointment): void
@@ -173,12 +211,20 @@ class AppointmentService
             ]);
         }
 
-        $appointment->delete();
+        $professional = $appointment->professional()->firstOrFail();
+        $start = $appointment->starts_at->copy();
+        $end = $appointment->ends_at->copy();
+
+        DB::transaction(function () use ($appointment, $professional, $start, $end): void {
+            $appointment->delete();
+            $this->windows->releaseSobreturno($professional, $start, $end);
+        });
     }
 
     /**
      * Moves a reservation that has not started to another slot of the same professional (d51): UPDATE of the
-     * same row (keeps id, patient, specialty; clears the attendance mark). `$allowOverbook` (staff): a start
+     * same row (keeps id, patient, specialty; clears the attendance mark). `$allowOverbook` (staff, or the
+     * professional of the agenda, d66): a start
      * outside every window becomes a sobreturno (short window + move), same contract as `assignAsStaff`.
      *
      * @return array{appointment: Appointment, overbook: bool}
@@ -225,7 +271,7 @@ class AppointmentService
                         ->whereKeyNot($locked->id)
                         ->exists();
 
-                    if (! $allowOverbook || ! $start->gt(now()) || $clash) {
+                    if (! $allowOverbook || ! $start->gt(now()) || $clash || $this->availability->hasSurgeryAt($professional, $start, $end)) {
                         throw $unavailable();
                     }
 
@@ -233,11 +279,16 @@ class AppointmentService
                     $overbook = true;
                 }
 
+                $oldStart = $locked->starts_at->copy();
+                $oldEnd = $locked->ends_at->copy();
+
                 $locked->update([
                     'starts_at' => $start,
                     'ends_at' => $end,
                     'attendance' => null,
                 ]);
+
+                $this->windows->releaseSobreturno($professional, $oldStart, $oldEnd);
 
                 return ['appointment' => $locked, 'overbook' => $overbook];
             });
@@ -265,9 +316,14 @@ class AppointmentService
     /**
      * @return Collection<int, Appointment>
      */
-    public function upcomingThisWeekForPatient(Patient $patient): Collection
+    public function nextForPatient(Patient $patient, int $limit = 5): Collection
     {
-        return $this->upcomingThisWeek(Appointment::query()->forPatient($patient));
+        return Appointment::query()
+            ->forPatient($patient)
+            ->upcoming()
+            ->with(['professional.specialties', 'patient.user', 'specialty'])
+            ->limit($limit)
+            ->get();
     }
 
     /**
@@ -286,19 +342,7 @@ class AppointmentService
         return Appointment::query()
             ->forPatient($patient)
             ->upcoming()
-            ->with(['professional.user', 'professional.specialties', 'specialty'])
-            ->get();
-    }
-
-    /**
-     * @return Collection<int, Appointment>
-     */
-    public function pastForPatient(Patient $patient): Collection
-    {
-        return Appointment::query()
-            ->forPatient($patient)
-            ->past()
-            ->with(['professional.user', 'professional.specialties', 'specialty'])
+            ->with(['professional.specialties', 'specialty'])
             ->get();
     }
 
@@ -310,7 +354,7 @@ class AppointmentService
         return Appointment::query()
             ->forProfessional($professional)
             ->past()
-            ->with(['patient', 'specialty', 'professional.user', 'professional.specialties'])
+            ->with(['patient', 'specialty', 'professional.specialties'])
             ->get();
     }
 
@@ -324,7 +368,7 @@ class AppointmentService
         $weekEnd = now()->endOfWeek(Carbon::SUNDAY);
 
         return $query
-            ->with(['professional.user', 'professional.specialties', 'patient.user', 'specialty'])
+            ->with(['professional.specialties', 'patient.user', 'specialty'])
             ->where('starts_at', '>', now())
             ->whereBetween('starts_at', [$weekStart, $weekEnd])
             ->orderBy('starts_at')
@@ -332,7 +376,7 @@ class AppointmentService
             ->get();
     }
 
-    private function insertReservation(Professional $professional, Patient $patient, string $startsAt, int $specialtyId): Appointment
+    private function insertReservation(Professional $professional, Patient $patient, string $startsAt, int $specialtyId, ?int $healthInsuranceId = null): Appointment
     {
         $this->assertSpecialtyOfProfessional($professional, $specialtyId);
 
@@ -346,7 +390,7 @@ class AppointmentService
         }
 
         try {
-            return DB::transaction(function () use ($professional, $patient, $start, $end, $specialtyId) {
+            return DB::transaction(function () use ($professional, $patient, $start, $end, $specialtyId, $healthInsuranceId) {
                 if (! $this->availability->isBookableSlot($professional, $start)) {
                     throw ValidationException::withMessages([
                         'starts_at' => 'El turno ya no está disponible',
@@ -357,6 +401,7 @@ class AppointmentService
                     'professional_id' => $professional->id,
                     'patient_id' => $patient->id,
                     'specialty_id' => $specialtyId,
+                    'health_insurance_id' => $healthInsuranceId,
                     'starts_at' => $start,
                     'ends_at' => $end,
                 ]);

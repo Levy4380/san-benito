@@ -2,10 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\AvailabilityWindow;
+use App\Models\AvailabilityRule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Tests\Concerns\CreatesDomainUsers;
 use Tests\TestCase;
@@ -21,7 +20,7 @@ class RejectedRequestFeedbackTest extends TestCase
         $this->seedCatalog();
     }
 
-    public function test_overlapping_program_is_logged_and_toasted(): void
+    public function test_overlapping_rule_is_logged_and_toasted(): void
     {
         $logged = [];
         Log::listen(function (MessageLogged $event) use (&$logged) {
@@ -29,33 +28,31 @@ class RejectedRequestFeedbackTest extends TestCase
         });
 
         $professional = $this->makeProfessional();
-        $start = now()->next(Carbon::WEDNESDAY)->setTime(9, 0, 0);
-        AvailabilityWindow::factory()->create([
+        AvailabilityRule::query()->create([
             'professional_id' => $professional->id,
-            'starts_at' => $start,
-            'ends_at' => $start->copy()->addHour(),
+            'weekdays' => [3],
+            'ranges' => [['start' => '09:00', 'end' => '10:00']],
         ]);
 
         $this->actingAs($professional->user)
-            ->from('/profesional/programar')
-            ->post('/agenda/program', [
-                'dates' => [$start->toDateString()],
+            ->from('/profesional/agenda')
+            ->post('/agenda/rules', [
+                'weekdays' => [3],
                 'ranges' => [['start' => '09:00', 'end' => '10:00']],
-                'block_weekends' => false,
             ])
             ->assertSessionHasErrors()
             ->assertSessionHas('toast', function (array $toast): bool {
                 return ($toast['variant'] ?? null) === 'warn'
-                    && str_contains((string) ($toast['message'] ?? ''), 'franjas');
+                    && str_contains((string) ($toast['message'] ?? ''), 'Se pisa con el horario');
             });
 
         $this->assertTrue(
             collect($logged)->contains(
                 fn (MessageLogged $event) => $event->level === 'warning'
                     && str_contains($event->message, 'Pedido rechazado')
-                    && str_contains($event->message, 'franjas')
+                    && str_contains($event->message, 'Se pisa con el horario')
             ),
-            'Expected a warning log for the overlapping window rejection.',
+            'Expected a warning log for the overlapping rule rejection.',
         );
     }
 
@@ -69,10 +66,9 @@ class RejectedRequestFeedbackTest extends TestCase
         $patient = $this->makePatient();
 
         $this->actingAs($patient->user)
-            ->post('/agenda/program', [
-                'dates' => [now()->toDateString()],
+            ->post('/agenda/rules', [
+                'weekdays' => [3],
                 'ranges' => [['start' => '09:00', 'end' => '10:00']],
-                'block_weekends' => false,
             ])
             ->assertRedirect('/paciente');
 

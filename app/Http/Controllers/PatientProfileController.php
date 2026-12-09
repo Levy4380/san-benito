@@ -7,6 +7,7 @@ use App\Models\Patient;
 use App\Services\HealthInsuranceService;
 use App\Services\ProfessionalPatientService;
 use App\Services\ProfessionalService;
+use App\Support\ProfileEditing;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -26,10 +27,19 @@ class PatientProfileController extends Controller
         $profile = $links->profile($patient);
 
         if (Permission::PatientsCatalogView->allows($request->user())) {
+            /* d88: the ficha shows «Pendiente de contraseña» and offers to resend the invitation. */
+            $profile->user?->append('invitation_pending');
+
             return response()->json([
                 'patient' => $profile,
-                'healthInsuranceId' => $profile->healthInsurances->first()?->id,
+                'healthInsuranceId' => $profile->health_insurance_id,
                 'healthInsurances' => $healthInsurances->options(),
+                /* d87: «Editar» in the ficha. */
+                'canEditBasic' => ProfileEditing::canEditBasic($request->user(), $patient->user),
+                'canEditSensitive' => ProfileEditing::canEditSensitive($request->user(), $patient->user),
+                'canInvite' => $patient->user !== null && ProfileEditing::canEditBasic($request->user(), $patient->user),
+                /* d89: a chart without account can get one from the ficha. */
+                'canCreateAccount' => $patient->user === null && ProfileEditing::canEditBasic($request->user(), null),
             ]);
         }
 

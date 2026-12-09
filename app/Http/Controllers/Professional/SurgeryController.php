@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Professional\ScheduleSurgeryRequest;
 use App\Http\Requests\Professional\StoreSurgeryRequest;
 use App\Models\Professional;
+use App\Models\Appointment;
 use App\Models\Surgery;
 use App\Services\AdminSurgeryService;
 use App\Services\ClinicScheduleService;
@@ -105,22 +106,6 @@ class SurgeryController extends Controller
         ]);
     }
 
-    public function calendar(
-        Request $request,
-        AdminSurgeryService $surgeries,
-        ClinicScheduleService $clinic,
-        ProfessionalService $professionals,
-    ): Response {
-        $this->authorize('viewAny', Surgery::class);
-
-        $professional = $professionals->forUser($request->user());
-
-        return Inertia::render(
-            'Professional/SurgeryCalendar',
-            $this->calendarProps($request, null, $clinic, $surgeries, $professional),
-        );
-    }
-
     public function schedule(
         Request $request,
         Surgery $surgery,
@@ -137,7 +122,7 @@ class SurgeryController extends Controller
         }
 
         $professional = $professionals->forUser($request->user());
-        $surgery->load(['patient', 'professional.user', 'professional.specialties', 'healthInsurance']);
+        $surgery->load(['patient', 'professional.specialties', 'healthInsurance']);
 
         return Inertia::render(
             'Professional/SurgeryCalendar',
@@ -254,6 +239,36 @@ class SurgeryController extends Controller
                 ->reject(fn (Surgery $other) => $other->id === $scheduling?->id)
                 ->values();
 
+        /* d61: while scheduling, the requesting professional's reservations of the day also block the slot. */
+        $doctorAppointments = $scheduling === null
+            ? new Collection
+            : Appointment::query()
+                ->with(['patient', 'specialty'])
+                ->where('professional_id', $scheduling->professional_id)
+                ->overlapping(Carbon::parse($date)->startOfDay(), Carbon::parse($date)->endOfDay())
+                ->orderBy('starts_at')
+                ->get();
+
+        /* d68: the week shown when the calendar has room; painted surgeries stay own-only, busy is institutional. */
+        $weekStart = $this->wallDate($request->string('start')->toString(), $date);
+        $weekEnd = Carbon::parse($weekStart)->addDays(6)->toDateString();
+        $weekSurgeries = $surgeries->scheduledBetween($weekStart, $weekEnd, $professional->id)
+            ->reject(fn (Surgery $other) => $other->id === $scheduling?->id)
+            ->values();
+        $weekBusySurgeries = $scheduling === null
+            ? $weekSurgeries
+            : $surgeries->scheduledBetween($weekStart, $weekEnd)
+                ->reject(fn (Surgery $other) => $other->id === $scheduling->id)
+                ->values();
+        $weekDoctorAppointments = $scheduling === null
+            ? new Collection
+            : Appointment::query()
+                ->with(['patient', 'specialty'])
+                ->where('professional_id', $scheduling->professional_id)
+                ->overlapping(Carbon::parse($weekStart)->startOfDay(), Carbon::parse($weekEnd)->endOfDay())
+                ->orderBy('starts_at')
+                ->get();
+
         $from = $this->section($request->string('from')->toString() ?: ($scheduling === null ? 'pending' : 'approved'));
 
         return [
@@ -264,11 +279,16 @@ class SurgeryController extends Controller
             'from' => $from,
             'scheduling' => $scheduling !== null,
             'surgery' => $scheduling,
-            'suggestion' => $this->suggestion($date, $busyForSchedule, $clinic),
-            'gaps' => $this->freeGaps($date, $busyForSchedule, $clinic),
+            'suggestion' => $this->suggestion($date, $busyForSchedule, $clinic, $doctorAppointments),
+            'gaps' => $this->freeGaps($date, $busyForSchedule, $clinic, $doctorAppointments),
+            'doctorAppointments' => $doctorAppointments,
             'tones' => $tones,
             'daySurgeries' => $daySurgeries,
             'busySurgeries' => $busyForSchedule,
+            'weekStart' => $weekStart,
+            'weekSurgeries' => $weekSurgeries,
+            'weekBusySurgeries' => $weekBusySurgeries,
+            'weekDoctorAppointments' => $weekDoctorAppointments,
         ];
     }
 
@@ -276,9 +296,9 @@ class SurgeryController extends Controller
      * @param  Collection<int, Surgery>  $busy
      * @return array{starts_at: string, ends_at: string}|null
      */
-    private function suggestion(string $date, $busy, ClinicScheduleService $clinic): ?array
+    private function suggestion(string $date, $busy, ClinicScheduleService $clinic, ?Collection $appointments = null): ?array
     {
-        $gaps = $this->freeGaps($date, $busy, $clinic);
+        $gaps = $this->freeGaps($date, $busy, $clinic, $appointments);
 
         if ($gaps === []) {
             return null;
@@ -299,9 +319,10 @@ class SurgeryController extends Controller
 
     /**
      * @param  Collection<int, Surgery>  $busy
+     * @param  Collection<int, Appointment>|null  $appointments  the requesting professional's reservations (d61)
      * @return list<array{0: int, 1: int}>
      */
-    private function freeGaps(string $date, $busy, ClinicScheduleService $clinic): array
+    private function freeGaps(string $date, $busy, ClinicScheduleService $clinic, ?Collection $appointments = null): array
     {
         $hours = $clinic->hoursOn($date);
 
@@ -328,6 +349,11 @@ class SurgeryController extends Controller
                 ($surgery->starts_at->hour * 60) + $surgery->starts_at->minute,
                 ($surgery->ends_at->hour * 60) + $surgery->ends_at->minute,
             ])
+            ->values()
+            ->concat(($appointments ?? collect())->map(fn (Appointment $appointment): array => [
+                ($appointment->starts_at->hour * 60) + $appointment->starts_at->minute,
+                ($appointment->ends_at->hour * 60) + $appointment->ends_at->minute,
+            ]))
             ->sortBy(fn (array $range): int => $range[0])
             ->values();
 

@@ -1,16 +1,24 @@
 import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
+import CheckLabel from '@/Components/Form/CheckLabel';
 import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
+import NativeSelect from '@/Components/Form/NativeSelect';
 import TextInput from '@/Components/Form/TextInput';
+import Hint from '@/Components/Surfaces/Hint';
+import { useJsonResource } from '@/lib/use-json-resource';
 import type { HealthInsurance, Specialty } from '@/types';
 import { useForm } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+
+type Option = { value: string; label: string };
 
 type CreateProfessionalOptions = {
     specialties: Specialty[];
     healthInsurances: HealthInsurance[];
+    genders: Option[];
+    degrees: Option[];
 };
 
 type Props = {
@@ -19,41 +27,20 @@ type Props = {
 
 export default function CreateProfessionalModal({ onDismiss }: Props) {
     const form = useForm({
+        with_account: false,
         name: '',
+        dni: '',
+        gender: '',
+        degree: '',
         email: '',
-        password: '',
+        phone: '',
         license_number: '',
         specialty_ids: [] as number[],
         health_insurance_ids: [] as number[],
     });
-    const [options, setOptions] = useState<CreateProfessionalOptions | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [loadFailed, setLoadFailed] = useState(false);
+    const resource = useJsonResource<CreateProfessionalOptions>('/professionals/create');
+    const { data: options, loading, failed: loadFailed } = resource;
     const [errors, setErrors] = useState<Record<string, string>>({});
-
-    useEffect(() => {
-        const controller = new AbortController();
-        setLoading(true);
-        setLoadFailed(false);
-
-        fetch('/professionals/create', {
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            signal: controller.signal,
-        })
-            .then((response) => (response.ok ? (response.json() as Promise<CreateProfessionalOptions>) : Promise.reject(response)))
-            .then((data) => {
-                setOptions(data);
-                setLoading(false);
-            })
-            .catch(() => {
-                if (!controller.signal.aborted) {
-                    setLoadFailed(true);
-                    setLoading(false);
-                }
-            });
-
-        return () => controller.abort();
-    }, []);
 
     return (
         <ConfirmDialog title="Crear profesional" message="Alta de profesionales." onDismiss={onDismiss} kind="info">
@@ -78,24 +65,74 @@ export default function CreateProfessionalModal({ onDismiss }: Props) {
                             required
                         />
                     </Field>
-                    <Field label="Correo" htmlFor="create_professional_email" error={errors.email}>
+                    <Field label="DNI" htmlFor="create_professional_dni" error={errors.dni}>
+                        <TextInput
+                            id="create_professional_dni"
+                            value={form.data.dni}
+                            onChange={(event) => form.setData('dni', event.target.value)}
+                            required
+                        />
+                    </Field>
+                    <Field label="Género" htmlFor="create_professional_gender" error={errors.gender}>
+                        <NativeSelect
+                            id="create_professional_gender"
+                            value={form.data.gender}
+                            disabled={loading || loadFailed}
+                            onChange={(event) => form.setData('gender', event.target.value)}
+                            required
+                        >
+                            <option value="">Elegí</option>
+                            {(options?.genders ?? []).map((option) => (
+                                <option key={option.value} value={option.value}>
+                                    {option.label}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                    <Field label="Grado" htmlFor="create_professional_degree" error={errors.degree}>
+                        <NativeSelect
+                            id="create_professional_degree"
+                            value={form.data.degree}
+                            disabled={loading || loadFailed}
+                            onChange={(event) => form.setData('degree', event.target.value)}
+                            required
+                        >
+                            <option value="">Elegí</option>
+                            {(options?.degrees ?? []).map((option) => (
+                                <option key={option.value} value={option.value}>
+                                    {option.label}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                    <Field label={form.data.with_account ? 'Correo' : 'Correo (opcional)'} htmlFor="create_professional_email" error={errors.email}>
                         <TextInput
                             id="create_professional_email"
                             type="email"
                             value={form.data.email}
                             onChange={(event) => form.setData('email', event.target.value)}
-                            required
+                            required={form.data.with_account}
                         />
                     </Field>
-                    <Field label="Contraseña" htmlFor="create_professional_password" error={errors.password}>
+                    <Field label="Teléfono (opcional)" htmlFor="create_professional_phone" error={errors.phone}>
                         <TextInput
-                            id="create_professional_password"
-                            type="password"
-                            value={form.data.password}
-                            onChange={(event) => form.setData('password', event.target.value)}
-                            required
+                            id="create_professional_phone"
+                            value={form.data.phone}
+                            onChange={(event) => form.setData('phone', event.target.value)}
                         />
                     </Field>
+                    <CheckLabel
+                        checked={form.data.with_account}
+                        onChange={(checked) => form.setData('with_account', checked)}
+                        className="mb-[var(--space-sm)] md:col-span-2"
+                    >
+                        Crear cuenta (puede ingresar al portal)
+                    </CheckLabel>
+                    {form.data.with_account ? (
+                        <Hint className="md:col-span-2">
+                            No se carga contraseña: le enviamos un correo para que cree la suya con un enlace de un solo uso.
+                        </Hint>
+                    ) : null}
                     <Field label="Matrícula" htmlFor="create_professional_license_number" error={errors.license_number}>
                         <TextInput
                             id="create_professional_license_number"

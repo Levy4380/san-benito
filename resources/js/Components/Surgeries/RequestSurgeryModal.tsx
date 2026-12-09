@@ -4,6 +4,7 @@ import Combobox from '@/Components/Form/Combobox';
 import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
 import { controlClass } from '@/lib/clinico-control';
+import { useJsonResource } from '@/lib/use-json-resource';
 import { cn } from '@/lib/utils';
 import type { HealthInsurance, ProfessionalRecord } from '@/types';
 import { useForm } from '@inertiajs/react';
@@ -23,55 +24,52 @@ type CreateOptions = {
     healthInsurances: HealthInsurance[];
 };
 
+/** Patient fixed upstream (e.g. «Solicitar» on a patient card): no search, obra social matched by name. */
+type FixedPatient = { id: number; name: string; dni: string; healthInsuranceName?: string | null };
+
 type Props = {
     onDismiss: () => void;
     basePath?: string;
     hideProfessional?: boolean;
+    patient?: FixedPatient;
+    /** Professional preselected (e.g. «Solicitar cirugía» on a professional row); still editable. */
+    professionalId?: number;
 };
 
-export default function RequestSurgeryModal({ onDismiss, basePath = '/admin/cirugias', hideProfessional = false }: Props) {
+export default function RequestSurgeryModal({
+    onDismiss,
+    basePath = '/admin/cirugias',
+    hideProfessional = false,
+    patient: fixed,
+    professionalId,
+}: Props) {
     const form = useForm({
-        patient_id: '' as number | '',
+        patient_id: (fixed?.id ?? '') as number | '',
         health_insurance_id: 'particular',
-        professional_id: '',
+        professional_id: professionalId ? String(professionalId) : '',
         note: '',
     });
-    const [options, setOptions] = useState<CreateOptions | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [loadFailed, setLoadFailed] = useState(false);
+    const { data: options, loading, failed: loadFailed } = useJsonResource<CreateOptions>(`${basePath}/crear`);
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<PatientHit[]>([]);
     const [searched, setSearched] = useState('');
     const [picked, setPicked] = useState<PatientHit | null>(null);
     const needle = query.trim();
     const tooShort = [...needle].length < 2;
+    const fixedInsuranceId = fixed?.healthInsuranceName
+        ? options?.healthInsurances.find((insurance) => insurance.name === fixed.healthInsuranceName)?.id
+        : undefined;
+    const setInsurance = form.setData;
 
     useEffect(() => {
-        const controller = new AbortController();
-        setLoading(true);
-        setLoadFailed(false);
-
-        fetch(`${basePath}/crear`, {
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            signal: controller.signal,
-        })
-            .then((response) => (response.ok ? (response.json() as Promise<CreateOptions>) : Promise.reject(response)))
-            .then((data) => {
-                setOptions(data);
-                setLoading(false);
-            })
-            .catch(() => {
-                if (!controller.signal.aborted) {
-                    setLoadFailed(true);
-                    setLoading(false);
-                }
-            });
-
-        return () => controller.abort();
-    }, [basePath]);
+        if (fixedInsuranceId !== undefined) {
+            setInsurance('health_insurance_id', String(fixedInsuranceId));
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the matched obra social changes
+    }, [fixedInsuranceId]);
 
     useEffect(() => {
-        if (tooShort) {
+        if (fixed || tooShort) {
             setResults([]);
             setSearched('');
 
@@ -96,7 +94,7 @@ export default function RequestSurgeryModal({ onDismiss, basePath = '/admin/ciru
             window.clearTimeout(handle);
             controller.abort();
         };
-    }, [basePath, needle, tooShort]);
+    }, [basePath, fixed, needle, tooShort]);
 
     const choose = (patient: PatientHit) => {
         setPicked(patient);
@@ -111,9 +109,11 @@ export default function RequestSurgeryModal({ onDismiss, basePath = '/admin/ciru
         <ConfirmDialog
             title="Solicitar cirugía"
             message={
-                hideProfessional
-                    ? 'Paciente, obra social y nota. Sin horario.'
-                    : 'Paciente, obra social, profesional y nota. Sin horario.'
+                fixed
+                    ? `${fixed.name} · obra social y nota. Sin horario.`
+                    : hideProfessional
+                      ? 'Paciente, obra social y nota. Sin horario.'
+                      : 'Paciente, obra social, profesional y nota. Sin horario.'
             }
             onDismiss={onDismiss}
             kind="info"
@@ -145,40 +145,49 @@ export default function RequestSurgeryModal({ onDismiss, basePath = '/admin/ciru
                 }}
             >
                 <div className="grid max-h-[60dvh] content-start gap-[var(--space-sm)] overflow-auto">
-                    <Field label="Paciente" htmlFor="patient-q" error={form.errors.patient_id}>
-                        <TextInput
-                            id="patient-q"
-                            value={query}
-                            placeholder="Nombre, DNI o correo"
-                            autoComplete="off"
-                            onChange={(event) => setQuery(event.target.value)}
-                        />
-                    </Field>
-                    <p className="m-0 text-sm text-ink-2">
-                        {tooShort
-                            ? 'Mínimo 2 caracteres.'
-                            : searched === needle && results.length === 0
-                              ? 'No hay pacientes con ese criterio.'
-                              : null}
-                    </p>
-                    {results.length > 0 ? (
-                        <div className="grid gap-[0.35rem]">
-                            {results.map((patient) => (
-                                <button
-                                    key={patient.id}
-                                    type="button"
-                                    className="rounded-md border border-rule bg-paper px-[0.7rem] py-[0.45rem] text-left hover:border-accent"
-                                    onClick={() => choose(patient)}
-                                >
-                                    <strong className="block text-sm text-ink">{patient.name}</strong>
-                                    <span className="text-sm text-ink-2">
-                                        DNI {patient.dni} · {patient.email}
-                                    </span>
-                                </button>
-                            ))}
-                        </div>
-                    ) : null}
-                    {picked ? <p className="m-0 text-sm text-ink">Paciente elegido: {picked.name}</p> : null}
+                    {fixed ? (
+                        <Field label="Paciente" htmlFor="patient-fixed" error={form.errors.patient_id}>
+                            <TextInput id="patient-fixed" value={`${fixed.name} · DNI ${fixed.dni}`} readOnly />
+                        </Field>
+                    ) : (
+                        <>
+                            <Field label="Paciente" htmlFor="patient-q" error={form.errors.patient_id}>
+                                <TextInput
+                                    id="patient-q"
+                                    value={query}
+                                    placeholder="Nombre, DNI o correo"
+                                    autoComplete="off"
+                                    onChange={(event) => setQuery(event.target.value)}
+                                />
+                            </Field>
+                            <p className="text-ink-2 m-0 text-sm">
+                                {tooShort
+                                    ? 'Mínimo 2 caracteres.'
+                                    : searched === needle && results.length === 0
+                                      ? 'No hay pacientes con ese criterio.'
+                                      : null}
+                            </p>
+                            {results.length > 0 ? (
+                                <div className="grid gap-[0.35rem]">
+                                    {results.map((patient) => (
+                                        <button
+                                            key={patient.id}
+                                            type="button"
+                                            className="border-rule bg-paper hover:border-accent rounded-md border px-[0.7rem] py-[0.45rem] text-left"
+                                            onClick={() => choose(patient)}
+                                        >
+                                            <strong className="text-ink block text-sm">{patient.name}</strong>
+                                            <span className="text-ink-2 text-sm">
+                                                DNI {patient.dni}
+                                                {patient.email ? ` · ${patient.email}` : ''}
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
+                            ) : null}
+                        </>
+                    )}
+                    {picked ? <p className="text-ink m-0 text-sm">Paciente elegido: {picked.name}</p> : null}
                     <Field label="Obra social" htmlFor="health-insurance-id" error={form.errors.health_insurance_id}>
                         <Combobox
                             id="health-insurance-id"
@@ -209,12 +218,12 @@ export default function RequestSurgeryModal({ onDismiss, basePath = '/admin/ciru
                                 placeholder={loading ? 'Cargando…' : 'Elegí un profesional'}
                                 options={(options?.professionals ?? []).map((professional) => ({
                                     value: String(professional.id),
-                                    label: professional.user.name,
+                                    label: professional.display_name,
                                 }))}
                             />
                         </Field>
                     )}
-                    {hideProfessional && loadFailed ? <p className="m-0 text-sm text-danger">No se pudieron cargar los datos.</p> : null}
+                    {hideProfessional && loadFailed ? <p className="text-danger m-0 text-sm">No se pudieron cargar los datos.</p> : null}
                     <Field label="Nota" htmlFor="surgery-note" error={form.errors.note}>
                         <textarea
                             id="surgery-note"

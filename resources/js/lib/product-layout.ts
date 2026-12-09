@@ -1,18 +1,22 @@
 const PRODUCT_PAGES = new Set([
     'Patient/Home',
     'Patient/Book',
+    'Patient/Upcoming',
+    'Patient/BookDone',
     'Professional/Home',
     'Professional/Agenda',
-    'Professional/Program',
     'Professional/MyPatients',
+    'Professional/AppointmentSearch',
     'Professional/Surgeries',
     'Professional/SurgeryCalendar',
     'Professionals/Index',
     'Professionals/Slots',
     'Appointments/Index',
-    'Appointments/History',
+    'Patient/AppointmentSearch',
+    'Patient/SurgerySearch',
     'Settings/Profile',
     'Settings/Password',
+    'Admin/Home',
     'Admin/Appointments',
     'Admin/Surgeries',
     'Admin/SurgeryCalendar',
@@ -28,7 +32,7 @@ const PRODUCT_PAGES = new Set([
     'Admin/HealthInsuranceEdit',
 ]);
 
-const HOME_PAGES = new Set(['Patient/Home', 'Professional/Home']);
+const HOME_PAGES = new Set(['Patient/Home', 'Professional/Home', 'Admin/Home']);
 
 export function isProductPage(name: string): boolean {
     return PRODUCT_PAGES.has(name);

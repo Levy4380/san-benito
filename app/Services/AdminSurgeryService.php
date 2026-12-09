@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 class AdminSurgeryService
 {
     /**
-     * @param  array{q?: string, specialty_id?: int|null, professional_id?: int|null, health_insurance_id?: int|string|null, status?: string|null, date?: string|null}  $filters
+     * @param  array{q?: string, specialty_id?: int|null, professional_id?: int|null, patient_id?: int|null, health_insurance_id?: int|string|null, status?: string|null, date?: string|null}  $filters
      */
     public function paginate(string $section, array $filters, ?int $professionalId = null): LengthAwarePaginator
     {
@@ -68,7 +68,7 @@ class AdminSurgeryService
     public function filterOptions(): array
     {
         return [
-            'professionals' => Professional::query()->with(['user', 'specialties'])->orderBy('id')->get(),
+            'professionals' => Professional::query()->with(['specialties'])->orderBy('id')->get(),
             'specialties' => Specialty::query()->orderBy('name')->get(),
             'healthInsurances' => HealthInsurance::query()->orderBy('name')->get(),
         ];
@@ -100,7 +100,7 @@ class AdminSurgeryService
         $like = '%'.$term.'%';
 
         return Patient::query()
-            ->with('healthInsurances')
+            ->with('insurance')
             ->where(function (Builder $patients) use ($like): void {
                 $patients->where('patients.name', 'like', $like)
                     ->orWhere('patients.dni', 'like', $like)
@@ -108,10 +108,7 @@ class AdminSurgeryService
             })
             ->orderBy('id')
             ->limit(25)
-            ->get()
-            ->each(function (Patient $patient): void {
-                $patient->setAttribute('health_insurance_id', $patient->healthInsurances->first()?->id);
-            });
+            ->get();
     }
 
     /**
@@ -130,7 +127,7 @@ class AdminSurgeryService
         $like = '%'.$term.'%';
 
         return $professional->patients()
-            ->with('healthInsurances')
+            ->with('insurance')
             ->where(function (Builder $patients) use ($like): void {
                 $patients->where('patients.name', 'like', $like)
                     ->orWhere('patients.dni', 'like', $like)
@@ -138,20 +135,17 @@ class AdminSurgeryService
             })
             ->orderBy('patients.id')
             ->limit(25)
-            ->get()
-            ->each(function (Patient $patient): void {
-                $patient->setAttribute('health_insurance_id', $patient->healthInsurances->first()?->id);
-            });
+            ->get();
     }
 
     /**
-     * @param  array{q?: string, specialty_id?: int|null, professional_id?: int|null, health_insurance_id?: int|string|null, status?: string|null, date?: string|null}  $filters
+     * @param  array{q?: string, specialty_id?: int|null, professional_id?: int|null, patient_id?: int|null, health_insurance_id?: int|string|null, status?: string|null, date?: string|null}  $filters
      * @return Builder<Surgery>
      */
     private function filtered(string $section, array $filters, ?int $professionalId = null): Builder
     {
         $query = $this->sectionQuery($section, $professionalId)
-            ->with(['patient', 'professional.user', 'professional.specialties', 'healthInsurance']);
+            ->with(['patient', 'professional.specialties', 'healthInsurance']);
 
         $term = trim((string) ($filters['q'] ?? ''));
 
@@ -161,6 +155,10 @@ class AdminSurgeryService
                 $patient->where('patients.name', 'like', $like)
                     ->orWhere('patients.dni', 'like', $like);
             });
+        }
+
+        if (! empty($filters['patient_id'])) {
+            $query->where('patient_id', (int) $filters['patient_id']);
         }
 
         if ($professionalId === null && ! empty($filters['professional_id'])) {
@@ -188,6 +186,11 @@ class AdminSurgeryService
             $query->whereDate('starts_at', $filters['date']);
         }
 
+        if (! empty($filters['upcoming'])) {
+            // Futuros (d103): cirugías con fecha que todavía no empezó; las que no tienen fecha no entran.
+            $query->whereNotNull('starts_at')->where('starts_at', '>', now())->reorder()->orderBy('starts_at')->orderBy('id');
+        }
+
         if ($section === 'approved') {
             $status = $filters['status'] ?? null;
 
@@ -206,7 +209,7 @@ class AdminSurgeryService
         }
 
         return $this->sectionQuery($this->section($section), $professionalId)
-            ->with(['patient', 'professional.user', 'professional.specialties', 'healthInsurance'])
+            ->with(['patient', 'professional.specialties', 'healthInsurance'])
             ->whereKey($id)
             ->first();
     }
@@ -217,12 +220,95 @@ class AdminSurgeryService
     public function scheduledOnDate(string $date, ?int $professionalId = null): Collection
     {
         $query = Surgery::query()
-            ->with(['patient', 'professional.user', 'professional.specialties', 'healthInsurance'])
+            ->with(['patient', 'professional.specialties', 'healthInsurance'])
             ->scheduledOnDate($date);
 
         $this->constrainProfessional($query, $professionalId);
 
         return $query->get();
+    }
+
+    /**
+     * Scheduled surgeries whose start falls in [from, to] (Y-m-d, both inclusive): the week of the calendar (d68).
+     *
+     * @return Collection<int, Surgery>
+     */
+    public function scheduledBetween(string $from, string $to, ?int $professionalId = null): Collection
+    {
+        $query = Surgery::query()
+            ->with(['patient', 'professional.specialties', 'healthInsurance'])
+            ->where('status', SurgeryStatus::Scheduled)
+            ->whereDate('starts_at', '>=', $from)
+            ->whereDate('starts_at', '<=', $to)
+            ->orderBy('starts_at');
+
+        $this->constrainProfessional($query, $professionalId);
+
+        return $query->get();
+    }
+
+    /**
+     * Staff home: the first surgeries scheduled today (d53).
+     *
+     * @return Collection<int, Surgery>
+     */
+    /**
+     * «Mis turnos» del paciente (d85): sus cirugías programadas desde el inicio de hoy (las de hoy siguen
+     * visibles todo el día), por `starts_at` asc. Sin fecha (pendiente / solicitada / a programar) no entran.
+     *
+     * @return Collection<int, Surgery>
+     */
+    public function upcomingScheduledForPatient(Patient $patient): Collection
+    {
+        return Surgery::query()
+            ->with(['professional.specialties', 'healthInsurance'])
+            ->where('patient_id', $patient->id)
+            ->where('status', SurgeryStatus::Scheduled)
+            ->where('ends_at', '>', now()->startOfDay())
+            ->orderBy('starts_at')
+            ->get();
+    }
+
+    /**
+     * d101: las próximas cirugías programadas del paciente que todavía no terminaron (home del paciente).
+     *
+     * @return Collection<int, Surgery>
+     */
+    public function nextScheduledForPatient(Patient $patient, int $limit = 5): Collection
+    {
+        return Surgery::query()
+            ->with(['professional.specialties', 'healthInsurance'])
+            ->where('patient_id', $patient->id)
+            ->where('status', SurgeryStatus::Scheduled)
+            ->where('ends_at', '>', now())
+            ->orderBy('starts_at')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * d106: todas las cirugías programadas del paciente cuya hora de inicio todavía no llegó (página «Próximos»).
+     *
+     * @return Collection<int, Surgery>
+     */
+    public function futureScheduledForPatient(Patient $patient): Collection
+    {
+        return Surgery::query()
+            ->with(['professional.specialties', 'healthInsurance', 'patient'])
+            ->where('patient_id', $patient->id)
+            ->where('status', SurgeryStatus::Scheduled)
+            ->where('starts_at', '>', now())
+            ->orderBy('starts_at')
+            ->get();
+    }
+
+    public function scheduledToday(int $limit = 3): Collection
+    {
+        return Surgery::query()
+            ->with(['patient', 'professional.specialties', 'healthInsurance'])
+            ->scheduledOnDate(now()->toDateString())
+            ->limit($limit)
+            ->get();
     }
 
     /**

@@ -1,14 +1,14 @@
-import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal';
+import CreatePatientAccountDialog from '@/Components/Admin/CreatePatientAccountDialog';
+import EditPersonDataDialog from '@/Components/Admin/EditPersonDataDialog';
+import PendingInvitation from '@/Components/Admin/PendingInvitation';
+import { ConfirmDialog } from '@/Components/Feedback/ConfirmModal';
 import { Btn } from '@/Components/Form/Btn';
-import Field from '@/Components/Form/Field';
-import NativeSelect from '@/Components/Form/NativeSelect';
 import PatientProfileFields from '@/Components/Patients/PatientProfileFields';
 import Empty from '@/Components/Surfaces/Empty';
 import Hint from '@/Components/Surfaces/Hint';
 import { getJson } from '@/lib/json';
 import type { HealthInsurance, PatientRecord } from '@/types';
-import { useForm } from '@inertiajs/react';
-import { Save } from 'lucide-react';
+import { Pencil, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 /** `GET /patients/{patient}`: staff (`patients.catalog.view`) también recibe el catálogo de obras sociales para editarla. */
@@ -16,20 +16,31 @@ type ProfilePayload = {
     patient: PatientRecord;
     healthInsuranceId?: number | null;
     healthInsurances?: HealthInsurance[];
+    /** d87: what the viewer may change in this ficha. */
+    canEditBasic?: boolean;
+    canEditSensitive?: boolean;
+    /** d88: staff may resend the invitation while the account has no password. */
+    canInvite?: boolean;
+    /** d89: the ficha has no account yet and staff may create it. */
+    canCreateAccount?: boolean;
 };
-
-type EditableProfile = Required<ProfilePayload>;
 
 type Props = {
     patientId: number;
     onDismiss: () => void;
-    onOpenAgenda?: () => void;
 };
 
-export default function PatientInfoModal({ patientId, onDismiss, onOpenAgenda }: Props) {
+/**
+ * Ficha del paciente (d71): read-only fields; «Editar» in the header (d87) opens the data editor with the groups the
+ * viewer may change (basic / sensitive) and «Guardar». No «Ver agenda» here: it lives in the table's Acciones.
+ */
+export default function PatientInfoModal({ patientId, onDismiss }: Props) {
     const [profile, setProfile] = useState<ProfilePayload | null>(null);
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
+    const [editing, setEditing] = useState(false);
+    const [creatingAccount, setCreatingAccount] = useState(false);
+    const [reload, setReload] = useState(0);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -49,87 +60,124 @@ export default function PatientInfoModal({ patientId, onDismiss, onOpenAgenda }:
             });
 
         return () => controller.abort();
-    }, [patientId]);
+    }, [patientId, reload]);
 
     const patient = profile?.patient;
+    const editable = profile && (profile.canEditBasic || profile.canEditSensitive) ? profile : null;
 
     return (
-        <ConfirmDialog title={patient?.name ?? 'Paciente'} message="Datos del paciente." onDismiss={onDismiss} kind="info">
-            {failed ? (
-                <Empty>No se pudo cargar la ficha.</Empty>
-            ) : loading || !patient || !profile ? (
-                <Hint>Cargando…</Hint>
-            ) : isEditable(profile) ? (
-                <>
-                    <PatientProfileFields patient={patient} showHealthInsurance={false} className="max-h-[min(40dvh,22rem)] overflow-y-auto" />
-                    <PatientInsuranceForm profile={profile} onDismiss={onDismiss} onOpenAgenda={onOpenAgenda} />
-                </>
-            ) : (
-                <PatientProfileFields patient={patient} className="max-h-[min(40dvh,22rem)] overflow-y-auto" />
-            )}
-            {onOpenAgenda && !failed && profile && !isEditable(profile) ? (
-                <DialogActions>
-                    <AgendaBtn onClick={onOpenAgenda} />
-                </DialogActions>
+        <>
+            <ConfirmDialog
+                title={patient?.name ?? 'Paciente'}
+                onDismiss={onDismiss}
+                kind="info"
+                headerAction={
+                    editable ? (
+                        <Btn type="button" size="sm" variant="outline" onClick={() => setEditing(true)}>
+                            <Pencil className="size-[1rem] shrink-0" aria-hidden strokeWidth={2} />
+                            Editar
+                        </Btn>
+                    ) : undefined
+                }
+            >
+                {failed ? (
+                    <Empty>No se pudo cargar la ficha.</Empty>
+                ) : loading && !patient ? (
+                    <Hint>Cargando…</Hint>
+                ) : patient ? (
+                    <>
+                        {profile?.canInvite && patient.user?.invitation_pending ? (
+                            <PendingInvitation endpoint={`/patients/${patient.id}/invitation`} email={patient.user.email} />
+                        ) : null}
+                        {profile?.canCreateAccount && !patient.user ? (
+                            <div className="border-rule bg-paper-2 mb-[var(--space-sm)] grid gap-[var(--space-xs)] rounded-lg border p-[var(--space-sm)]">
+                                <Hint>Sin cuenta: tiene ficha, turnos y agenda, pero no puede ingresar al portal.</Hint>
+                                <div>
+                                    <Btn type="button" size="sm" variant="outline" onClick={() => setCreatingAccount(true)}>
+                                        <UserPlus className="size-[1rem] shrink-0" aria-hidden strokeWidth={2} />
+                                        Crear cuenta
+                                    </Btn>
+                                </div>
+                            </div>
+                        ) : null}
+                        <PatientProfileFields patient={patient} className="max-h-[min(60dvh,calc(100dvh-10rem))] overflow-y-auto" />
+                    </>
+                ) : null}
+            </ConfirmDialog>
+            {creatingAccount && patient ? (
+                <CreatePatientAccountDialog
+                    patientId={patient.id}
+                    name={patient.name}
+                    email={patient.email}
+                    onDismiss={() => setCreatingAccount(false)}
+                    onSaved={() => setReload((value) => value + 1)}
+                />
             ) : null}
-        </ConfirmDialog>
+            {editing && editable ? (
+                <EditPersonDataDialog
+                    title="Editar datos"
+                    name={editable.patient.name}
+                    endpoint={`/patients/${editable.patient.id}/data`}
+                    canEditBasic={Boolean(editable.canEditBasic)}
+                    canEditSensitive={Boolean(editable.canEditSensitive)}
+                    initial={{
+                        name: editable.patient.name,
+                        dni: editable.patient.dni,
+                        birth_date: (editable.patient.birth_date ?? '').slice(0, 10),
+                        address: editable.patient.address ?? '',
+                        phone: editable.patient.phone ?? '',
+                        email: editable.patient.email ?? '',
+                        health_insurance_id: editable.healthInsuranceId ? String(editable.healthInsuranceId) : '',
+                        affiliate_number: editable.patient.affiliate_number ?? '',
+                    }}
+                    fields={[
+                        { key: 'name', label: 'Nombre/s y apellido/s', group: 'basic', required: true },
+                        { key: 'dni', label: 'DNI', group: 'sensitive', required: true, mono: true },
+                        {
+                            key: 'birth_date',
+                            label: 'Fecha de nacimiento',
+                            group: 'basic',
+                            type: 'date',
+                            required: true,
+                            display: birthDateText(editable.patient.birth_date),
+                        },
+                        { key: 'address', label: 'Domicilio', group: 'basic', required: true },
+                        { key: 'phone', label: 'Teléfono', group: 'basic', type: 'tel', mono: true },
+                        {
+                            key: 'email',
+                            label: editable.patient.user ? 'Correo' : 'Correo (opcional)',
+                            group: 'basic',
+                            type: 'email',
+                            required: editable.patient.user !== null,
+                        },
+                        {
+                            key: 'health_insurance_id',
+                            label: 'Obra social',
+                            group: 'basic',
+                            options: [
+                                { value: '', label: 'Particular' },
+                                ...(editable.healthInsurances ?? []).map((item) => ({ value: String(item.id), label: item.name })),
+                            ],
+                        },
+                        {
+                            key: 'affiliate_number',
+                            label: 'N.º de afiliado / credencial',
+                            group: 'basic',
+                            required: true,
+                            mono: true,
+                            when: (data) => data.health_insurance_id !== '',
+                        },
+                    ]}
+                    onDismiss={() => setEditing(false)}
+                    onSaved={() => setReload((value) => value + 1)}
+                />
+            ) : null}
+        </>
     );
 }
 
-function isEditable(profile: ProfilePayload): profile is EditableProfile {
-    return profile.healthInsurances !== undefined;
-}
+function birthDateText(value: string | null | undefined): string | null {
+    const match = value ? /^(\d{4})-(\d{2})-(\d{2})/.exec(value) : null;
 
-function AgendaBtn({ onClick }: { onClick?: () => void }) {
-    return onClick ? (
-        <Btn type="button" onClick={onClick}>
-            Ver agenda
-        </Btn>
-    ) : null;
-}
-
-function PatientInsuranceForm({
-    profile,
-    onDismiss,
-    onOpenAgenda,
-}: {
-    profile: EditableProfile;
-    onDismiss: () => void;
-    onOpenAgenda?: () => void;
-}) {
-    const form = useForm({
-        health_insurance_id: profile.healthInsuranceId ? String(profile.healthInsuranceId) : '',
-    });
-
-    return (
-        <form
-            className="grid content-start gap-[var(--space-sm)]"
-            onSubmit={(event) => {
-                event.preventDefault();
-                form.patch(`/patients/${profile.patient.id}/health-insurance`, { preserveScroll: true, onSuccess: onDismiss });
-            }}
-        >
-            <Field label="Obra social (opcional)" htmlFor="modal_health_insurance_id" error={form.errors.health_insurance_id}>
-                <NativeSelect
-                    id="modal_health_insurance_id"
-                    value={form.data.health_insurance_id}
-                    onChange={(event) => form.setData('health_insurance_id', event.target.value)}
-                >
-                    <option value="">Particular</option>
-                    {profile.healthInsurances.map((healthInsurance) => (
-                        <option key={healthInsurance.id} value={healthInsurance.id}>
-                            {healthInsurance.name}
-                        </option>
-                    ))}
-                </NativeSelect>
-            </Field>
-            <DialogActions>
-                <Btn type="submit" disabled={form.processing}>
-                    <Save className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                    Guardar
-                </Btn>
-                <AgendaBtn onClick={onOpenAgenda} />
-            </DialogActions>
-        </form>
-    );
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : null;
 }

@@ -1,12 +1,15 @@
 export const Permission = {
     PortalHome: 'portal.home',
+    StaffHome: 'staff.home',
     ProfessionalsBrowse: 'professionals.browse',
     AppointmentsBook: 'appointments.book',
     OwnAppointmentsView: 'own.appointments.view',
+    OwnPatientSurgeriesView: 'own.patient_surgeries.view',
     OwnAppointmentsCancel: 'own.appointments.cancel',
     OwnAppointmentsAssign: 'own.appointments.assign',
     OwnAppointmentsAttendance: 'own.appointments.attendance',
     OwnAppointmentsReschedule: 'own.appointments.reschedule',
+    OwnAppointmentsOverbook: 'own.appointments.overbook',
     OwnAgendaView: 'own.agenda.view',
     OwnAgendaSettingsUpdate: 'own.agenda.settings.update',
     OwnPatientsView: 'own.patients.view',
@@ -22,6 +25,7 @@ export const Permission = {
     AppointmentsAssign: 'appointments.assign',
     AppointmentsAttendance: 'appointments.attendance',
     AppointmentsReschedule: 'appointments.reschedule',
+    AppointmentsOverbook: 'appointments.overbook',
     AppointmentsCatalogView: 'appointments.catalog.view',
     PatientsLink: 'patients.link',
     AvailabilityCreate: 'availability.create',
@@ -40,6 +44,10 @@ export const Permission = {
     AdminsManage: 'admins.manage',
     SpecialtiesManage: 'specialties.manage',
     HealthInsurancesManage: 'health_insurances.manage',
+    OwnProfileBasicUpdate: 'own.profile.basic.update',
+    OwnProfileSensitiveUpdate: 'own.profile.sensitive.update',
+    ProfileBasicUpdate: 'profile.basic.update',
+    ProfileSensitiveUpdate: 'profile.sensitive.update',
 } as const;
 
 export type PermissionName = (typeof Permission)[keyof typeof Permission];

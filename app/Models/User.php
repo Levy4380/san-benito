@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\SerializesInstitutionalDates;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -24,6 +25,7 @@ class User extends Authenticatable
         'email',
         'phone',
         'password',
+        'invitation_sent_at',
     ];
 
     /**
@@ -42,7 +44,25 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'invitation_sent_at' => 'datetime',
         ];
+    }
+
+    /**
+     * d88: an account created by staff has no password until the person opens the invitation link. It exists for
+     * everything else (turnos, agenda, cirugías) but cannot log in.
+     */
+    public function isPendingInvitation(): bool
+    {
+        return $this->password === null;
+    }
+
+    /**
+     * @return Attribute<bool, never>
+     */
+    protected function invitationPending(): Attribute
+    {
+        return Attribute::get(fn (): bool => $this->isPendingInvitation());
     }
 
     public function professional(): HasOne

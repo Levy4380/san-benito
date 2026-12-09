@@ -4,21 +4,24 @@ namespace App\Services;
 
 use App\Models\Professional;
 use App\Models\Specialty;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class SpecialtyService
 {
     /**
-     * @return Collection<int, Specialty>
+     * Settings catalog, 25 per page (d72).
+     *
+     * @return LengthAwarePaginator<int, Specialty>
      */
-    public function list(): Collection
+    public function list(): LengthAwarePaginator
     {
         return Specialty::query()
             ->withCount('professionals')
             ->orderBy('name')
-            ->get();
+            ->paginate(25)
+            ->withQueryString();
     }
 
     /**
@@ -30,14 +33,11 @@ class SpecialtyService
         $assignedSet = array_flip($assigned);
 
         $professionals = Professional::query()
-            ->with('user')
-            ->join('users', 'users.id', '=', 'professionals.user_id')
-            ->orderBy('users.name')
-            ->select('professionals.*')
+            ->orderBy('professionals.name')
             ->get()
             ->map(fn (Professional $professional): array => [
                 'id' => $professional->id,
-                'name' => $professional->user->name,
+                'name' => $professional->display_name,
                 'assigned' => isset($assignedSet[$professional->id]),
             ])
             ->all();

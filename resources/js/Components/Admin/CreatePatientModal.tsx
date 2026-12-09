@@ -4,10 +4,12 @@ import CheckLabel from '@/Components/Form/CheckLabel';
 import Field from '@/Components/Form/Field';
 import NativeSelect from '@/Components/Form/NativeSelect';
 import TextInput from '@/Components/Form/TextInput';
+import Hint from '@/Components/Surfaces/Hint';
+import { useJsonResource } from '@/lib/use-json-resource';
 import type { HealthInsurance } from '@/types';
 import { useForm } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 type CreatePatientOptions = {
     healthInsurances: HealthInsurance[];
@@ -22,40 +24,16 @@ export default function CreatePatientModal({ onDismiss }: Props) {
         with_account: false,
         name: '',
         email: '',
-        password: '',
         dni: '',
         birth_date: '',
         phone: '',
+        address: '',
         health_insurance_id: '',
+        affiliate_number: '',
     });
-    const [options, setOptions] = useState<CreatePatientOptions | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [loadFailed, setLoadFailed] = useState(false);
+    const resource = useJsonResource<CreatePatientOptions>('/patients/create');
+    const { data: options, loading, failed: loadFailed } = resource;
     const [errors, setErrors] = useState<Record<string, string>>({});
-
-    useEffect(() => {
-        const controller = new AbortController();
-        setLoading(true);
-        setLoadFailed(false);
-
-        fetch('/patients/create', {
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            signal: controller.signal,
-        })
-            .then((response) => (response.ok ? (response.json() as Promise<CreatePatientOptions>) : Promise.reject(response)))
-            .then((data) => {
-                setOptions(data);
-                setLoading(false);
-            })
-            .catch(() => {
-                if (!controller.signal.aborted) {
-                    setLoadFailed(true);
-                    setLoading(false);
-                }
-            });
-
-        return () => controller.abort();
-    }, []);
 
     return (
         <ConfirmDialog title="Crear paciente" message="Alta de pacientes. Solo super admin." onDismiss={onDismiss} kind="info">
@@ -80,13 +58,14 @@ export default function CreatePatientModal({ onDismiss }: Props) {
                             required
                         />
                     </Field>
-                    <Field label="Correo" htmlFor="create_patient_email" error={errors.email}>
+                    {/* d86: the email is required only when the patient gets an account. */}
+                    <Field label={form.data.with_account ? 'Correo' : 'Correo (opcional)'} htmlFor="create_patient_email" error={errors.email}>
                         <TextInput
                             id="create_patient_email"
                             type="email"
                             value={form.data.email}
                             onChange={(event) => form.setData('email', event.target.value)}
-                            required
+                            required={form.data.with_account}
                         />
                     </Field>
                     <CheckLabel
@@ -97,15 +76,9 @@ export default function CreatePatientModal({ onDismiss }: Props) {
                         Crear cuenta
                     </CheckLabel>
                     {form.data.with_account ? (
-                        <Field label="Contraseña" htmlFor="create_patient_password" error={errors.password} className="md:col-span-2">
-                            <TextInput
-                                id="create_patient_password"
-                                type="password"
-                                value={form.data.password}
-                                onChange={(event) => form.setData('password', event.target.value)}
-                                required
-                            />
-                        </Field>
+                        <Hint className="md:col-span-2">
+                            No se carga contraseña: le enviamos un correo para que cree la suya con un enlace de un solo uso.
+                        </Hint>
                     ) : null}
                     <Field label="DNI" htmlFor="create_patient_dni" error={errors.dni}>
                         <TextInput
@@ -131,6 +104,14 @@ export default function CreatePatientModal({ onDismiss }: Props) {
                             onChange={(event) => form.setData('phone', event.target.value)}
                         />
                     </Field>
+                    <Field label="Domicilio" htmlFor="create_patient_address" error={errors.address}>
+                        <TextInput
+                            id="create_patient_address"
+                            value={form.data.address}
+                            onChange={(event) => form.setData('address', event.target.value)}
+                            required
+                        />
+                    </Field>
                     <Field
                         label="Obra social (opcional)"
                         htmlFor="create_patient_health_insurance_id"
@@ -150,6 +131,16 @@ export default function CreatePatientModal({ onDismiss }: Props) {
                             ))}
                         </NativeSelect>
                     </Field>
+                    {form.data.health_insurance_id !== '' ? (
+                        <Field label="N.º de afiliado / credencial" htmlFor="create_patient_affiliate_number" error={errors.affiliate_number}>
+                            <TextInput
+                                id="create_patient_affiliate_number"
+                                value={form.data.affiliate_number}
+                                onChange={(event) => form.setData('affiliate_number', event.target.value)}
+                                required
+                            />
+                        </Field>
+                    ) : null}
                 </div>
                 <DialogActions>
                     <Btn type="submit" className="min-w-[6.5rem]" disabled={form.processing}>

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\AccountInvitationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -33,9 +35,16 @@ class PasswordResetLinkController extends Controller
             'email' => 'required|email',
         ]);
 
-        Password::sendResetLink(
-            $request->only('email')
-        );
+        $pending = User::query()->where('email', $request->input('email'))->whereNull('password')->first();
+
+        if ($pending !== null) {
+            /* d88: an account still without password gets a fresh invitation instead of a reset link. */
+            app(AccountInvitationService::class)->invite($pending);
+        } else {
+            Password::sendResetLink(
+                $request->only('email')
+            );
+        }
 
         return back()->with('status', __('A reset link will be sent if the account exists.'));
     }

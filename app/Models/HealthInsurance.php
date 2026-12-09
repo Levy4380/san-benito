@@ -25,9 +25,9 @@ class HealthInsurance extends Model
         return $this->belongsToMany(Professional::class, 'professional_health_insurance')->withTimestamps();
     }
 
-    public function patients(): BelongsToMany
+    public function patients(): HasMany
     {
-        return $this->belongsToMany(Patient::class, 'patient_health_insurance')->withTimestamps();
+        return $this->hasMany(Patient::class);
     }
 
     public function surgeries(): HasMany

@@ -1,4 +1,4 @@
-import { APPOINTMENT_BADGE_STYLE, AttendanceControls, ClearAttendanceBtn } from '@/Components/Appointments/AppointmentStatus';
+import { APPOINTMENT_BADGE_STYLE, AttendanceControls, ClearAttendanceBtn, useAttendance } from '@/Components/Appointments/AppointmentStatus';
 import { DetailBlock, DetailBlocks, type DetailRow } from '@/Components/Common/DetailList';
 import StatusBadge, { type StatusTone } from '@/Components/Common/StatusBadge';
 import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal';
@@ -6,9 +6,9 @@ import { Btn } from '@/Components/Form/Btn';
 import { appointmentStarted, appointmentStatus } from '@/lib/appointment-status';
 import { formatDateLabel } from '@/lib/datetime';
 import { hasPermission, Permission } from '@/lib/permissions';
-import { canSeeAppointmentProfessional } from '@/lib/roles';
+import { canSeeAppointmentPatient, canSeeAppointmentProfessional } from '@/lib/roles';
 import { SURGERY_ATTENDANCE_LABEL, SURGERY_STATUS_LABEL, surgeryRange } from '@/lib/surgery';
-import type { AppointmentAttendance, SharedData, SurgeryRecord, SurgerySection } from '@/types';
+import type { SharedData, SurgeryRecord, SurgerySection } from '@/types';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -52,6 +52,33 @@ export function SurgeryStatusBadge({
     );
 }
 
+export type SurgeryActionOverrides = Pick<Props, 'canMarkRequested' | 'canApprove' | 'canSchedule'>;
+
+/**
+ * What the viewer may do with a surgery (detail footer and the table's «Acciones», d71): one place for the rules.
+ * Overrides: the professional's portal passes its own `own.*` capabilities.
+ */
+export function useSurgeryActionFlags(surgery: SurgeryRecord, { canMarkRequested, canApprove, canSchedule }: SurgeryActionOverrides = {}) {
+    const permissions = usePage<SharedData>().props.auth.user?.permissions;
+    const allowMarkRequested = canMarkRequested ?? hasPermission(permissions, Permission.SurgeriesRequest);
+    const allowApprove = canApprove ?? hasPermission(permissions, Permission.SurgeriesApprove);
+    const allowSchedule = canSchedule ?? hasPermission(permissions, Permission.SurgeriesSchedule);
+    /** d52: staff (`surgeries.attendance`) or the requesting professional (`own.surgeries.attendance`; server checks ownership). */
+    const allowAttendance =
+        hasPermission(permissions, Permission.SurgeriesAttendance) || hasPermission(permissions, Permission.OwnSurgeriesAttendance);
+    const started = surgery.status === 'scheduled' && surgery.starts_at !== null && appointmentStarted(surgery.starts_at);
+
+    return {
+        showMarkRequested: allowMarkRequested && surgery.status === 'pending',
+        showApprove: allowApprove && surgery.status === 'requested',
+        showSchedule: allowSchedule && surgery.status === 'to_schedule',
+        /** d51: a scheduled surgery that has not started can be moved (same screen and rules as Programar). */
+        showReschedule: allowSchedule && surgery.status === 'scheduled' && surgery.starts_at !== null && !appointmentStarted(surgery.starts_at),
+        showAttendance: allowAttendance && started,
+        started,
+    };
+}
+
 export default function SurgeryDetailDialog({
     surgery,
     section,
@@ -63,37 +90,22 @@ export default function SurgeryDetailDialog({
     canSchedule,
 }: Props) {
     const { auth } = usePage<SharedData>().props;
-    const permissions = auth.user?.permissions;
-    const allowMarkRequested = canMarkRequested ?? hasPermission(permissions, Permission.SurgeriesRequest);
-    const allowApprove = canApprove ?? hasPermission(permissions, Permission.SurgeriesApprove);
-    const allowSchedule = canSchedule ?? hasPermission(permissions, Permission.SurgeriesSchedule);
-    const showMarkRequested = allowMarkRequested && surgery.status === 'pending';
-    const showApprove = allowApprove && surgery.status === 'requested';
-    const showSchedule = allowSchedule && surgery.status === 'to_schedule';
-    /** d51: a scheduled surgery that has not started can be moved (same screen and rules as Programar). */
-    const showReschedule =
-        allowSchedule && surgery.status === 'scheduled' && surgery.starts_at !== null && !appointmentStarted(surgery.starts_at);
-    /** d52: staff (`surgeries.attendance`) or the requesting professional (`own.surgeries.attendance`; server checks ownership). */
-    const allowAttendance =
-        hasPermission(permissions, Permission.SurgeriesAttendance) || hasPermission(permissions, Permission.OwnSurgeriesAttendance);
-    const started = surgery.status === 'scheduled' && surgery.starts_at !== null && appointmentStarted(surgery.starts_at);
-    const showAttendance = allowAttendance && started;
+    const { showMarkRequested, showApprove, showSchedule, showReschedule, showAttendance, started } = useSurgeryActionFlags(surgery, {
+        canMarkRequested,
+        canApprove,
+        canSchedule,
+    });
+    const {
+        attendance: surgeryAttendance,
+        saving: attendanceSaving,
+        mark: markAttendance,
+    } = useAttendance(`/surgeries/${surgery.id}/attendance`, surgery.attendance);
     const [saving, setSaving] = useState(false);
-    const markAttendance = (next: AppointmentAttendance | null) => {
-        router.patch(
-            `/surgeries/${surgery.id}/attendance`,
-            { attendance: next },
-            {
-                preserveScroll: true,
-                preserveState: true,
-                onStart: () => setSaving(true),
-                onFinish: () => setSaving(false),
-            },
-        );
-    };
     const patient = surgery.patient;
     const professional = surgery.professional;
     const showProfessional = canSeeAppointmentProfessional(auth.user?.roles ?? []);
+    /* The patient (d83) is looking at their own cirugía: no «Paciente» block. */
+    const showPatient = canSeeAppointmentPatient(auth.user?.roles ?? []);
     const scheduled = surgery.starts_at && surgery.ends_at ? { starts: surgery.starts_at, ends: surgery.ends_at } : null;
 
     return (
@@ -104,7 +116,14 @@ export default function SurgeryDetailDialog({
                     rows={[
                         ['Fecha', scheduled ? formatDateLabel(scheduled.starts.slice(0, 10)) : 'Sin horario'],
                         ...(scheduled
-                            ? ([['Horario', <span key="time" className="font-mono">{surgeryRange(scheduled.starts, scheduled.ends)}</span>]] as DetailRow[])
+                            ? ([
+                                  [
+                                      'Horario',
+                                      <span key="time" className="font-mono">
+                                          {surgeryRange(scheduled.starts, scheduled.ends)}
+                                      </span>,
+                                  ],
+                              ] as DetailRow[])
                             : []),
                         ['Obra social', surgery.health_insurance?.name ?? 'Particular'],
                         [
@@ -112,46 +131,59 @@ export default function SurgeryDetailDialog({
                             <span key="status" className="inline-flex flex-wrap items-center gap-[0.4rem]">
                                 <SurgeryStatusBadge surgery={surgery} />
                                 {showAttendance ? (
-                                    <ClearAttendanceBtn attendance={surgery.attendance} saving={saving} onMark={markAttendance} />
+                                    <ClearAttendanceBtn attendance={surgeryAttendance} saving={attendanceSaving} onMark={markAttendance} />
                                 ) : null}
                             </span>,
                         ],
                     ]}
                 />
-                <DetailBlock
-                    title="Paciente"
-                    rows={[
-                        ['Nombre', patient?.name ?? ''],
-                        ['DNI', patient?.dni ?? ''],
-                        ['Correo', patient?.email ?? ''],
-                    ]}
-                />
+                {showPatient ? (
+                    <DetailBlock
+                        title="Paciente"
+                        rows={[
+                            ['Nombre', patient?.name ?? ''],
+                            ['DNI', patient?.dni ?? ''],
+                            ['Correo', patient?.email || '—'],
+                        ]}
+                    />
+                ) : null}
                 {showProfessional ? (
                     <DetailBlock
                         title="Profesional"
                         rows={[
-                            ['Nombre', professional?.user?.name ?? ''],
+                            ['Nombre', professional?.display_name ?? ''],
                             ['Especialidades', professional?.specialties?.map((specialty) => specialty.name).join(', ') || '—'],
                         ]}
                     />
                 ) : null}
                 <DetailBlock title="Nota">
-                    <p className="m-0 whitespace-pre-wrap text-ink-2">{surgery.note}</p>
+                    <p className="text-ink-2 m-0 whitespace-pre-wrap">{surgery.note}</p>
                 </DetailBlock>
             </DetailBlocks>
             <DialogActions>
                 {showAttendance ? (
                     <AttendanceControls
                         started={started}
-                        attendance={surgery.attendance}
-                        saving={saving}
+                        attendance={surgeryAttendance}
+                        saving={attendanceSaving}
                         onMark={markAttendance}
                         attendedLabel="Atendida"
                     />
                 ) : null}
                 {showMarkRequested ? (
-                    <Btn type="button" onClick={() => router.post(`${basePath}/${surgery.id}/solicitar`, {}, { preserveState: false })}>
-                        Marcar como solicitada
+                    <Btn
+                        type="button"
+                        disabled={saving}
+                        aria-busy={saving}
+                        onClick={() =>
+                            router.post(
+                                `${basePath}/${surgery.id}/solicitar`,
+                                {},
+                                { preserveState: false, onStart: () => setSaving(true), onFinish: () => setSaving(false) },
+                            )
+                        }
+                    >
+                        {saving ? 'Guardando…' : 'Marcar como solicitada'}
                     </Btn>
                 ) : null}
                 {showApprove && onApprove ? (
@@ -176,16 +208,16 @@ export default function SurgeryDetailDialog({
 
 function badgeStyle(status: SurgeryRecord['status']): StatusTone {
     if (status === 'pending') {
-        return { background: 'oklch(88% 0.12 55)', color: 'oklch(35% 0.1 45)' };
+        return { background: 'var(--color-status-pending)', color: 'var(--color-status-pending-ink)' };
     }
 
     if (status === 'requested') {
-        return { background: 'oklch(90% 0.06 200)', color: 'oklch(32% 0.08 210)' };
+        return { background: 'var(--color-status-requested)', color: 'var(--color-status-requested-ink)' };
     }
 
     if (status === 'to_schedule') {
-        return { background: 'oklch(88% 0.06 250)', color: 'oklch(32% 0.08 250)' };
+        return { background: 'var(--color-status-scheduled)', color: 'var(--color-status-scheduled-ink)' };
     }
 
-    return { background: 'oklch(90% 0.08 150)', color: 'oklch(36% 0.1 150)' };
+    return { background: 'var(--color-status-attended)', color: 'var(--color-status-attended-ink)' };
 }

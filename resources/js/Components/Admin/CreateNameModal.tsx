@@ -1,12 +1,12 @@
 import { ConfirmDialog, DialogActions } from '@/Components/Feedback/ConfirmModal';
+import ResourceState from '@/Components/Feedback/ResourceState';
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
-import Empty from '@/Components/Surfaces/Empty';
-import Hint from '@/Components/Surfaces/Hint';
+import { useJsonResource } from '@/lib/use-json-resource';
 import { useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 type Props = {
     title: string;
@@ -19,29 +19,10 @@ type Props = {
 
 export default function CreateNameModal({ title, message, submitLabel, loadUrl, storeUrl, onDismiss }: Props) {
     const form = useForm({ name: '' });
-    const [ready, setReady] = useState(false);
-    const [loadFailed, setLoadFailed] = useState(false);
+    const resource = useJsonResource<unknown>(loadUrl);
+    const ready = resource.data !== null;
+    const loadFailed = resource.failed;
     const [errors, setErrors] = useState<Record<string, string>>({});
-
-    useEffect(() => {
-        const controller = new AbortController();
-        setReady(false);
-        setLoadFailed(false);
-
-        fetch(loadUrl, {
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            signal: controller.signal,
-        })
-            .then((response) => (response.ok ? response.json() : Promise.reject(response)))
-            .then(() => setReady(true))
-            .catch(() => {
-                if (!controller.signal.aborted) {
-                    setLoadFailed(true);
-                }
-            });
-
-        return () => controller.abort();
-    }, [loadUrl]);
 
     return (
         <ConfirmDialog title={title} message={message} onDismiss={onDismiss}>
@@ -58,10 +39,8 @@ export default function CreateNameModal({ title, message, submitLabel, loadUrl, 
                 }}
             >
                 <div className="grid content-start">
-                    {loadFailed ? (
-                        <Empty>No se pudieron cargar los datos.</Empty>
-                    ) : !ready ? (
-                        <Hint>Cargando…</Hint>
+                    {!ready || loadFailed ? (
+                        <ResourceState resource={resource}>{() => null}</ResourceState>
                     ) : (
                         <Field label="Nombre" htmlFor="create_catalog_name" error={errors.name}>
                             <TextInput
@@ -75,9 +54,14 @@ export default function CreateNameModal({ title, message, submitLabel, loadUrl, 
                     )}
                 </div>
                 <DialogActions>
-                    <Btn type="submit" className="min-w-[6.5rem]" disabled={form.processing || !ready || loadFailed}>
+                    <Btn
+                        type="submit"
+                        className="min-w-[6.5rem]"
+                        disabled={form.processing || !ready || loadFailed}
+                        aria-busy={form.processing}
+                    >
                         <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                        {submitLabel}
+                        {form.processing ? 'Creando…' : submitLabel}
                     </Btn>
                 </DialogActions>
             </form>

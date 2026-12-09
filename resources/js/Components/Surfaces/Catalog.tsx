@@ -1,79 +1,51 @@
-import ViewSwitch, { type ViewSwitchOption } from '@/Components/Common/ViewSwitch';
-import CatalogCard, { CatalogGrid, type CatalogAction, type CatalogLayout } from '@/Components/Surfaces/CatalogCard';
+import DataTable, { type DataTableColumn } from '@/Components/Surfaces/DataTable';
 import Empty from '@/Components/Surfaces/Empty';
-import Filters, { type FilterValues } from '@/Components/Surfaces/Filters';
+import Filters, { type FilterChip, type FilterValues } from '@/Components/Surfaces/Filters';
+import Pagination, { ListSummary } from '@/Components/Surfaces/Pagination';
 import Results from '@/Components/Surfaces/Results';
-import { LayoutGrid, List } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import type { Paginated } from '@/types';
+import type { Key, ReactNode } from 'react';
 
-const viewOptions: readonly ViewSwitchOption<CatalogLayout>[] = [
-    { value: 'grid', label: 'Cuadrícula', icon: LayoutGrid },
-    { value: 'list', label: 'Lista', icon: List },
-];
-
-export type CatalogItem = {
-    key: string | number;
-    title: string;
-    lines: string[];
-    actions?: CatalogAction[];
+/** The listing's table (DataTable): its own rows and columns. */
+export type CatalogTable<T> = {
+    label: string;
+    columns: DataTableColumn<T>[];
+    rows: T[];
+    rowKey: (row: T) => Key;
 };
 
-type Props = {
+type Props<T> = {
     primary: ReactNode;
     advanced?: ReactNode;
     applied?: FilterValues;
+    /** Phones (d80): applied advanced filters as removable chips. */
+    chips?: FilterChip[];
     onApply: (data: FilterValues) => void;
-    defaultLayout?: CatalogLayout;
     empty: ReactNode;
-    items: CatalogItem[];
+    table: CatalogTable<T>;
+    /** Server page of the listing (d72): pager under the table. */
+    page?: Paginated<unknown>;
+    /** «pacientes», «profesionales»… for the pager total. */
+    pageLabel?: string;
+    /** Locked primary (buscador with a fixed criterion, d79): Enter does not search. */
+    locked?: boolean;
+    /** Left of the toolbar (e.g. the «Buscar por» switch, d79). */
+    listExtras?: ReactNode;
 };
 
-export default function Catalog({
-    primary,
-    advanced,
-    applied,
-    onApply,
-    defaultLayout = 'list',
-    empty,
-    items,
-}: Props) {
-    const [layout, setLayout] = useState<CatalogLayout>(defaultLayout);
-
+/** Filtered listing: toolbar + always a table (d71, no view switch). */
+export default function Catalog<T>({ primary, advanced, applied, chips, onApply, empty, table, page, pageLabel, locked, listExtras }: Props<T>) {
     return (
         <Results>
-            <Filters
-                primary={primary}
-                advanced={advanced}
-                applied={applied}
-                onApply={onApply}
-                listExtras={
-                    <ViewSwitch
-                        className="shrink-0 max-md:hidden"
-                        options={viewOptions}
-                        defaultValue={defaultLayout}
-                        value={layout}
-                        onChange={setLayout}
-                    />
-                }
-            >
-                {items.length === 0 ? (
+            <Filters primary={primary} advanced={advanced} applied={applied} chips={chips} onApply={onApply} locked={locked} listExtras={listExtras}>
+                {page ? <ListSummary page={page} label={pageLabel} /> : null}
+                {table.rows.length === 0 ? (
                     <Empty>{empty}</Empty>
                 ) : (
-                    <CatalogGrid layout={layout}>
-                        {items.map((item) => (
-                            <CatalogCard
-                                key={item.key}
-                                as="div"
-                                title={item.title}
-                                lines={item.lines}
-                                actions={item.actions}
-                            />
-                        ))}
-                    </CatalogGrid>
+                    <DataTable label={table.label} columns={table.columns} rows={table.rows} rowKey={table.rowKey} />
                 )}
+                {page ? <Pagination page={page} label={pageLabel} /> : null}
             </Filters>
         </Results>
     );
 }
-
-export type { CatalogAction, CatalogLayout };

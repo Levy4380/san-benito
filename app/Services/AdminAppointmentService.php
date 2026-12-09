@@ -19,7 +19,7 @@ class AdminAppointmentService
         // Buscador (staff + professional): past and future, newest first.
         $query = Appointment::query()
             ->orderByDesc('starts_at')
-            ->with(['professional.user', 'professional.specialties', 'patient.user', 'specialty']);
+            ->with(['professional.specialties', 'patient.user', 'specialty']);
 
         if ($scopedProfessionalId !== null) {
             $query->forProfessional($scopedProfessionalId);
@@ -37,6 +37,11 @@ class AdminAppointmentService
 
         if (! empty($filters['date'])) {
             $query->whereDate('starts_at', $filters['date']);
+        }
+
+        if (! empty($filters['upcoming'])) {
+            // Futuros (d103): todavía no empezaron (zona horaria de la app), el más próximo primero.
+            $query->where('starts_at', '>', now())->reorder('starts_at');
         }
 
         return $query->paginate(25)->withQueryString();
@@ -62,7 +67,7 @@ class AdminAppointmentService
         }
 
         return [
-            'professionals' => Professional::query()->with('user')->orderBy('id')->get(),
+            'professionals' => Professional::query()->orderBy('id')->get(),
             'patients' => Patient::query()->with('user')->orderBy('id')->get(),
             'specialties' => Specialty::query()->orderBy('name')->get(),
         ];

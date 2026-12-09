@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Appointment;
+use App\Models\AvailabilityRule;
 use App\Models\AvailabilityWindow;
 use App\Models\Patient;
 use App\Models\Professional;
@@ -36,6 +37,7 @@ class ProductRequirementsTest extends TestCase
             'password_confirmation' => 'password',
             'dni' => '40111222',
             'birth_date' => '1995-04-10',
+            'address' => 'Av. Siempre Viva 742',
             'phone' => '1144445555',
         ]);
 
@@ -65,26 +67,26 @@ class ProductRequirementsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Professionals/Index')
-                ->has('professionals', 2)
+                ->has('professionals.data', 2)
                 ->where('filters.specialty_id', 'all')
                 ->where('filters.q', '')
-                ->where('professionals.0.user.name', 'Ana Pérez')
-                ->where('professionals.1.user.name', 'Luis Gómez'));
+                ->where('professionals.data.0.name', 'Ana Pérez')
+                ->where('professionals.data.1.name', 'Luis Gómez'));
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales?specialty_id='.$specialty->id)
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('professionals', 1));
+            ->assertInertia(fn ($page) => $page->has('professionals.data', 1));
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales?q=Ana')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('professionals', 1));
+            ->assertInertia(fn ($page) => $page->has('professionals.data', 1));
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales?q=Sin')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('professionals', 0));
+            ->assertInertia(fn ($page) => $page->has('professionals.data', 0));
 
         $derm = Specialty::query()->where('name', 'Dermatología')->firstOrFail();
         $pedia = Specialty::query()->where('name', 'Pediatría')->firstOrFail();
@@ -94,21 +96,21 @@ class ProductRequirementsTest extends TestCase
             ->get('/paciente/profesionales?specialty_id='.$specialty->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('professionals', 2)
-                ->where('professionals.0.user.name', 'Ana Pérez')
-                ->where('professionals.1.user.name', 'Ana Dual'));
+                ->has('professionals.data', 2)
+                ->where('professionals.data.0.name', 'Ana Pérez')
+                ->where('professionals.data.1.name', 'Ana Dual'));
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales?specialty_id='.$derm->id)
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('professionals', 1)
-                ->where('professionals.0.user.name', 'Ana Dual'));
+                ->has('professionals.data', 1)
+                ->where('professionals.data.0.name', 'Ana Dual'));
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales?specialty_id='.$pedia->id)
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('professionals', 0));
+            ->assertInertia(fn ($page) => $page->has('professionals.data', 0));
     }
 
     public function test_professionals_belong_to_specialties_via_pivot_not_foreign_key(): void
@@ -137,7 +139,8 @@ class ProductRequirementsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Professionals/Slots')
-                ->has('slots', 1)
+                /* d91: the three earliest of the day (default), one hour of 20-minute turnos. */
+                ->has('slots', 3)
                 ->where('slots.0.starts_at', $start->format('Y-m-d H:i:s')));
     }
 
@@ -170,11 +173,8 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($patient->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start))
-            ->assertRedirect('/paciente/mis-turnos')
-            ->assertSessionHas('toast', function (array $toast) use ($start): bool {
-                return ($toast['variant'] ?? null) === 'ok'
-                    && $toast['message'] === 'Reservaste el turno. '.$start->format('Y-m-d').' · '.$start->format('H:i');
-            });
+            ->assertRedirect(route('patient.book.done', Appointment::query()->where('starts_at', $start->format('Y-m-d H:i:s'))->firstOrFail()))
+            ->assertSessionMissing('toast');
 
         $this->assertDatabaseCount('appointments', 1);
         $this->assertDatabaseHas('appointments', [
@@ -212,17 +212,14 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($patientA->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start, $cardio->id))
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $overflow = $start->copy()->addMinutes(20);
 
         $this->actingAs($patientB->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start, $derm->id))
-            ->assertRedirect('/paciente/mis-turnos')
-            ->assertSessionHas('toast', function (array $toast) use ($overflow): bool {
-                return ($toast['variant'] ?? null) === 'ok'
-                    && $toast['message'] === 'Reservaste el turno. '.$overflow->format('Y-m-d').' · '.$overflow->format('H:i');
-            });
+            ->assertRedirect(route('patient.book.done', Appointment::query()->where('starts_at', $overflow->format('Y-m-d H:i:s'))->firstOrFail()))
+            ->assertSessionMissing('toast');
 
         $this->assertDatabaseCount('appointments', 2);
         $this->assertDatabaseHas('appointments', [
@@ -255,7 +252,8 @@ class ProductRequirementsTest extends TestCase
         ]);
 
         $this->actingAs($patient->user)
-            ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start->copy()->addMinutes(40)))
+            /* d91: 09:00, 09:20 and 09:40 are offered (three per day); 10:00 is not. */
+            ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start->copy()->addMinutes(60)))
             ->assertSessionHasErrors(['starts_at' => 'El turno ya no está disponible']);
 
         $this->actingAs($patient->user)
@@ -285,11 +283,11 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($patientA->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start))
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $this->actingAs($patientB->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start))
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $this->assertDatabaseCount('appointments', 2);
         $this->assertDatabaseHas('appointments', [
@@ -322,7 +320,7 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($patientA->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start))
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $this->actingAs($patientB->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start))
@@ -334,10 +332,11 @@ class ProductRequirementsTest extends TestCase
         ]);
     }
 
-    public function test_patient_offer_is_one_slot_per_civil_day(): void
+    public function test_patient_offer_with_one_visible_slot_is_one_per_civil_day(): void
     {
         $patient = $this->makePatient();
-        $professional = $this->makeProfessional();
+        /* d91: `patient_visible_slots = 1` keeps the old d39 offer. */
+        $professional = $this->makeProfessional(professional: ['patient_visible_slots' => 1]);
         $start = $this->nextWeekdayNine();
         $afternoon = $start->copy()->setTime(14, 0, 0);
         $nextDay = $start->copy()->addDay();
@@ -381,7 +380,7 @@ class ProductRequirementsTest extends TestCase
                 ->where('slots.0.starts_at', $start->format('Y-m-d H:i:s')));
 
         $this->actingAs($professional->user)
-            ->getJson('/agenda/assign-options?date='.$start->toDateString())
+            ->getJson('/professionals/'.$professional->id.'/slot-options?date='.$start->toDateString())
             ->assertOk()
             ->assertJsonCount(12, 'slots')
             ->assertJsonPath('slots.0.starts_at', $start->format('Y-m-d H:i:s'))
@@ -445,7 +444,7 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($patient->user)
             ->get('/paciente/profesionales/'.$professional->id.'/horarios?date='.$start->toDateString())
-            ->assertInertia(fn ($page) => $page->has('slots', 1));
+            ->assertInertia(fn ($page) => $page->has('slots', 3));
     }
 
     public function test_8_patient_cannot_cancel_someone_elses_appointment(): void
@@ -496,20 +495,18 @@ class ProductRequirementsTest extends TestCase
             ->assertRedirect();
 
         $this->actingAs($professional->user)
-            ->post('/agenda/program', [
-                'dates' => [$start->toDateString()],
+            ->post('/agenda/rules', [
+                'weekdays' => [$start->dayOfWeekIso],
                 'ranges' => [['start' => '09:00', 'end' => '09:00']],
-                'block_weekends' => false,
             ])
-            ->assertSessionHasErrors();
+            ->assertSessionHasErrors('ranges');
 
         $this->actingAs($professional->user)
-            ->post('/agenda/program', [
-                'dates' => [$start->toDateString()],
+            ->post('/agenda/rules', [
+                'weekdays' => [$start->dayOfWeekIso],
                 'ranges' => [['start' => '09:00', 'end' => '09:10']],
-                'block_weekends' => false,
             ])
-            ->assertSessionHasErrors();
+            ->assertSessionHasErrors('ranges');
 
         $this->actingAs($professional->user)
             ->post('/agenda/windows', [
@@ -572,7 +569,8 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($admin)
             ->get('/admin')
-            ->assertRedirect(route('admin.surgeries.calendar'));
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Admin/Home'));
 
         $this->actingAs($admin)
             ->get('/admin/buscar/turnos?by=professional&professional_id='.$professional->id)
@@ -646,7 +644,11 @@ class ProductRequirementsTest extends TestCase
             ->post('/professionals', [
                 'name' => 'Carla Ruiz',
                 'email' => 'carla@example.com',
+                'with_account' => true,
                 'password' => 'password',
+                'dni' => '3088888',
+                'gender' => 'female',
+                'degree' => 'doctor',
                 'license_number' => 'MN-88888',
                 'specialty_ids' => [$specialty->id],
             ])
@@ -674,7 +676,11 @@ class ProductRequirementsTest extends TestCase
             ->post('/professionals', [
                 'name' => 'Ana Dual',
                 'email' => 'ana.dual@example.com',
+                'with_account' => true,
                 'password' => 'password',
+                'dni' => '3088887',
+                'gender' => 'female',
+                'degree' => 'doctor',
                 'license_number' => 'MN-88887',
                 'specialty_ids' => [$cardio->id, $derm->id],
             ])
@@ -693,7 +699,11 @@ class ProductRequirementsTest extends TestCase
             ->post('/professionals', [
                 'name' => 'Sin Especialidad',
                 'email' => 'sin.esp@example.com',
+                'with_account' => true,
                 'password' => 'password',
+                'dni' => '3088886',
+                'gender' => 'female',
+                'degree' => 'doctor',
                 'license_number' => 'MN-88886',
                 'specialty_ids' => [],
             ])
@@ -704,7 +714,11 @@ class ProductRequirementsTest extends TestCase
             ->post('/professionals', [
                 'name' => 'Escalar Solo',
                 'email' => 'escalar@example.com',
+                'with_account' => true,
                 'password' => 'password',
+                'dni' => '3088885',
+                'gender' => 'female',
+                'degree' => 'doctor',
                 'license_number' => 'MN-88885',
                 'specialty_id' => $cardio->id,
             ])
@@ -754,26 +768,35 @@ class ProductRequirementsTest extends TestCase
         $this->actingAs($professional->user)
             ->get('/profesional/mis-pacientes')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('patients', 1));
+            ->assertInertia(fn ($page) => $page->has('patients.data', 1));
 
         $this->actingAs($professional->user)
             ->get('/profesional/mis-pacientes?q=3399')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('candidates', 1)->has('patients', 1));
+            /* d74: the search of «Mis pacientes» only looks among the linked patients. */
+            ->assertInertia(fn ($page) => $page->has('patients.data', 1)->where('patients.data.0.id', $own->id));
 
         $this->actingAs($professional->user)
-            ->get('/profesional/mis-pacientes?q=Ot')
+            ->get('/profesional/mis-pacientes?q=Otro')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('candidates', 1)->has('patients', 1));
+            ->assertInertia(fn ($page) => $page->has('patients.data', 0));
+
+        /* d74: unlinked patients are found from «Vincular paciente». */
+        $this->actingAs($professional->user)
+            ->getJson('/my-patients/candidates?q=3399')
+            ->assertOk()
+            ->assertJsonCount(0, 'candidates');
 
         $this->actingAs($professional->user)
-            ->get('/profesional/mis-pacientes?q=otro.unico')
+            ->getJson('/my-patients/candidates?q=otro.unico')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->has('candidates', 1)
-                ->where('candidates.0.user.email', 'otro.unico@example.com')
-                ->has('patients', 1)
-                ->where('patients.0.id', $own->id));
+            ->assertJsonCount(1, 'candidates')
+            ->assertJsonPath('candidates.0.user.email', 'otro.unico@example.com');
+
+        $patientUser = $this->makePatient(['name' => 'Sin Permiso']);
+        $this->actingAs($patientUser->user)
+            ->getJson('/my-patients/candidates?q=Otro')
+            ->assertForbidden();
     }
 
     public function test_17_post_login_and_register_go_to_portal_homes(): void
@@ -810,57 +833,51 @@ class ProductRequirementsTest extends TestCase
         $this->actingAs($patient->user)->get('/profesional')->assertRedirect('/paciente');
     }
 
-    public function test_17_program_routes_stay_in_own_or_any_family(): void
+    public function test_17_schedule_routes_stay_in_own_or_any_family(): void
     {
         $patient = $this->makePatient();
         $professional = $this->makeProfessional();
         $admin = $this->makeAdmin();
         $super = $this->makeSuperAdmin();
-        $start = $this->nextWeekdayNine();
-
-        $this->actingAs($professional->user)
-            ->get('/profesional/programar')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Professional/Program'));
-
-        foreach ([$patient->user, $admin, $super] as $user) {
-            $this->actingAs($user)->get('/profesional/programar')->assertRedirect(RoleRedirector::landing($user));
-        }
-
         $payload = [
-            'dates' => [$start->toDateString()],
+            'weekdays' => [2],
             'ranges' => [['start' => '11:00', 'end' => '12:00']],
-            'block_weekends' => false,
         ];
 
+        /* d63: the Programar wizard no longer exists. */
+        $this->actingAs($professional->user)->get('/profesional/programar')->assertNotFound();
+        $this->actingAs($admin)->get('/admin/profesionales/'.$professional->id.'/programar')->assertNotFound();
+
         $this->actingAs($professional->user)
-            ->post('/professionals/'.$professional->id.'/windows/program', $payload)
+            ->post('/professionals/'.$professional->id.'/rules', $payload)
             ->assertRedirect('/profesional');
 
         $this->actingAs($patient->user)
-            ->post('/professionals/'.$professional->id.'/windows/program', $payload)
+            ->post('/professionals/'.$professional->id.'/rules', $payload)
             ->assertRedirect('/paciente');
 
+        foreach ([$patient->user, $admin, $super] as $user) {
+            $this->actingAs($user)->post('/agenda/rules', $payload)->assertRedirect(RoleRedirector::landing($user));
+        }
+
+        $this->assertDatabaseCount('availability_rules', 0);
+
         $this->actingAs($admin)
-            ->post('/professionals/'.$professional->id.'/windows/program', $payload)
-            ->assertRedirect('/admin/profesionales?agenda='.$professional->id);
+            ->post('/professionals/'.$professional->id.'/rules', $payload)
+            ->assertRedirect();
 
         $this->actingAs($super)
-            ->get('/admin/profesionales/'.$professional->id.'/programar')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Professional/Program'));
-
-        $this->actingAs($super)
-            ->post('/professionals/'.$professional->id.'/windows/program', [
-                'dates' => [$start->copy()->addDay()->toDateString()],
+            ->post('/professionals/'.$professional->id.'/rules', [
+                'weekdays' => [3],
                 'ranges' => [['start' => '11:00', 'end' => '12:00']],
-                'block_weekends' => false,
             ])
-            ->assertRedirect('/admin/profesionales?agenda='.$professional->id);
+            ->assertRedirect();
 
         $this->actingAs($professional->user)
-            ->get('/admin/profesionales/'.$professional->id.'/programar')
-            ->assertRedirect('/profesional');
+            ->post('/agenda/rules', ['weekdays' => [4], 'ranges' => [['start' => '11:00', 'end' => '12:00']]])
+            ->assertRedirect();
+
+        $this->assertSame(3, AvailabilityRule::query()->where('professional_id', $professional->id)->count());
     }
 
     public function test_18_wizard_specialty_filters_professionals_and_booking_inserts(): void
@@ -897,7 +914,7 @@ class ProductRequirementsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->has('professionals', 1)
-                ->where('professionals.0.user.name', 'Ana Pérez')
+                ->where('professionals.0.name', 'Ana Pérez')
                 ->where('filters.professional_id', null)
                 ->where('nearest_professional_id', $professional->id));
 
@@ -926,7 +943,7 @@ class ProductRequirementsTest extends TestCase
 
         $this->actingAs($patient->user)
             ->post('/professionals/'.$professional->id.'/appointments', $this->reservationPayload($professional, $start, $cardio->id))
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $this->assertDatabaseCount('appointments', 1);
         $this->assertTrue(Schema::hasColumn('appointments', 'specialty_id'));
@@ -973,14 +990,14 @@ class ProductRequirementsTest extends TestCase
                 ->has('professionals', 2)
                 ->where('nearest_professional_id', $sooner->id)
                 ->where('professionals.0.id', $sooner->id)
-                ->where('professionals.0.user.name', 'Luis Gómez')
+                ->where('professionals.0.name', 'Luis Gómez')
                 ->where('professionals', function ($professionals): bool {
-                    return collect($professionals)->pluck('user.name')->doesntContain('Sin Agenda');
+                    return collect($professionals)->pluck('name')->doesntContain('Sin Agenda');
                 }));
 
         $this->actingAs($patient->user)
             ->post('/professionals/'.$sooner->id.'/appointments', $this->reservationPayload($sooner, $soon, $cardio->id))
-            ->assertRedirect('/paciente/mis-turnos');
+            ->assertRedirectContains('/paciente/reserva/listo/');
 
         $this->actingAs($patient->user)
             ->get('/paciente/reserva?coverage=particular&specialty_id='.$cardio->id)
@@ -991,47 +1008,34 @@ class ProductRequirementsTest extends TestCase
                 ->where('professionals.0.id', $later->id));
     }
 
-    public function test_19_program_persists_n_by_m_windows_and_zero_appointments(): void
+    public function test_19_weekly_rules_offer_slots_without_storing_windows_or_appointments(): void
     {
         $professional = $this->makeProfessional();
         $wednesday = now()->next(Carbon::WEDNESDAY);
-        $thursday = $wednesday->copy()->addDay();
-        $saturday = $wednesday->copy()->next(Carbon::SATURDAY);
 
         $this->actingAs($professional->user)
-            ->post('/agenda/program', [
-                'dates' => [$wednesday->toDateString(), $thursday->toDateString()],
+            ->post('/agenda/rules', [
+                'weekdays' => [3, 4],
                 'ranges' => [
                     ['start' => '09:00', 'end' => '10:00'],
                     ['start' => '14:00', 'end' => '15:00'],
                 ],
-                'block_weekends' => false,
             ])
-            ->assertRedirect('/profesional/agenda');
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseCount('availability_windows', 4);
+        $this->assertDatabaseCount('availability_rules', 1);
+        $this->assertDatabaseCount('availability_windows', 0);
         $this->assertDatabaseCount('appointments', 0);
 
         $this->actingAs($professional->user)
-            ->post('/agenda/program', [
-                'dates' => [$saturday->toDateString()],
-                'ranges' => [['start' => '09:00', 'end' => '10:00']],
-                'block_weekends' => true,
-            ])
-            ->assertSessionHasErrors('dates');
-
-        $this->assertDatabaseCount('availability_windows', 4);
-
-        $overlapDay = $wednesday->toDateString();
-        $this->actingAs($professional->user)
-            ->post('/agenda/program', [
-                'dates' => [$overlapDay],
+            ->post('/agenda/rules', [
+                'weekdays' => [3],
                 'ranges' => [['start' => '09:30', 'end' => '10:30']],
-                'block_weekends' => false,
             ])
-            ->assertSessionHasErrors();
+            ->assertSessionHasErrors('ranges');
 
-        $this->assertDatabaseCount('availability_windows', 4);
+        $this->assertDatabaseCount('availability_rules', 1);
 
         $slots = app(AvailabilityService::class)
             ->calculateSlots($professional, $wednesday->copy()->startOfDay(), $wednesday->copy()->endOfDay());
@@ -1053,7 +1057,7 @@ class ProductRequirementsTest extends TestCase
         ]);
 
         $this->actingAs($professional->user)
-            ->getJson('/agenda/assign-options?date='.$start->toDateString())
+            ->getJson('/professionals/'.$professional->id.'/slot-options?date='.$start->toDateString())
             ->assertOk()
             ->assertJsonCount(3, 'slots');
 
@@ -1163,15 +1167,6 @@ class ProductRequirementsTest extends TestCase
         $start = $this->nextWeekdayNine();
 
         $this->actingAs($admin)
-            ->get('/admin/profesionales/'.$professional->id.'/programar')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->component('Professional/Program')
-                ->where('submitUrl', '/professionals/'.$professional->id.'/windows/program')
-                ->where('monthPath', '/admin/profesionales/'.$professional->id.'/programar')
-                ->where('backHref', '/admin/profesionales?agenda='.$professional->id));
-
-        $this->actingAs($admin)
             ->post('/professionals/'.$professional->id.'/windows', [
                 'starts_at' => $start->format('Y-m-d H:i:s'),
             ])
@@ -1182,14 +1177,11 @@ class ProductRequirementsTest extends TestCase
 
         $windowId = (int) AvailabilityWindow::query()->value('id');
 
-        $thursday = $start->copy()->next(Carbon::THURSDAY);
         $this->actingAs($admin)
-            ->post('/professionals/'.$professional->id.'/windows/program', [
-                'dates' => [$thursday->toDateString()],
-                'ranges' => [['start' => '11:00', 'end' => '12:00']],
-                'block_weekends' => false,
+            ->post('/professionals/'.$professional->id.'/windows', [
+                'starts_at' => $start->copy()->addHours(2)->format('Y-m-d H:i:s'),
             ])
-            ->assertRedirect('/admin/profesionales?agenda='.$professional->id);
+            ->assertRedirect();
 
         $this->assertDatabaseCount('availability_windows', 2);
         $this->assertDatabaseCount('appointments', 0);
@@ -1249,16 +1241,21 @@ class ProductRequirementsTest extends TestCase
                 ->where('today', now()->toDateString())
                 ->where('now', now()->format('Y-m-d H:i:s')));
 
+        // d83: el historial pasó al Buscador › Mis turnos (pasados y futuros, solo los propios).
         $this->actingAs($patient->user)
             ->get('/paciente/mis-turnos/historial')
+            ->assertRedirect(route('patient.search.my-appointments'));
+
+        $this->actingAs($patient->user)
+            ->get('/paciente/buscar/mis-turnos?by=date&date='.$past->toDateString())
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('Appointments/History')
-                ->has('appointments', 1)
-                ->where('appointments.0.starts_at', $past->format('Y-m-d H:i:s')));
+                ->component('Patient/AppointmentSearch')
+                ->has('appointments.data', 1)
+                ->where('appointments.data.0.starts_at', $past->format('Y-m-d H:i:s')));
 
         $this->actingAs($this->makeProfessional()->user)
-            ->get('/paciente/mis-turnos/historial')
+            ->get('/paciente/buscar/mis-turnos')
             ->assertRedirect('/profesional');
     }
 
@@ -1286,7 +1283,7 @@ class ProductRequirementsTest extends TestCase
         $this->actingAs($super)
             ->get('/admin/administradores/crear')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Admin/AdminCreate'));
+            ->assertInertia(fn ($page) => $page->component('Admin/Admins')->where('creating', true));
 
         $this->actingAs($super)
             ->getJson('/patients/create')
@@ -1332,8 +1329,7 @@ class ProductRequirementsTest extends TestCase
             ->assertInertia(fn ($page) => $page->component('Patient/Book'));
 
         $this->actingAs($this->makePatient()->user)->get('/paciente/reserva/specialty')->assertNotFound();
-        $this->actingAs($professional->user)->get('/profesional/programar')->assertOk();
-        $this->actingAs($professional->user)->get('/profesional/programar/hours')->assertNotFound();
+        $this->actingAs($professional->user)->get('/profesional/programar')->assertNotFound();
     }
 
     /**

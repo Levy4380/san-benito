@@ -8,7 +8,6 @@ use App\Models\AvailabilityWindow;
 use App\Models\Professional;
 use App\Models\User;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AvailabilityWindowService
@@ -28,98 +27,26 @@ class AvailabilityWindowService
     }
 
     /**
-     * @param  list<string>  $dates  Y-m-d
-     * @param  list<array{start: string, end: string}>  $ranges  HH:mm
-     * @return list<AvailabilityWindow>
+     * d100: a sobreturno is a short window that is exactly one reservation. When that reservation moves or is
+     * cancelled, the window must go too, or the empty franja keeps offering «Asignar turno» outside the schedule.
+     * Call it after the reservation left [$start, $end). A window with another reservation inside is kept.
      */
-    public function program(Professional $professional, array $dates, array $ranges, bool $blockWeekends): array
+    public function releaseSobreturno(Professional $professional, Carbon $start, Carbon $end): void
     {
-        $dates = collect($dates)
-            ->map(fn (string $date) => Carbon::parse($date)->toDateString())
-            ->unique()
-            ->values();
+        $stillBooked = Appointment::query()
+            ->forProfessional($professional)
+            ->overlapping($start, $end)
+            ->exists();
 
-        $today = now()->toDateString();
-        $past = $dates->filter(fn (string $date) => $date < $today)->values();
-
-        if ($past->isNotEmpty()) {
-            $named = $past
-                ->map(fn (string $date) => Carbon::parse($date)->format('d/m/Y'))
-                ->implode(', ');
-
-            throw ValidationException::withMessages([
-                'dates' => 'No se puede programar un día anterior a hoy: '.$named.'.',
-            ]);
+        if ($stillBooked) {
+            return;
         }
 
-        if ($blockWeekends) {
-            $dates = $dates->reject(function (string $date) {
-                $day = Carbon::parse($date);
-
-                return $day->isSaturday() || $day->isSunday();
-            })->values();
-        }
-
-        if ($dates->isEmpty()) {
-            throw ValidationException::withMessages([
-                'dates' => 'No quedan días para programar.',
-            ]);
-        }
-
-        $planned = [];
-
-        foreach ($dates as $date) {
-            foreach ($ranges as $range) {
-                $start = Carbon::parse($date.' '.$range['start']);
-                $end = Carbon::parse($date.' '.$range['end']);
-                $planned[] = ['starts_at' => $start, 'ends_at' => $end];
-            }
-        }
-
-        foreach ($planned as $window) {
-            $this->assertWindowSpan($professional, $window['starts_at'], $window['ends_at']);
-        }
-
-        $this->assertDaysAreFree($professional, $dates->all());
-
-        foreach ($planned as $index => $window) {
-            foreach ($planned as $otherIndex => $other) {
-                if ($otherIndex <= $index) {
-                    continue;
-                }
-
-                if ($window['starts_at']->toDateString() !== $other['starts_at']->toDateString()) {
-                    continue;
-                }
-
-                if ($window['starts_at']->lt($other['ends_at']) && $window['ends_at']->gt($other['starts_at'])) {
-                    throw ValidationException::withMessages([
-                        'ranges' => sprintf(
-                            'El %s las franjas %s–%s y %s–%s se solapan. Ajustá esos horarios para que no se pisen.',
-                            $window['starts_at']->format('d/m/Y'),
-                            $window['starts_at']->format('H:i'),
-                            $window['ends_at']->format('H:i'),
-                            $other['starts_at']->format('H:i'),
-                            $other['ends_at']->format('H:i'),
-                        ),
-                    ]);
-                }
-            }
-        }
-
-        return DB::transaction(function () use ($professional, $planned) {
-            $created = [];
-
-            foreach ($planned as $window) {
-                $created[] = AvailabilityWindow::query()->create([
-                    'professional_id' => $professional->id,
-                    'starts_at' => $window['starts_at'],
-                    'ends_at' => $window['ends_at'],
-                ]);
-            }
-
-            return $created;
-        });
+        AvailabilityWindow::query()
+            ->forProfessional($professional)
+            ->where('starts_at', $start)
+            ->where('ends_at', $end)
+            ->delete();
     }
 
     public function delete(AvailabilityWindow $window): void
@@ -151,66 +78,6 @@ class AvailabilityWindowService
         }
 
         abort(403);
-    }
-
-    /**
-     * @param  list<string>  $dates
-     */
-    private function assertDaysAreFree(Professional $professional, array $dates): void
-    {
-        $start = Carbon::parse(min($dates))->startOfDay();
-        $end = Carbon::parse(max($dates))->endOfDay();
-
-        $windows = AvailabilityWindow::query()
-            ->forProfessional($professional)
-            ->overlapping($start, $end)
-            ->orderBy('starts_at')
-            ->get();
-
-        $appointments = Appointment::query()
-            ->forProfessional($professional)
-            ->whereBetween('starts_at', [$start, $end])
-            ->orderBy('starts_at')
-            ->get();
-
-        $problems = [];
-
-        foreach ($dates as $date) {
-            $day = Carbon::parse($date)->startOfDay();
-            $dayEnd = $day->copy()->endOfDay();
-            $dayWindows = $windows->filter(
-                fn (AvailabilityWindow $window) => $window->starts_at->lt($dayEnd) && $window->ends_at->gt($day),
-            );
-            $dayAppointments = $appointments->filter(
-                fn (Appointment $appointment) => $appointment->starts_at->toDateString() === $day->toDateString(),
-            );
-
-            if ($dayWindows->isEmpty() && $dayAppointments->isEmpty()) {
-                continue;
-            }
-
-            $parts = [];
-
-            if ($dayWindows->isNotEmpty()) {
-                $parts[] = 'franjas '.$dayWindows
-                    ->map(fn (AvailabilityWindow $window) => $window->starts_at->format('H:i').'–'.$window->ends_at->format('H:i'))
-                    ->implode(', ');
-            }
-
-            if ($dayAppointments->isNotEmpty()) {
-                $parts[] = 'turnos '.$dayAppointments
-                    ->map(fn (Appointment $appointment) => $appointment->starts_at->format('H:i').'–'.$appointment->ends_at->format('H:i'))
-                    ->implode(', ');
-            }
-
-            $problems[] = $day->format('d/m/Y').' ('.implode('; ', $parts).')';
-        }
-
-        if ($problems !== []) {
-            throw ValidationException::withMessages([
-                'dates' => 'Estos días ya tienen carga y no se pueden programar: '.implode('; ', $problems).'. Elegí días sin franjas ni turnos.',
-            ]);
-        }
     }
 
     private function assertValidWindow(Professional $professional, Carbon $start, Carbon $end): void
@@ -253,6 +120,12 @@ class AvailabilityWindowService
         $minutes = (int) $start->diffInMinutes($end, false);
 
         app(ClinicScheduleService::class)->assertWindow($start, $end);
+
+        if (app(WeeklyScheduleService::class)->isOffDay($professional, $start)) {
+            throw ValidationException::withMessages([
+                'starts_at' => 'El profesional no atiende el '.$start->format('d/m/Y').'. No se pueden cargar sobreturnos ese día.',
+            ]);
+        }
 
         if ($minutes < (int) $professional->slot_duration_minutes) {
             throw ValidationException::withMessages([

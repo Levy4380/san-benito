@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ProfessionalDegree;
+use App\Enums\ProfessionalGender;
 use App\Models\HealthInsurance;
 use App\Models\Patient;
 use App\Models\Professional;
@@ -62,7 +64,10 @@ class DemoSeeder extends Seeder
 
         if ($healthInsurance !== null) {
             $insurance = HealthInsurance::query()->where('name', $healthInsurance)->firstOrFail();
-            $patient->healthInsurances()->sync([$insurance->id]);
+            $patient->update([
+                'health_insurance_id' => $insurance->id,
+                'affiliate_number' => $patient->affiliate_number ?? 'AF-'.$dni,
+            ]);
         }
 
         $user->assignRole('patient');
@@ -81,6 +86,12 @@ class DemoSeeder extends Seeder
         $professional = Professional::query()->firstOrCreate(
             ['user_id' => $user->id],
             [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'dni' => '20'.substr(preg_replace('/\D/', '', $license), -6),
+                'gender' => ProfessionalGender::Male,
+                'degree' => ProfessionalDegree::Doctor,
                 'license_number' => $license,
                 'slot_duration_minutes' => 20,
             ],

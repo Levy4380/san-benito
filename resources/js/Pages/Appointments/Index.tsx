@@ -1,154 +1,145 @@
-import { Head, Link } from '@inertiajs/react';
-import { Calendar, CalendarDays, History, NotebookPen } from 'lucide-react';
-import { useState } from 'react';
+import Agenda from '@/Components/Agenda/Agenda';
+import WeekAgenda, { type WeekBlock } from '@/Components/Agenda/WeekAgenda';
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
-import WeekTimeline, { blocksOnDay } from '@/Components/Calendar/WeekTimeline';
-import MobileDaySwap from '@/Components/Common/MobileDaySwap';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
-import StageCard from '@/Components/Common/StageCard';
-import ViewSwitch, { type ViewSwitchOption } from '@/Components/Common/ViewSwitch';
 import { Btn } from '@/Components/Form/Btn';
-import CalendarMonth from '@/Components/Calendar/CalendarMonth';
-import Empty from '@/Components/Surfaces/Empty';
-import Panel from '@/Components/Surfaces/Panel';
-import { formatDateLabel, wallDate } from '@/lib/datetime';
-import type { AppointmentRecord } from '@/types';
+import SurgeryDetailDialog from '@/Components/Surgeries/SurgeryDetailDialog';
+import { addDays, formatDateLabel, wallDate } from '@/lib/datetime';
+import type { AppointmentRecord, SurgeryRecord } from '@/types';
+import { Head, Link } from '@inertiajs/react';
+import { NotebookPen } from 'lucide-react';
+import { useState } from 'react';
 
 type Props = {
     appointments: AppointmentRecord[];
+    /** d85: their scheduled surgeries from today on, shown in the same agenda with the surgery tone. */
+    surgeries: SurgeryRecord[];
     today: string;
     now: string;
 };
 
-const appointmentViews: readonly ViewSwitchOption<'week' | 'month'>[] = [
-    { value: 'week', label: 'Semanal', icon: CalendarDays },
-    { value: 'month', label: 'Mensual', icon: Calendar },
-];
+/**
+ * «Mis turnos» (d65): the shared `Agenda` — « [fecha ▾] », the 7-day strip (dot = day with a turno) and the day —
+ * from today on, with today selected on arrival; the week when it has room (d68). Past turnos live in the
+ * sidebar Buscador › Mis turnos (d83). Their scheduled cirugías share the agenda in the violet surgery tone and
+ * open a read-only detail (d85).
+ */
 
-const defaultAppointmentView = 'week' satisfies 'week' | 'month';
+const SURGERY_KEY = 'surgery-';
 
-export default function MyAppointments({ appointments, today, now }: Props) {
-    const [mode, setMode] = useState<'week' | 'month'>(defaultAppointmentView);
-    const days = appointments.map((appointment) => wallDate(appointment.starts_at));
+/** The patient only reads their cirugías: no workflow actions. */
+const READ_ONLY = { canMarkRequested: false, canApprove: false, canSchedule: false };
+export default function MyAppointments({ appointments, surgeries, today, now }: Props) {
+    const scheduled = surgeries.filter(
+        (surgery): surgery is SurgeryRecord & { starts_at: string; ends_at: string } => surgery.starts_at !== null && surgery.ends_at !== null,
+    );
+    const days = [...appointments, ...scheduled].map((item) => wallDate(item.starts_at));
     const tones = Object.fromEntries(days.map((day) => [day, 'has' as const]));
-    const [month, setMonth] = useState((days[0] ?? today).slice(0, 7) + '-01');
-    const [selected, setSelected] = useState<string | null>(days[0] ?? null);
-    const [mobileDayOpen, setMobileDayOpen] = useState(false);
-    const [openId, setOpenId] = useState<number | null>(null);
-    const open = appointments.find((appointment) => appointment.id === openId) ?? null;
-
-    const selectDay = (date: string) => {
+    const [selected, setSelected] = useState(today);
+    const [month, setMonth] = useState(`${today.slice(0, 7)}-01`);
+    const [weekStart, setWeekStart] = useState(today);
+    const [openKey, setOpenKey] = useState<string | number | null>(null);
+    const open = appointments.find((appointment) => appointment.id === openKey) ?? null;
+    const openSurgery = scheduled.find((surgery) => `${SURGERY_KEY}${surgery.id}` === openKey) ?? null;
+    const blocks: WeekBlock[] = [
+        ...appointments.map((appointment) => ({
+            key: appointment.id,
+            starts_at: appointment.starts_at,
+            ends_at: appointment.ends_at,
+            title: appointment.professional?.display_name ?? '',
+            subtitle: appointment.specialty?.name,
+        })),
+        ...scheduled.map((surgery) => ({
+            key: `${SURGERY_KEY}${surgery.id}`,
+            starts_at: surgery.starts_at,
+            ends_at: surgery.ends_at,
+            title: 'Cirugía',
+            subtitle: surgery.professional?.display_name,
+            tone: 'surgery' as const,
+        })),
+    ];
+    const select = (key: string | number) => setOpenKey(typeof key === 'string' && key.startsWith(SURGERY_KEY) ? key : Number(key));
+    const dayBlocks = blocks.filter((block) => wallDate(block.starts_at) === selected);
+    const weekEnd = addDays(weekStart, 6);
+    const weekBlocks = blocks.filter((block) => wallDate(block.starts_at) >= weekStart && wallDate(block.starts_at) <= weekEnd);
+    const legend = [
+        { tone: 'empty' as const, label: scheduled.length ? 'Sin turnos ni cirugías' : 'Sin turnos' },
+        { tone: 'has' as const, label: scheduled.length ? 'Con turnos o cirugías' : 'Con turnos' },
+    ];
+    /* Week and day share the selected date: moving one moves the other. */
+    const pick = (date: string) => {
         setSelected(date);
-        setMobileDayOpen(true);
+        setWeekStart(date);
+        setMonth(`${date.slice(0, 7)}-01`);
     };
 
-    const calendar = (
-        <CalendarMonth
-            month={month}
-            selected={selected}
-            tones={tones}
-            minDate={today}
-            onSelect={selectDay}
-            onMonthChange={setMonth}
-            legend={[
-                { tone: 'empty', label: 'Sin turnos' },
-                { tone: 'has', label: 'Con turnos' },
-            ]}
-        />
-    );
-
-    const dayPanel = (sheet = false) => (
-        <Panel className="h-full min-h-0" sheet={sheet} title={selected ? formatDateLabel(selected) : undefined}>
-            {selected ? (
-                <DayTimeline
-                    className="mt-[var(--space-xs)] min-h-[12rem] flex-1"
-                    date={selected}
-                    now={now}
-                    bands={[]}
-                    blocks={blocksOnDay(appointments, selected)}
-                    label={`Reservas del ${formatDateLabel(selected)}`}
-                    onBlockSelect={(key) => setOpenId(Number(key))}
-                />
-            ) : (
-                <Empty>No tenés turnos próximos.</Empty>
-            )}
-        </Panel>
+    /* «Reservar turno» goes in the agenda bar, where «Configurar horarios» is in Mi agenda. */
+    const actions = (
+        <Btn asChild>
+            <Link href="/paciente/reserva">
+                <NotebookPen className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                Reservar turno
+            </Link>
+        </Btn>
     );
 
     return (
         <>
             <Head title="Mis turnos" />
-            <PageScreen
-                header={
-                    <PageHeader
-                        title="Mis turnos"
-                        description="Tus reservas futuras."
-                        actions={
-                            <>
-                                <ViewSwitch
-                                    options={appointmentViews}
-                                    defaultValue={defaultAppointmentView}
-                                    value={mode}
-                                    onChange={(next) => {
-                                        setMode(next);
-                                        if (next === 'month') {
-                                            setMobileDayOpen(false);
-                                        }
-                                    }}
-                                />
-                                <Btn variant="outline" asChild>
-                                    <Link href="/paciente/mis-turnos/historial">
-                                        <History className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                        Historial de turnos
-                                    </Link>
-                                </Btn>
-                                <Btn asChild>
-                                    <Link href="/paciente/reserva">
-                                        <NotebookPen className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                        Reservar turno
-                                    </Link>
-                                </Btn>
-                            </>
-                        }
-                    />
-                }
-            >
-                <StageCard id="my-body">
-                    {mode === 'month' ? (
-                        <>
-                            <MobileDaySwap
-                                dayOpen={mobileDayOpen}
-                                onBackToCalendar={() => setMobileDayOpen(false)}
-                                backLabel="Mes"
-                                calendar={calendar}
-                                panel={dayPanel()}
+            <PageScreen layout="split" header={<PageHeader title="Mis turnos" />}>
+                <div id="my-body" className="flex min-h-0 w-full flex-1 flex-col">
+                    <Agenda
+                        month={month}
+                        selected={selected}
+                        tones={tones}
+                        today={today}
+                        minDate={today}
+                        onSelect={(date, stripStart) => {
+                            setSelected(date);
+                            setWeekStart(stripStart);
+                            setMonth(`${date.slice(0, 7)}-01`);
+                        }}
+                        weekStart={weekStart}
+                        onMonthChange={setMonth}
+                        legend={legend}
+                        actions={actions}
+                        dayClassName="mx-auto max-w-[48rem]"
+                        week={
+                            <WeekAgenda
+                                start={weekStart}
+                                days={7}
+                                now={now}
+                                stepMinutes={30}
+                                bands={[]}
+                                blocks={weekBlocks}
+                                freeSlots={[]}
+                                onBlockSelect={(block) => select(block.key)}
+                                onStartChange={pick}
+                                month={month}
+                                tones={tones}
+                                legend={legend}
+                                onMonthChange={setMonth}
+                                minDate={today}
+                                actions={actions}
                             />
-                            <StageCard layout="split" className="max-md:!hidden">
-                                <CalendarMonth
-                                    month={month}
-                                    selected={selected}
-                                    tones={tones}
-                                    minDate={today}
-                                    onSelect={setSelected}
-                                    onMonthChange={setMonth}
-                                    legend={[
-                                        { tone: 'empty', label: 'Sin turnos' },
-                                        { tone: 'has', label: 'Con turnos' },
-                                    ]}
-                                />
-                                {dayPanel(true)}
-                            </StageCard>
-                        </>
-                    ) : (
-                        <WeekTimeline today={today} now={now} appointments={appointments} onSelect={setOpenId} />
-                    )}
-                </StageCard>
+                        }
+                    >
+                        <DayTimeline
+                            className="min-h-[12rem] flex-1"
+                            date={selected}
+                            now={now}
+                            bands={[]}
+                            blocks={dayBlocks}
+                            label={`${scheduled.length ? 'Agenda' : 'Turnos'} del ${formatDateLabel(selected)}`}
+                            onBlockSelect={select}
+                        />
+                    </Agenda>
+                </div>
             </PageScreen>
-            {open ? (
-                <AppointmentDetailDialog appointment={open} onDismiss={() => setOpenId(null)} />
-            ) : null}
+            {open ? <AppointmentDetailDialog appointment={open} onDismiss={() => setOpenKey(null)} /> : null}
+            {openSurgery ? <SurgeryDetailDialog surgery={openSurgery} section="search" onDismiss={() => setOpenKey(null)} {...READ_ONLY} /> : null}
         </>
     );
 }

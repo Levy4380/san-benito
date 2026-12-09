@@ -283,50 +283,13 @@ class ProfessionalSurgeriesTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_portal_calendar_scopes_tones_and_day_list_to_own_scheduled(): void
+    public function test_portal_has_no_surgeries_calendar(): void
     {
         $mine = $this->makeProfessional();
-        $other = $this->makeProfessional();
-        $patient = $this->makePatient();
-
-        $own = Surgery::factory()->scheduled(Carbon::parse('2026-10-20 09:00:00'))->create([
-            'patient_id' => $patient->id,
-            'professional_id' => $mine->id,
-            'requested_by_user_id' => $mine->user->id,
-            'starts_at' => '2026-10-20 09:00:00',
-            'ends_at' => '2026-10-20 10:00:00',
-        ]);
-        Surgery::factory()->scheduled(Carbon::parse('2026-10-20 11:00:00'))->create([
-            'patient_id' => $this->makePatient()->id,
-            'professional_id' => $other->id,
-            'requested_by_user_id' => $other->user->id,
-            'starts_at' => '2026-10-20 11:00:00',
-            'ends_at' => '2026-10-20 12:00:00',
-        ]);
-        Surgery::factory()->scheduled(Carbon::parse('2026-10-20 14:00:00'))->create([
-            'patient_id' => $this->makePatient()->id,
-            'professional_id' => $other->id,
-            'requested_by_user_id' => $other->user->id,
-            'starts_at' => '2026-10-20 14:00:00',
-            'ends_at' => '2026-10-20 15:00:00',
-        ]);
 
         $this->actingAs($mine->user)
-            ->get('/profesional/cirugias/calendario?date=2026-10-20&month=2026-10-01')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->component('Professional/SurgeryCalendar')
-                ->where('scheduling', false)
-                ->where('date', '2026-10-20')
-                ->where('tones.2026-10-20', 'has')
-                ->has('daySurgeries', 1)
-                ->where('daySurgeries.0.id', $own->id)
-                ->missing('daySurgeries.1'));
-
-        $this->actingAs($mine->user)
-            ->get('/profesional/cirugias/calendario?date=2026-10-01')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->where('scheduling', false)->where('date', '2026-10-01'));
+            ->get('/profesional/cirugias/calendario')
+            ->assertNotFound();
     }
 
     public function test_portal_schedule_defaults_to_tomorrow_and_uses_institutional_busy(): void
@@ -466,7 +429,7 @@ class ProfessionalSurgeriesTest extends TestCase
         $mine = $this->makeProfessional();
         $other = $this->makeProfessional();
         $patient = $this->makePatient();
-        $insurance = $patient->healthInsurances()->create(['name' => 'OS Scope']);
+        $insurance = HealthInsurance::query()->create(['name' => 'OS Scope']);
 
         $ownPending = Surgery::factory()->create([
             'patient_id' => $patient->id,
@@ -626,7 +589,7 @@ class ProfessionalSurgeriesTest extends TestCase
     {
         $professional = $this->makeProfessional();
         $patient = $this->makePatient();
-        $insurance = $patient->healthInsurances()->create(['name' => 'OS CTA']);
+        $insurance = HealthInsurance::query()->create(['name' => 'OS CTA']);
 
         $pending = Surgery::factory()->create([
             'patient_id' => $patient->id,
@@ -670,10 +633,10 @@ class ProfessionalSurgeriesTest extends TestCase
                 ->where('surgery.id', $approved->id)
                 ->where('surgery.status', SurgeryStatus::ToSchedule->value));
 
-        $cirugias = file_get_contents(base_path('cirugias.md'));
-        $design = file_get_contents(base_path('new-design.md'));
-        $sidebar = file_get_contents(base_path('resources/js/Components/Layout/Sidebar.tsx'));
-        $portalPage = file_get_contents(base_path('resources/js/Pages/Professional/Surgeries.tsx'));
+        $cirugias = file_get_contents(base_path('agents/business/surgeries.md'));
+        $design = implode("\n", array_map('file_get_contents', glob(base_path('agents/business/*.md')) ?: []));
+        $sidebar = file_get_contents(base_path('resources/js/lib/nav.ts'));
+        $portalPage = file_get_contents(base_path('resources/js/Components/Surgeries/SurgeriesPage.tsx'));
 
         $this->assertIsString($cirugias);
         $this->assertIsString($design);

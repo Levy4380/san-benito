@@ -26,6 +26,9 @@ class Patient extends Model
         'phone',
         'dni',
         'birth_date',
+        'address',
+        'health_insurance_id',
+        'affiliate_number',
     ];
 
     /**
@@ -39,7 +42,7 @@ class Patient extends Model
      * @var list<string>
      */
     protected $hidden = [
-        'healthInsurances',
+        'insurance',
     ];
 
     /**
@@ -48,7 +51,8 @@ class Patient extends Model
     protected function casts(): array
     {
         return [
-            'birth_date' => 'date',
+            /* d86: a birth date is a calendar day; it never serializes with hours. */
+            'birth_date' => 'date:Y-m-d',
         ];
     }
 
@@ -72,9 +76,15 @@ class Patient extends Model
         return $this->belongsToMany(Professional::class, 'professional_patient')->withTimestamps();
     }
 
-    public function healthInsurances(): BelongsToMany
+    /**
+     * The patient's single obra social (d86); null = Particular. Named `insurance` because the JSON keeps
+     * `health_insurance` as the obra's name (d40).
+     *
+     * @return BelongsTo<HealthInsurance, $this>
+     */
+    public function insurance(): BelongsTo
     {
-        return $this->belongsToMany(HealthInsurance::class, 'patient_health_insurance')->withTimestamps();
+        return $this->belongsTo(HealthInsurance::class, 'health_insurance_id');
     }
 
     /**
@@ -82,6 +92,6 @@ class Patient extends Model
      */
     protected function healthInsurance(): Attribute
     {
-        return Attribute::get(fn (): ?string => $this->healthInsurances->first()?->name);
+        return Attribute::get(fn (): ?string => $this->health_insurance_id === null ? null : $this->insurance?->name);
     }
 }

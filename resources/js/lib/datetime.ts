@@ -23,10 +23,29 @@ export function pad2(value: number): string {
     return String(value).padStart(2, '0');
 }
 
-export function todayKey(): string {
-    const now = new Date();
+/** Institutional time zone (d17 / d96): «hoy» never depends on the browser's zone nor on UTC. */
+export const CLINIC_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
-    return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+const clinicClock = new Intl.DateTimeFormat('en-CA', {
+    timeZone: CLINIC_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+});
+
+/** Current wall-clock time in Buenos Aires as `Y-m-d H:i:s` (same shape the server sends in `now`). */
+export function clinicNow(): string {
+    const parts = Object.fromEntries(clinicClock.formatToParts(new Date()).map((part) => [part.type, part.value]));
+
+    return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
+}
+
+export function todayKey(): string {
+    return clinicNow().slice(0, 10);
 }
 
 export function isWeekendKey(dateKey: string): boolean {
@@ -36,25 +55,31 @@ export function isWeekendKey(dateKey: string): boolean {
     return weekday === 0 || weekday === 6;
 }
 
-export function weekdayKeysOfMonth(monthKey: string): string[] {
-    const [year, month] = monthKey.split('-').map(Number);
-    const daysInMonth = new Date(year, month ?? 1, 0).getDate();
-    const keys: string[] = [];
-
-    for (let day = 1; day <= daysInMonth; day++) {
-        const key = `${year}-${pad2(month ?? 1)}-${pad2(day)}`;
-        if (!isWeekendKey(key)) {
-            keys.push(key);
-        }
-    }
-
-    return keys;
-}
-
 export function formatDateLabel(dateKey: string): string {
     const [year, month, day] = dateKey.split('-').map(Number);
 
     return new Date(year, (month ?? 1) - 1, day).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+/** «mié 3 dic»: compact date for cards and lists (never show raw Y-m-d to people). */
+export function shortDateLabel(dateKey: string): string {
+    const [year, month, day] = dateKey.slice(0, 10).split('-').map(Number);
+
+    return new Date(year, (month ?? 1) - 1, day).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+/** «Hoy · lunes 7 dic», «Mañana · …», «Ayer · …» or «jueves 10 dic»: day header of turno lists (d80). */
+export function dayHeading(dateKey: string, today: string = todayKey()): string {
+    const key = dateKey.slice(0, 10);
+    const [year, month, day] = key.split('-').map(Number);
+    const label = new Date(year, (month ?? 1) - 1, day)
+        .toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'short' })
+        .replace(/[,.]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const relative = key === today ? 'Hoy' : key === addDays(today, 1) ? 'Mañana' : key === addDays(today, -1) ? 'Ayer' : null;
+
+    return relative ? `${relative} · ${label}` : label;
 }
 
 export function minutesBetween(start: string, end: string): number {
@@ -69,6 +94,13 @@ export function addMonths(dateKey: string, delta: number): string {
     const date = new Date(year, (month ?? 1) - 1 + delta, 1);
 
     return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-01`;
+}
+
+export function addDays(dateKey: string, delta: number): string {
+    const [year, month, day] = dateKey.split('-').map(Number);
+    const date = new Date(year, (month ?? 1) - 1, (day ?? 1) + delta);
+
+    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
 
 export function lastDateOfMonth(monthKey: string): string {

@@ -27,9 +27,9 @@ class SurgeryAttendanceTest extends TestCase
         $surgery = $this->scheduledAt(now()->subMinutes(10), $professional);
 
         $this->actingAs($professional->user)
-            ->from('/profesional/cirugias/calendario')
+            ->from('/profesional/cirugias')
             ->patch("/surgeries/{$surgery->id}/attendance", ['attendance' => 'attended'])
-            ->assertRedirect('/profesional/cirugias/calendario')
+            ->assertRedirect('/profesional/cirugias')
             ->assertSessionHas('toast.message', 'La cirugía quedó como Atendida.');
         $this->assertSame('attended', $surgery->fresh()->attendance?->value);
         $this->assertSame(SurgeryStatus::Scheduled, $surgery->fresh()->status);

@@ -1,136 +1,37 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import {
-    Calendar,
-    CalendarClock,
-    CalendarPlus,
-    ChevronDown,
-    ClipboardList,
-    ClipboardPlus,
-    LogOut,
-    NotebookPen,
-    Settings,
-    Shield,
-    Stethoscope,
-    User,
-    Users,
-    type LucideIcon,
-} from 'lucide-react';
+import { ChevronDown, LogOut, User } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Btn } from '@/Components/Form/Btn';
 import { focusVisibleClass } from '@/lib/clinico-control';
-import { hasPermission, Permission, type PermissionName } from '@/lib/permissions';
+import {
+    groupForPath,
+    groupIsCurrent,
+    isActiveRoute,
+    navFor,
+    roleLabelFor,
+    surgeryListBase,
+    surgerySection,
+    isNavGroup,
+    isNavSection,
+    type NavGroup,
+} from '@/lib/nav';
 import { primaryRole } from '@/lib/roles';
 import { cn } from '@/lib/utils';
-import type { RoleName, SharedData, SurgerySection } from '@/types';
+import type { SharedData, SurgerySection } from '@/types';
 
-type NavLink = { href: string; label: string; icon: LucideIcon; permission: PermissionName };
-type SurgeryChild = { section: Exclude<SurgerySection, 'search'>; label: string };
-type RouteChild = { href: string; label: string; permission: PermissionName };
-type NavGroup = {
-    id: string;
-    label: string;
-    icon: LucideIcon;
-    permission: PermissionName | null;
-    href?: string;
-    children: Array<SurgeryChild | RouteChild>;
-};
-type NavSection = {
-    kind: 'section';
-    id: string;
-    label: string;
-    items: NavLink[];
-};
-type NavEntry = NavLink | NavGroup | NavSection;
-
-const surgeryChildren: SurgeryChild[] = [
-    { section: 'pending', label: 'Pendientes' },
-    { section: 'requested', label: 'Solicitadas' },
-    { section: 'approved', label: 'Aprobadas' },
-];
-
-const portalNav: NavEntry[] = [
-    { href: '/paciente/profesionales', label: 'Profesionales', icon: Stethoscope, permission: Permission.ProfessionalsBrowse },
-    { href: '/paciente/mis-turnos', label: 'Mis turnos', icon: CalendarClock, permission: Permission.OwnAppointmentsView },
-    { href: '/paciente/reserva', label: 'Reservar turno', icon: NotebookPen, permission: Permission.AppointmentsBook },
-    { href: '/profesional/agenda', label: 'Mi agenda', icon: Calendar, permission: Permission.OwnAgendaView },
-    { href: '/profesional/programar', label: 'Programar horarios', icon: CalendarPlus, permission: Permission.OwnAvailabilityProgram },
-    { href: '/profesional/mis-pacientes', label: 'Mis pacientes', icon: Users, permission: Permission.OwnPatientsView },
-    {
-        id: 'mis-cirugias',
-        label: 'Mis Cirugías',
-        icon: ClipboardPlus,
-        permission: Permission.OwnSurgeriesView,
-        href: '/profesional/cirugias/calendario',
-        children: surgeryChildren,
-    },
-    {
-        id: 'buscador-portal',
-        label: 'Buscador',
-        icon: ClipboardList,
-        permission: null,
-        children: [
-            { href: '/profesional/buscar/mis-turnos', label: 'Mis turnos', permission: Permission.OwnAgendaView },
-            { href: '/profesional/buscar/mis-cirugias', label: 'Mis cirugías', permission: Permission.OwnSurgeriesView },
-        ],
-    },
-];
-
-const staffNav: NavEntry[] = [
-    {
-        id: 'cirugias',
-        label: 'Cirugías',
-        icon: ClipboardPlus,
-        permission: Permission.SurgeriesCatalogView,
-        href: '/admin/cirugias/calendario',
-        children: surgeryChildren,
-    },
-    { href: '/admin/profesionales', label: 'Profesionales', icon: Stethoscope, permission: Permission.ProfessionalsCatalogView },
-    { href: '/admin/pacientes', label: 'Pacientes', icon: Users, permission: Permission.PatientsCatalogView },
-    {
-        id: 'buscador',
-        label: 'Buscador',
-        icon: ClipboardList,
-        permission: null,
-        children: [
-            { href: '/admin/buscar/turnos', label: 'Turnos', permission: Permission.AppointmentsCatalogView },
-            { href: '/admin/buscar/cirugias', label: 'Cirugías', permission: Permission.SurgeriesCatalogView },
-        ],
-    },
-    {
-        kind: 'section',
-        id: 'administracion',
-        label: 'Administración',
-        items: [
-            { href: '/admin/administradores', label: 'Administradores', icon: Shield, permission: Permission.AdminsManage },
-            { href: '/admin/configuracion', label: 'Configuración', icon: Settings, permission: Permission.SpecialtiesManage },
-        ],
-    },
-];
-const rowClass =
-    'flex w-full min-w-0 items-center gap-[0.35rem] overflow-hidden rounded-md text-left text-ink-2 max-[1199px]:min-h-[var(--control-h)] max-[1199px]:text-[length:var(--text-md)]';
+const rowClass = 'flex w-full min-w-0 items-center gap-[0.35rem] overflow-hidden rounded-md text-left text-ink-2';
 
 type Props = {
     isHome: boolean;
-    navOpen: boolean;
-    userOpen: boolean;
 };
 
-export default function Sidebar({ isHome, navOpen, userOpen }: Props) {
+/** Desktop rail (≥1200px). Below that the bottom tab bar (`BottomNav`) takes over. */
+export default function Sidebar({ isHome }: Props) {
     const page = usePage<SharedData>();
     const user = page.props.auth.user;
     const path = page.url.split('?')[0];
     const activeGroup = groupForPath(path);
-    const open = navOpen || userOpen;
-    const [mobilePanel, setMobilePanel] = useState<'nav' | 'user'>('nav');
     const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => (activeGroup ? { [activeGroup]: true } : {}));
-
-    useEffect(() => {
-        if (navOpen) {
-            setMobilePanel('nav');
-        } else if (userOpen) {
-            setMobilePanel('user');
-        }
-    }, [navOpen, userOpen]);
 
     useEffect(() => {
         if (!activeGroup) {
@@ -153,13 +54,10 @@ export default function Sidebar({ isHome, navOpen, userOpen }: Props) {
     return (
         <aside
             aria-label="Navegación"
-            data-app-sidebar=""
-            data-open={open || undefined}
             className={cn(
-                'relative flex w-full min-w-0 max-w-full flex-col gap-[var(--space-lg)] bg-transparent p-[var(--space-md)]',
+                'relative hidden w-full min-w-0 max-w-full flex-col gap-[var(--space-lg)] bg-transparent p-[var(--space-md)] min-[1200px]:flex',
                 'min-[1200px]:col-start-1 min-[1200px]:row-start-1 min-[1200px]:z-40 min-[1200px]:h-full min-[1200px]:min-h-0 min-[1200px]:overflow-hidden min-[1200px]:pt-[calc(var(--space-md)+var(--brand-logo-size)+var(--sidebar-brand-gap))]',
                 isHome && 'min-[1200px]:overflow-visible min-[1200px]:px-0',
-                'max-[1199px]:absolute max-[1199px]:inset-0 max-[1199px]:z-[56] max-[1199px]:h-full max-[1199px]:w-full max-[1199px]:gap-[var(--space-sm)] max-[1199px]:overflow-hidden max-[1199px]:rounded-[var(--app-radius)] max-[1199px]:bg-paper max-[1199px]:p-[var(--space-sm)] max-[1199px]:pt-[calc(var(--mobile-header-h)+var(--space-sm))]',
             )}
         >
             <Link
@@ -169,7 +67,6 @@ export default function Sidebar({ isHome, navOpen, userOpen }: Props) {
                 className={cn(
                     'relative z-[1] flex w-max max-w-full items-center gap-[0.65rem] font-display font-semibold tracking-[-0.02em] text-ink no-underline',
                     'min-[1200px]:absolute min-[1200px]:top-[var(--space-md)] min-[1200px]:left-[var(--space-md)] min-[1200px]:z-[45]',
-                    'max-[1199px]:hidden',
                 )}
             >
                 <img
@@ -181,7 +78,7 @@ export default function Sidebar({ isHome, navOpen, userOpen }: Props) {
                 />
                 <span className="flex max-w-[11.5rem] shrink-0 flex-col gap-[0.1rem] leading-[1.12] whitespace-nowrap">
                     <span className="text-[0.8rem] font-medium tracking-[0.01em] text-ink-2">Sanatorio integral</span>
-                    <span className="text-[1.2rem] font-bold tracking-[-0.03em] text-ink max-md:text-[1.05rem]">San Benito</span>
+                    <span className="text-[1.2rem] font-bold tracking-[-0.03em] text-ink">San Benito</span>
                 </span>
             </Link>
             <div
@@ -190,7 +87,6 @@ export default function Sidebar({ isHome, navOpen, userOpen }: Props) {
                     'flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col gap-[var(--space-lg)] overflow-hidden',
                     isHome &&
                         'min-[1200px]:w-[calc(var(--sidebar-w)-var(--space-md)*2)] min-[1200px]:max-w-[calc(var(--sidebar-w)-var(--space-md)*2)] min-[1200px]:min-w-[calc(var(--sidebar-w)-var(--space-md)*2)] min-[1200px]:overflow-visible',
-                    mobilePanel === 'nav' ? 'max-[1199px]:gap-[var(--space-sm)]' : 'max-[1199px]:hidden',
                 )}
             >
                 <SidebarScroll
@@ -200,7 +96,7 @@ export default function Sidebar({ isHome, navOpen, userOpen }: Props) {
                     )}
                 >
                     {nav.map((item) => {
-                        if ('kind' in item && item.kind === 'section') {
+                        if (isNavSection(item)) {
                             return (
                                 <div key={item.id} className="mt-[var(--space-md)] grid min-w-0 gap-[0.2rem]">
                                     <p className="px-[0.65rem] pt-[0.2rem] pb-[0.1rem] text-[0.7rem] font-semibold tracking-[0.04em] text-ink-2 uppercase">
@@ -216,10 +112,9 @@ export default function Sidebar({ isHome, navOpen, userOpen }: Props) {
                                                 className={cn(
                                                     rowClass,
                                                     'min-h-[var(--control-h-sm)] px-[0.65rem] py-[0.55rem] whitespace-nowrap no-underline hover:bg-paper hover:text-ink',
-                                                    'max-[1199px]:px-[0.85rem] max-[1199px]:py-[0.75rem] max-[1199px]:hover:bg-paper-2',
                                                     focusVisibleClass,
                                                     active &&
-                                                        'bg-accent text-accent-ink hover:bg-accent hover:text-accent-ink max-[1199px]:hover:bg-accent',
+                                                        'bg-accent text-accent-ink hover:bg-accent hover:text-accent-ink',
                                                 )}
                                             >
                                                 <link.icon className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
@@ -231,7 +126,7 @@ export default function Sidebar({ isHome, navOpen, userOpen }: Props) {
                             );
                         }
 
-                        if ('children' in item) {
+                        if (isNavGroup(item)) {
                             return (
                                 <SidebarGroup
                                     key={item.id}
@@ -254,9 +149,8 @@ export default function Sidebar({ isHome, navOpen, userOpen }: Props) {
                                 className={cn(
                                     rowClass,
                                     'min-h-[var(--control-h-sm)] px-[0.65rem] py-[0.55rem] whitespace-nowrap no-underline hover:bg-paper hover:text-ink',
-                                    'max-[1199px]:px-[0.85rem] max-[1199px]:py-[0.75rem] max-[1199px]:hover:bg-paper-2',
                                     focusVisibleClass,
-                                    active && 'bg-accent text-accent-ink hover:bg-accent hover:text-accent-ink max-[1199px]:hover:bg-accent',
+                                    active && 'bg-accent text-accent-ink hover:bg-accent hover:text-accent-ink',
                                 )}
                             >
                                 <item.icon className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
@@ -268,23 +162,10 @@ export default function Sidebar({ isHome, navOpen, userOpen }: Props) {
                 <div
                     className={cn(
                         'min-w-0 shrink-0 overflow-hidden border-t border-rule pt-[var(--space-md)] text-sm text-ink-2',
-                        'max-[1199px]:hidden',
                         isHome &&
                             'min-[1200px]:absolute min-[1200px]:bottom-[var(--space-md)] min-[1200px]:left-[var(--space-md)] min-[1200px]:z-[45] min-[1200px]:mt-0 min-[1200px]:w-[calc(var(--sidebar-w)-var(--space-md)*2)] min-[1200px]:border-t-0 min-[1200px]:pt-0',
                     )}
                 >
-                    <SessionFoot name={user.name} roleLabel={roleLabel} />
-                </div>
-            </div>
-            <div
-                id="sidebar-user-panel"
-                className={cn(
-                    'min-h-0 w-full min-w-0 flex-1 flex-col justify-end gap-[var(--space-sm)] overflow-hidden',
-                    'min-[1200px]:hidden',
-                    mobilePanel === 'user' ? 'max-[1199px]:flex' : 'max-[1199px]:hidden',
-                )}
-            >
-                <div className="shrink-0 border-t border-rule pt-[var(--space-md)] text-sm text-ink-2 max-[1199px]:pt-[var(--space-sm)] max-[1199px]:text-[length:var(--text-md)]">
                     <SessionFoot name={user.name} roleLabel={roleLabel} />
                 </div>
             </div>
@@ -313,7 +194,6 @@ function SidebarGroup({
     const parentClass = cn(
         rowClass,
         'min-h-[var(--control-h-sm)] cursor-pointer border-0 bg-transparent px-[0.65rem] py-[0.55rem] hover:bg-paper hover:text-ink',
-        'max-[1199px]:px-[0.85rem] max-[1199px]:py-[0.75rem] max-[1199px]:hover:bg-paper-2',
         focusVisibleClass,
         current && 'font-semibold text-ink',
     );
@@ -348,7 +228,6 @@ function SidebarGroup({
                         aria-label={open ? `Cerrar ${group.label}` : `Abrir ${group.label}`}
                         className={cn(
                             'inline-flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent px-[0.55rem] text-ink-2 hover:bg-paper hover:text-ink',
-                            'max-[1199px]:hover:bg-paper-2',
                             focusVisibleClass,
                             current && 'text-ink',
                         )}
@@ -393,10 +272,9 @@ function SidebarGroup({
                                         tabIndex={open ? undefined : -1}
                                         className={cn(
                                             rowClass,
-                                            'min-h-8 px-[0.6rem] py-[0.4rem] text-sm whitespace-nowrap no-underline hover:bg-paper hover:text-ink',
-                                            'max-[1199px]:py-[0.65rem] max-[1199px]:hover:bg-paper-2',
+                                            'min-h-9 px-[0.6rem] py-[0.4rem] text-sm whitespace-nowrap no-underline hover:bg-paper hover:text-ink',
                                             focusVisibleClass,
-                                            active && 'bg-accent text-accent-ink hover:bg-accent hover:text-accent-ink max-[1199px]:hover:bg-accent',
+                                            active && 'bg-accent text-accent-ink hover:bg-accent hover:text-accent-ink',
                                         )}
                                     >
                                         <span className="min-w-0 flex-1 truncate">{child.label}</span>
@@ -415,10 +293,9 @@ function SidebarGroup({
                                     tabIndex={open ? undefined : -1}
                                     className={cn(
                                         rowClass,
-                                        'min-h-8 px-[0.6rem] py-[0.4rem] text-sm whitespace-nowrap no-underline hover:bg-paper hover:text-ink',
-                                        'max-[1199px]:py-[0.65rem] max-[1199px]:hover:bg-paper-2',
+                                        'min-h-9 px-[0.6rem] py-[0.4rem] text-sm whitespace-nowrap no-underline hover:bg-paper hover:text-ink',
                                         focusVisibleClass,
-                                        active && 'bg-accent text-accent-ink hover:bg-accent hover:text-accent-ink max-[1199px]:hover:bg-accent',
+                                        active && 'bg-accent text-accent-ink hover:bg-accent hover:text-accent-ink',
                                     )}
                                 >
                                     <span className="min-w-0 flex-1 truncate">{child.label}</span>
@@ -525,17 +402,16 @@ function useOverlayThumb(scrollerRef: RefObject<HTMLElement | null>, contentRef:
     return { thumb, onScroll };
 }
 
-function SessionFoot({ name, roleLabel }: { name: string; roleLabel: string }) {
+export function SessionFoot({ name, roleLabel }: { name: string; roleLabel: string }) {
     return (
         <>
             <strong className="mb-[0.15rem] block overflow-hidden font-semibold text-ellipsis whitespace-nowrap text-ink">{name}</strong>
             <span className="block overflow-hidden text-ellipsis whitespace-nowrap">{roleLabel}</span>
-            <nav className="mt-3 grid gap-[0.15rem] max-[1199px]:gap-[0.35rem]" aria-label="Cuenta">
+            <nav className="mt-3 grid gap-[0.15rem]" aria-label="Cuenta">
                 <Link
                     href="/settings/profile"
                     className={cn(
                         'inline-flex min-h-[var(--control-h-sm)] min-w-0 items-center gap-[0.35rem] overflow-hidden rounded-md text-ink-2 whitespace-nowrap no-underline hover:text-ink',
-                        'max-[1199px]:min-h-[var(--control-h)] max-[1199px]:px-[0.35rem]',
                         focusVisibleClass,
                     )}
                 >
@@ -543,7 +419,7 @@ function SessionFoot({ name, roleLabel }: { name: string; roleLabel: string }) {
                     <span className="min-w-0 truncate">Mi perfil</span>
                 </Link>
             </nav>
-            <Btn type="button" variant="outline" size="sm" block className="mt-3 max-[1199px]:h-[var(--control-h)] max-[1199px]:min-h-[var(--control-h)] max-[1199px]:text-sm" onClick={() => router.post('/logout')}>
+            <Btn type="button" variant="outline" size="sm" block className="mt-3" onClick={() => router.post('/logout')}>
                 <LogOut className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                 Cerrar sesión
             </Btn>
@@ -551,120 +427,3 @@ function SessionFoot({ name, roleLabel }: { name: string; roleLabel: string }) {
     );
 }
 
-export function isActiveRoute(path: string, href: string): boolean {
-    return path === href || path.startsWith(`${href}/`);
-}
-
-function navFor(permissions: string[]): NavEntry[] {
-    const source: NavEntry[] = hasPermission(permissions, Permission.PortalHome) ? portalNav : staffNav;
-    const visible: NavEntry[] = [];
-
-    for (const item of source) {
-        if ('kind' in item && item.kind === 'section') {
-            const items = item.items.filter((link) => hasPermission(permissions, link.permission));
-
-            if (items.length > 0) {
-                visible.push({ ...item, items });
-            }
-            continue;
-        }
-
-        if (!('children' in item)) {
-            if (hasPermission(permissions, item.permission)) {
-                visible.push(item);
-            }
-            continue;
-        }
-
-        if (item.permission) {
-            if (hasPermission(permissions, item.permission)) {
-                visible.push(item);
-            }
-            continue;
-        }
-
-        const children = item.children.filter((child): child is RouteChild => 'href' in child && hasPermission(permissions, child.permission));
-
-        if (children.length > 0) {
-            visible.push({ ...item, children });
-        }
-    }
-
-    return visible;
-}
-
-function groupForPath(path: string): string | null {
-    if (path === '/admin/buscar' || path.startsWith('/admin/buscar/')) {
-        return 'buscador';
-    }
-
-    if (path === '/profesional/buscar' || path.startsWith('/profesional/buscar/')) {
-        return 'buscador-portal';
-    }
-
-    if (path === '/admin/cirugias' || path.startsWith('/admin/cirugias/')) {
-        return 'cirugias';
-    }
-
-    if (path === '/profesional/cirugias' || path.startsWith('/profesional/cirugias/')) {
-        return 'mis-cirugias';
-    }
-
-    return null;
-}
-
-function groupIsCurrent(group: NavGroup, path: string): boolean {
-    if (group.id === 'buscador') {
-        return path === '/admin/buscar' || path.startsWith('/admin/buscar/');
-    }
-
-    if (group.id === 'buscador-portal') {
-        return path === '/profesional/buscar' || path.startsWith('/profesional/buscar/');
-    }
-
-    if (group.id === 'cirugias') {
-        return path === '/admin/cirugias' || path.startsWith('/admin/cirugias/');
-    }
-
-    if (group.id === 'mis-cirugias') {
-        return path === '/profesional/cirugias' || path.startsWith('/profesional/cirugias/');
-    }
-
-    return group.children.some((child) => 'href' in child && isActiveRoute(path, child.href));
-}
-
-function surgeryListBase(group: NavGroup): string {
-    if (group.href?.endsWith('/calendario')) {
-        return group.href.slice(0, -'/calendario'.length);
-    }
-
-    return group.id === 'mis-cirugias' ? '/profesional/cirugias' : '/admin/cirugias';
-}
-
-function surgerySection(url: string, path: string): SurgerySection | null {
-    if (path !== '/admin/cirugias' && path !== '/profesional/cirugias') {
-        return null;
-    }
-
-    const section = new URLSearchParams(url.split('?')[1] ?? '').get('section');
-
-    if (section === 'requested' || section === 'approved') {
-        return section;
-    }
-
-    return 'pending';
-}
-
-function roleLabelFor(role: RoleName): string {
-    if (role === 'professional') {
-        return 'Profesional';
-    }
-    if (role === 'admin') {
-        return 'Admin';
-    }
-    if (role === 'super_admin') {
-        return 'Super admin';
-    }
-
-    return 'Paciente';
-}

@@ -2,9 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\Permission;
 use App\Models\Patient;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 class PatientService
 {
     /**
-     * @param  array{name: string, email: string, password: string, dni: string, birth_date: string, phone?: string|null, health_insurance_id?: int|null}  $data
+     * @param  array{name: string, email: string, password?: string|null, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
      */
     public function register(array $data): User
     {
@@ -40,25 +41,95 @@ class PatientService
                 ]);
             }
 
+            /* d86: a chart created without email is matched by DNI (birth date must match too). */
+            $chartWithoutEmail = Patient::query()
+                ->where('dni', $data['dni'])
+                ->whereNull('user_id')
+                ->whereNull('email')
+                ->lockForUpdate()
+                ->first();
+
+            if ($chartWithoutEmail !== null) {
+                return $this->attachAccount($chartWithoutEmail, $data);
+            }
+
             return $this->createAccount($data);
         });
     }
 
     /**
-     * @param  array{name: string, email: string, dni: string, birth_date: string, phone?: string|null, health_insurance_id?: int|null}  $data
+     * d88: staff creates a patient account. No password is loaded: the account is born pending and the patient gets
+     * the invitation mail with the one-use link to create it.
+     *
+     * @param  array{name: string, email: string, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
+     */
+    public function registerByStaff(array $data): User
+    {
+        unset($data['password']);
+
+        $user = $this->register($data);
+        app(AccountInvitationService::class)->invite($user);
+
+        return $user;
+    }
+
+    /**
+     * d89: staff creates the account of a chart that has none. The account is born without password (d88) and the
+     * patient gets the invitation mail. The chart's email is used; when it has none, `$email` is saved on both.
+     */
+    public function createAccountForChart(Patient $patient, ?string $email = null): User
+    {
+        $user = DB::transaction(function () use ($patient, $email): User {
+            $chart = Patient::query()->whereKey($patient->id)->lockForUpdate()->firstOrFail();
+
+            if ($chart->user_id !== null) {
+                throw ValidationException::withMessages(['email' => 'El paciente ya tiene cuenta.']);
+            }
+
+            $address = $chart->email ?? $email;
+
+            if ($address === null || $address === '') {
+                throw ValidationException::withMessages(['email' => 'Cargá el correo del paciente para crear la cuenta.']);
+            }
+
+            if (User::query()->where('email', $address)->exists()
+                || Patient::query()->where('email', $address)->whereKeyNot($chart->id)->exists()) {
+                throw ValidationException::withMessages(['email' => 'El correo ya está registrado.']);
+            }
+
+            $user = User::query()->create([
+                'name' => $chart->name,
+                'email' => $address,
+                'phone' => $chart->phone,
+            ]);
+
+            $chart->update(['user_id' => $user->id, 'email' => $address]);
+            $user->assignRole('patient');
+
+            return $user;
+        });
+
+        app(AccountInvitationService::class)->invite($user);
+
+        return $user;
+    }
+
+    /**
+     * @param  array{name: string, email?: string|null, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
      */
     public function createWithoutAccount(array $data): Patient
     {
         return DB::transaction(function () use ($data) {
             $patient = Patient::query()->create([
                 'name' => $data['name'],
-                'email' => $data['email'],
+                'email' => $data['email'] ?? null,
                 'phone' => $data['phone'] ?? null,
                 'dni' => $data['dni'],
                 'birth_date' => $data['birth_date'],
+                'address' => $data['address'] ?? null,
+                'health_insurance_id' => $this->healthInsuranceIdFor($data),
+                'affiliate_number' => $this->affiliateNumberFor($data),
             ]);
-
-            $this->syncOptionalHealthInsurance($patient, $data['health_insurance_id'] ?? null);
 
             return $patient;
         });
@@ -79,13 +150,14 @@ class PatientService
         ]);
     }
 
-    public function syncHealthInsurance(Patient $patient, ?int $healthInsuranceId): Patient
+    public function syncHealthInsurance(Patient $patient, ?int $healthInsuranceId, ?string $affiliateNumber = null): Patient
     {
-        $patient->healthInsurances()->sync(
-            $healthInsuranceId === null ? [] : [$healthInsuranceId],
-        );
+        $patient->update([
+            'health_insurance_id' => $healthInsuranceId,
+            'affiliate_number' => $healthInsuranceId === null ? null : $affiliateNumber,
+        ]);
 
-        return $patient->refresh()->load(['user', 'healthInsurances']);
+        return $patient->refresh()->load(['user', 'insurance']);
     }
 
     public function forUser(User $user): Patient
@@ -100,15 +172,53 @@ class PatientService
     }
 
     /**
-     * @return SupportCollection<int, array{id: int, name: string, dni: string}>
+     * Picker search for booking (D10 by capability): staff see every patient, a professional only
+     * the ones linked to them (D21). Empty term lists the first `$limit` alphabetically.
+     *
+     * @return SupportCollection<int, array{id: int, name: string, dni: string, health_insurance: array{id: int, name: string}|null}>
      */
-    public function options(): SupportCollection
+    public function search(User $viewer, string $term, int $limit = 20): SupportCollection
     {
-        return Patient::query()
-            ->orderBy('name')
-            ->get(['id', 'name', 'dni'])
+        if (Permission::AppointmentsAssign->allows($viewer)) {
+            $query = Patient::query();
+        } elseif ($viewer->professional) {
+            $query = $viewer->professional->patients()->getQuery();
+        } else {
+            return collect();
+        }
+
+        $term = trim($term);
+
+        if ($term !== '') {
+            $query->where(function ($patients) use ($term) {
+                $patients->where('patients.dni', 'like', '%'.$term.'%')
+                    ->orWhere('patients.name', 'like', '%'.$term.'%');
+            });
+        }
+
+        return $query->orderBy('patients.name')
+            ->limit($limit)
+            ->with('insurance:id,name')
+            ->get(['patients.id', 'patients.name', 'patients.dni', 'patients.health_insurance_id'])
             ->toBase()
-            ->map(fn (Patient $patient) => ['id' => $patient->id, 'name' => $patient->name, 'dni' => $patient->dni]);
+            ->map(fn (Patient $patient) => [
+                'id' => $patient->id,
+                'name' => $patient->name,
+                'dni' => $patient->dni,
+                'health_insurance' => $this->coverageOf($patient),
+            ]);
+    }
+
+    /**
+     * The patient's obra social as `{id, name}` for booking (d40), or null (Particular).
+     *
+     * @return array{id: int, name: string}|null
+     */
+    public function coverageOf(?Patient $patient): ?array
+    {
+        $insurance = $patient?->health_insurance_id === null ? null : $patient->insurance;
+
+        return $insurance === null ? null : ['id' => $insurance->id, 'name' => $insurance->name];
     }
 
     /**
@@ -126,18 +236,18 @@ class PatientService
     }
 
     /**
-     * @return Collection<int, Patient>
+     * Admin Pacientes, 25 per page (d72).
+     *
+     * @return LengthAwarePaginator<int, Patient>
      */
-    public function list(?string $term = null, ?int $healthInsuranceId = null)
+    public function list(?string $term = null, ?int $healthInsuranceId = null): LengthAwarePaginator
     {
         $query = Patient::query()
-            ->with(['user', 'healthInsurances'])
+            ->with(['user', 'insurance'])
             ->orderBy('id');
 
         if ($healthInsuranceId !== null) {
-            $query->whereHas('healthInsurances', function ($insurances) use ($healthInsuranceId) {
-                $insurances->whereKey($healthInsuranceId);
-            });
+            $query->where('health_insurance_id', $healthInsuranceId);
         }
 
         $term = trim((string) $term);
@@ -150,11 +260,11 @@ class PatientService
             });
         }
 
-        return $query->get();
+        return $query->paginate(25)->withQueryString();
     }
 
     /**
-     * @param  array{name: string, email: string, password: string, dni: string, birth_date: string, phone?: string|null, health_insurance_id?: int|null}  $data
+     * @param  array{name: string, email: string, password?: string|null, dni: string, birth_date: string, phone?: string|null, address?: string|null, health_insurance_id?: int|null, affiliate_number?: string|null}  $data
      */
     private function createAccount(array $data): User
     {
@@ -162,7 +272,7 @@ class PatientService
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
-            'password' => Hash::make($data['password']),
+            'password' => isset($data['password']) ? Hash::make($data['password']) : null,
         ]);
 
         $patient = Patient::query()->create([
@@ -172,9 +282,10 @@ class PatientService
             'phone' => $data['phone'] ?? null,
             'dni' => $data['dni'],
             'birth_date' => $data['birth_date'],
+            'address' => $data['address'] ?? null,
+            'health_insurance_id' => $this->healthInsuranceIdFor($data),
+            'affiliate_number' => $this->affiliateNumberFor($data),
         ]);
-
-        $this->syncOptionalHealthInsurance($patient, $data['health_insurance_id'] ?? null);
 
         $user->assignRole('patient');
 
@@ -182,7 +293,7 @@ class PatientService
     }
 
     /**
-     * @param  array{name: string, email: string, password: string, dni: string, birth_date: string, phone?: string|null}  $data
+     * @param  array{name: string, email: string, password?: string|null, dni: string, birth_date: string, phone?: string|null}  $data
      */
     private function attachAccount(Patient $patient, array $data): User
     {
@@ -207,13 +318,15 @@ class PatientService
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
-            'password' => Hash::make($data['password']),
+            'password' => isset($data['password']) ? Hash::make($data['password']) : null,
         ]);
 
         $patient->update([
             'user_id' => $user->id,
             'name' => $data['name'],
+            'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
+            'address' => $data['address'] ?? $patient->address,
         ]);
 
         $user->assignRole('patient');
@@ -221,12 +334,33 @@ class PatientService
         return $user;
     }
 
-    private function syncOptionalHealthInsurance(Patient $patient, mixed $healthInsuranceId): void
+    /**
+     * d56: the número de afiliado only makes sense with an obra social (Particular has none).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function affiliateNumberFor(array $data): ?string
     {
-        if ($healthInsuranceId === null || $healthInsuranceId === '') {
-            return;
+        if ($this->healthInsuranceIdFor($data) === null) {
+            return null;
         }
 
-        $patient->healthInsurances()->sync([(int) $healthInsuranceId]);
+        return $data['affiliate_number'] ?? null;
+    }
+
+    /**
+     * d86: one obra social per patient, or null (Particular).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function healthInsuranceIdFor(array $data): ?int
+    {
+        $insurance = $data['health_insurance_id'] ?? null;
+
+        if ($insurance === null || $insurance === '') {
+            return null;
+        }
+
+        return (int) $insurance;
     }
 }

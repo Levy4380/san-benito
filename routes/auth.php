@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\AccountInvitationController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
@@ -29,6 +30,14 @@ Route::middleware('guest')->group(function () {
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
+
+    /* d88: link of the «se dio de alta tu cuenta» mail: create the password and enter. */
+    Route::get('crear-contrasena/{token}', [AccountInvitationController::class, 'show'])
+        ->name('account.invitation.show');
+
+    Route::post('crear-contrasena', [AccountInvitationController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('account.invitation.store');
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
         ->name('password.store');

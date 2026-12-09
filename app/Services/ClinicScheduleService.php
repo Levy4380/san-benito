@@ -45,8 +45,9 @@ class ClinicScheduleService
 
     /**
      * @param  list<int>  $openDays  ISO-8601, 1 = lunes … 7 = domingo
+     * @param  list<array{start?: string, end?: string}>  $ranges  franjas of every open day (d94)
      */
-    public function update(array $openDays, string $opensAt, string $closesAt): ClinicSchedule
+    public function update(array $openDays, array $ranges): ClinicSchedule
     {
         $days = collect($openDays)
             ->map(fn (int|string $day) => (int) $day)
@@ -55,29 +56,76 @@ class ClinicScheduleService
             ->values()
             ->all();
 
+        $clean = $this->normalizeRanges($ranges);
+
         $schedule = $this->current();
         $schedule->update([
             'open_days' => $days,
-            'opens_at' => $opensAt.':00',
-            'closes_at' => $closesAt.':00',
+            'ranges' => $clean,
+            'opens_at' => $clean[0]['start'].':00',
+            'closes_at' => $clean[count($clean) - 1]['end'].':00',
         ]);
 
         return $schedule->refresh();
     }
 
-    public function storeException(string $date, bool $closed, ?string $opensAt, ?string $closesAt, ?string $label): ClinicScheduleException
+    /**
+     * «Cerrado» is always the whole day; «otro horario» carries one or more franjas (d94).
+     *
+     * @param  list<array{start?: string, end?: string}>|null  $ranges
+     */
+    public function storeException(string $date, bool $closed, ?array $ranges, ?string $label): ClinicScheduleException
     {
+        $clean = $closed ? null : $this->normalizeRanges($ranges ?? []);
+
         $exception = ClinicScheduleException::query()->create([
             'date' => $date,
             'closed' => $closed,
-            'opens_at' => $closed || $opensAt === null ? null : $opensAt.':00',
-            'closes_at' => $closed || $closesAt === null ? null : $closesAt.':00',
+            'ranges' => $clean,
+            'opens_at' => $clean === null ? null : $clean[0]['start'].':00',
+            'closes_at' => $clean === null ? null : $clean[count($clean) - 1]['end'].':00',
             'label' => $this->label($label),
         ]);
 
         $this->exceptionsByDate = null;
 
         return $exception;
+    }
+
+    /**
+     * Sorted, non overlapping franjas «HH:MM». Throws a validation error on `ranges` otherwise.
+     *
+     * @param  list<array{start?: string, end?: string}>  $ranges
+     * @return list<array{start: string, end: string}>
+     */
+    public function normalizeRanges(array $ranges): array
+    {
+        $clean = [];
+
+        foreach ($ranges as $range) {
+            $start = (string) ($range['start'] ?? '');
+            $end = (string) ($range['end'] ?? '');
+
+            if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $start) !== 1 || preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $end) !== 1 || $end <= $start) {
+                throw ValidationException::withMessages(['ranges' => 'En cada franja, el cierre tiene que ser posterior a la apertura.']);
+            }
+
+            $clean[] = ['start' => $start, 'end' => $end];
+        }
+
+        if ($clean === []) {
+            throw ValidationException::withMessages(['ranges' => 'Agregá al menos una franja.']);
+        }
+
+        usort($clean, fn (array $a, array $b) => strcmp($a['start'], $b['start']));
+
+        foreach ($clean as $index => $range) {
+            if ($index > 0 && $range['start'] < $clean[$index - 1]['end']) {
+                throw ValidationException::withMessages(['ranges' => 'Las franjas '.$clean[$index - 1]['start'].'–'.$clean[$index - 1]['end'].' y '.$range['start'].'–'.$range['end'].' se pisan.']);
+            }
+        }
+
+        return $clean;
     }
 
     public function deleteException(ClinicScheduleException $exception): void
@@ -87,55 +135,76 @@ class ClinicScheduleService
     }
 
     /**
-     * Effective hours for a civil day. An exception replaces the weekly schedule.
-     * Null means the sanatorium is closed that day.
+     * Effective franjas for a civil day. An exception replaces the weekly schedule. Empty means closed.
      *
-     * @return array{opensAt: string, closesAt: string}|null
+     * @return list<array{start: string, end: string}>
      */
-    public function hoursOn(Carbon|string $date): ?array
+    public function rangesOn(Carbon|string $date): array
     {
         $key = $date instanceof Carbon ? $date->toDateString() : substr($date, 0, 10);
         $exception = $this->exceptionsByDate()->get($key);
 
         if ($exception instanceof ClinicScheduleException) {
-            if ($exception->closed) {
-                return null;
-            }
-
-            return [
-                'opensAt' => $this->clock($exception->opens_at),
-                'closesAt' => $this->clock($exception->closes_at),
-            ];
+            return $exception->closed ? [] : $this->exceptionRanges($exception);
         }
 
         $schedule = $this->current();
 
         if (! in_array(Carbon::parse($key)->dayOfWeekIso, $this->openDays($schedule), true)) {
+            return [];
+        }
+
+        return $this->scheduleRanges($schedule);
+    }
+
+    /**
+     * d98: franjas of a weekly ISO weekday, ignoring date exceptions. Empty when the sanatorium does not open that day.
+     *
+     * @return list<array{start: string, end: string}>
+     */
+    public function weeklyRanges(int $weekday): array
+    {
+        $schedule = $this->current();
+
+        return in_array($weekday, $this->openDays($schedule), true) ? $this->scheduleRanges($schedule) : [];
+    }
+
+    /**
+     * Envelope of the day's franjas (first opening, last closing). Null means the sanatorium is closed that day.
+     *
+     * @return array{opensAt: string, closesAt: string}|null
+     */
+    public function hoursOn(Carbon|string $date): ?array
+    {
+        $ranges = $this->rangesOn($date);
+
+        if ($ranges === []) {
             return null;
         }
 
-        return [
-            'opensAt' => $this->clock($schedule->opens_at),
-            'closesAt' => $this->clock($schedule->closes_at),
-        ];
+        return ['opensAt' => $ranges[0]['start'], 'closesAt' => $ranges[count($ranges) - 1]['end']];
     }
 
     public function contains(Carbon $start, Carbon $end): bool
     {
-        $hours = $this->hoursOn($start);
-
-        if ($hours === null || ! $start->isSameDay($end)) {
+        if (! $start->isSameDay($end)) {
             return false;
         }
 
         $startMinutes = ($start->hour * 60) + $start->minute;
         $endMinutes = ($end->hour * 60) + $end->minute;
 
-        return $startMinutes >= $this->minutes($hours['opensAt']) && $endMinutes <= $this->minutes($hours['closesAt']);
+        foreach ($this->rangesOn($start) as $range) {
+            if ($startMinutes >= $this->minutes($range['start']) && $endMinutes <= $this->minutes($range['end'])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
-     * @return array{openDays: list<int>, opensAt: string, closesAt: string, exceptions: list<array{id: int, date: string, closed: bool, opensAt: string|null, closesAt: string|null, label: string|null}>}
+     * @return array{openDays: list<int>, opensAt: string, closesAt: string, ranges: list<array{start: string, end: string}>, exceptions: list<array{id: int, date: string, closed: bool, opensAt: string|null, closesAt: string|null, ranges: list<array{start: string, end: string}>, label: string|null}>}
      */
     public function share(): array
     {
@@ -145,6 +214,7 @@ class ClinicScheduleService
             'openDays' => $this->openDays($schedule),
             'opensAt' => $this->clock($schedule->opens_at),
             'closesAt' => $this->clock($schedule->closes_at),
+            'ranges' => $this->scheduleRanges($schedule),
             'exceptions' => $this->exceptionsByDate()
                 ->sortBy(fn (ClinicScheduleException $exception): string => $this->dateKey($exception))
                 ->values()
@@ -154,6 +224,7 @@ class ClinicScheduleService
                     'closed' => $exception->closed,
                     'opensAt' => $exception->closed ? null : $this->clock($exception->opens_at),
                     'closesAt' => $exception->closed ? null : $this->clock($exception->closes_at),
+                    'ranges' => $exception->closed ? [] : $this->exceptionRanges($exception),
                     'label' => $exception->label,
                 ])
                 ->all(),
@@ -184,11 +255,14 @@ class ClinicScheduleService
             return;
         }
 
+        $attends = collect($this->rangesOn($start))
+            ->map(fn (array $range): string => $range['start'].' a '.$range['end'])
+            ->implode(' y de ');
+
         throw ValidationException::withMessages([
             'ranges' => sprintf(
-                'El sanatorio atiende de %s a %s. La franja %s–%s del %s queda fuera de ese horario.',
-                $hours['opensAt'],
-                $hours['closesAt'],
+                'El sanatorio atiende de %s. La franja %s–%s del %s queda fuera de ese horario.',
+                $attends,
                 $start->format('H:i'),
                 $end->format('H:i'),
                 $start->format('d/m/Y'),
@@ -222,6 +296,44 @@ class ClinicScheduleService
             ->map(fn (mixed $day) => (int) $day)
             ->values()
             ->all();
+    }
+
+    /**
+     * @return list<array{start: string, end: string}>
+     */
+    private function scheduleRanges(ClinicSchedule $schedule): array
+    {
+        return $this->rangesFrom($schedule->ranges, $schedule->opens_at, $schedule->closes_at);
+    }
+
+    /**
+     * @return list<array{start: string, end: string}>
+     */
+    private function exceptionRanges(ClinicScheduleException $exception): array
+    {
+        return $this->rangesFrom($exception->ranges, $exception->opens_at, $exception->closes_at);
+    }
+
+    /**
+     * Rows saved before d94 have no `ranges`: their single opens_at–closes_at is the franja.
+     *
+     * @return list<array{start: string, end: string}>
+     */
+    private function rangesFrom(mixed $ranges, mixed $opensAt, mixed $closesAt): array
+    {
+        if (is_array($ranges) && $ranges !== []) {
+            return collect($ranges)
+                ->map(fn (array $range): array => ['start' => $this->clock($range['start']), 'end' => $this->clock($range['end'])])
+                ->sortBy('start')
+                ->values()
+                ->all();
+        }
+
+        if ($opensAt === null || $closesAt === null) {
+            return [];
+        }
+
+        return [['start' => $this->clock($opensAt), 'end' => $this->clock($closesAt)]];
     }
 
     private function dateKey(ClinicScheduleException $exception): string

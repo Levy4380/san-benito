@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Permission;
 use App\Models\Professional;
 use App\Services\AgendaService;
 use App\Services\AvailabilityService;
@@ -69,16 +68,10 @@ class ProfessionalSlotsController extends Controller
         if ($selectedDate) {
             $dayStart = Carbon::parse($selectedDate)->startOfDay();
             $dayEnd = Carbon::parse($selectedDate)->endOfDay();
-            // Staff assign any free calculated slot (d42); patients only see the first offerable of the day (d39).
+            // Staff assign any free calculated slot (d42); patients only see the earliest ones of the day (d91).
             $daySlots = $staff
-                ? ($dayEnd->lt(now())
-                    ? collect()
-                    : $availability->calculateSlots(
-                        $professional,
-                        $dayStart->lt(now()) ? now() : $dayStart,
-                        $dayEnd,
-                    )->values())
-                : $availability->nextOfferableSlotPerDay($professional, $dayStart, $dayEnd);
+                ? $availability->freeSlotsOfDay($professional, $dayStart)
+                : $availability->offerableSlotsPerDay($professional, $dayStart, $dayEnd);
         }
 
         $requestedSpecialtyId = $request->filled('specialty_id') ? $request->integer('specialty_id') : null;
@@ -93,8 +86,10 @@ class ProfessionalSlotsController extends Controller
             'slots' => $daySlots,
             'previewDays' => $daysWithSlots,
             'specialtyId' => $specialty?->id,
+            /* d40: confirm step offers «Obra social» only with the viewer's own obra, disabled if not accepted. */
+            'myHealthInsurance' => $patients->coverageOf($request->user()->patient?->loadMissing('insurance')),
+            'acceptedHealthInsuranceIds' => $professional->healthInsurances()->pluck('health_insurances.id'),
             ...($staff && $selectedDate ? $agenda->staffDayTimeline($professional, $selectedDate) : []),
-            ...(Permission::AppointmentsAssign->allows($request->user()) ? ['patients' => $patients->options()] : []),
         ];
     }
 }

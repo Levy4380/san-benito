@@ -6,19 +6,7 @@ import Results from '@/Components/Surfaces/Results';
 import { choiceTileClass, focusVisibleClass } from '@/lib/clinico-control';
 import { addDays, todayKey } from '@/lib/datetime';
 import { cn } from '@/lib/utils';
-import {
-    BadgeCheck,
-    CalendarClock,
-    CalendarDays,
-    HeartPulse,
-    List,
-    Search,
-    Shield,
-    Stethoscope,
-    UserRound,
-    UserSearch,
-    type LucideIcon,
-} from 'lucide-react';
+import { BadgeCheck, CalendarDays, HeartPulse, List, Search, Shield, Stethoscope, UserRound, UserSearch, type LucideIcon } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 /**
@@ -52,13 +40,11 @@ export const appointmentCriteria = (includeProfessional: boolean, includePatient
     { key: 'specialty', label: 'Especialidad', icon: HeartPulse },
 ];
 
-/** The patient's own Buscador (d83), turnos and cirugías: Doctor, Fecha, Especialidad o Próximos. */
+/** The patient's own Buscador (d83), turnos and cirugías: Doctor, Fecha o Especialidad. Lo futuro vive en la página «Próximos» (d106). */
 export const patientOwnCriteria: SearchCriterionOption[] = [
     { key: 'professional', label: 'Doctor', icon: Stethoscope },
     { key: 'date', label: 'Fecha', icon: CalendarDays },
     { key: 'specialty', label: 'Especialidad', icon: HeartPulse },
-    /* d103/d104: «Próximos» no pide valor: lista de una los turnos/cirugías que todavía no pasaron. */
-    { key: 'upcoming', label: 'Próximos', icon: CalendarClock, text: true },
 ];
 
 export const surgeryCriteria = (includeProfessional: boolean): SearchCriterionOption[] => [

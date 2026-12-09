@@ -66,7 +66,7 @@ function lockedLabel(
     specialties: Specialty[],
 ): string {
     if (by === 'upcoming') {
-        return 'Futuros';
+        return 'Próximos';
     }
     if (by === 'date') {
         return filters.date ? formatDateLabel(filters.date).replace(/^./, (letter) => letter.toUpperCase()) : '';
@@ -287,7 +287,7 @@ export default function AppointmentSearchPanel({
                         >
                             <ListSummary page={appointments} label="turnos" />
                             {appointments.data.length === 0 ? (
-                                <Empty>{by === 'upcoming' ? 'No tenés turnos futuros con esos filtros.' : 'No hay turnos con esos filtros.'}</Empty>
+                                <Empty>{by === 'upcoming' ? 'No tenés turnos próximos con esos filtros.' : 'No hay turnos con esos filtros.'}</Empty>
                             ) : (
                                 <AppointmentTable appointments={appointments.data} onOpen={setOpenId} />
                             )}

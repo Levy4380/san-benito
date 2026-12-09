@@ -1,6 +1,7 @@
 const PRODUCT_PAGES = new Set([
     'Patient/Home',
     'Patient/Book',
+    'Patient/BookDone',
     'Professional/Home',
     'Professional/Agenda',
     'Professional/MyPatients',

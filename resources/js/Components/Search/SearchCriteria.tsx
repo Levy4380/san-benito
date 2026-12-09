@@ -52,13 +52,13 @@ export const appointmentCriteria = (includeProfessional: boolean, includePatient
     { key: 'specialty', label: 'Especialidad', icon: HeartPulse },
 ];
 
-/** The patient's own Buscador (d83), turnos and cirugías: Doctor, Fecha, Especialidad o Futuros. */
+/** The patient's own Buscador (d83), turnos and cirugías: Doctor, Fecha, Especialidad o Próximos. */
 export const patientOwnCriteria: SearchCriterionOption[] = [
     { key: 'professional', label: 'Doctor', icon: Stethoscope },
     { key: 'date', label: 'Fecha', icon: CalendarDays },
     { key: 'specialty', label: 'Especialidad', icon: HeartPulse },
-    /* d103: «Futuros» no pide valor: lista de una los turnos/cirugías que todavía no pasaron. */
-    { key: 'upcoming', label: 'Futuros', icon: CalendarClock, text: true },
+    /* d103/d104: «Próximos» no pide valor: lista de una los turnos/cirugías que todavía no pasaron. */
+    { key: 'upcoming', label: 'Próximos', icon: CalendarClock, text: true },
 ];
 
 export const surgeryCriteria = (includeProfessional: boolean): SearchCriterionOption[] => [
@@ -114,7 +114,7 @@ export function DateCriterionField({ id, value, onChange }: CriterionFieldProps)
     );
 }
 
-function CriterionTile({ option, onSelect }: { option: SearchCriterionOption; onSelect: () => void }) {
+function CriterionTile({ option, onSelect, featured = false }: { option: SearchCriterionOption; onSelect: () => void; featured?: boolean }) {
     const Icon = option.icon;
 
     return (
@@ -124,6 +124,7 @@ function CriterionTile({ option, onSelect }: { option: SearchCriterionOption; on
             className={cn(
                 choiceTileClass,
                 'flex-col gap-[0.6rem] px-[var(--space-sm)] py-[var(--space-md)] text-center',
+                featured && 'col-span-2 py-[var(--space-lg)] sm:col-span-full',
                 'motion-safe:animate-[rise-in_340ms_var(--ease-out)_both]',
             )}
         >
@@ -161,12 +162,15 @@ export function SearchStart({
     );
     const [value, setValue] = useState('');
     const current = options.find((option) => option.key === selected) ?? null;
+    /* d104: «Próximos» es un botón más grande que ocupa 2 columnas, arriba de las demás opciones. */
+    const featured = options.find((option) => option.key === 'upcoming') ?? null;
+    const regular = options.filter((option) => option !== featured);
     const columns =
-        options.length === 1
+        regular.length === 1
             ? 'max-w-[18rem] grid-cols-1'
-            : options.length === 2
+            : regular.length === 2
               ? 'grid-cols-2'
-              : options.length === 3
+              : regular.length === 3
                 ? 'grid-cols-2 sm:grid-cols-3'
                 : 'grid-cols-2 sm:grid-cols-4';
 
@@ -224,10 +228,17 @@ export function SearchStart({
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto py-[var(--space-sm)]">
                 <div className="flex w-full max-w-[40rem] flex-col items-center gap-[var(--space-md)] text-center">
                     <h2 className="font-display text-ink m-0 text-[length:var(--text-lg)] font-semibold tracking-[-0.02em]">{title}</h2>
-                    <div className={cn('grid w-full gap-[var(--space-xs)]', columns)} role="group" aria-label={title}>
-                        {options.map((option) => (
-                            <CriterionTile key={option.key} option={option} onSelect={() => choose(option)} />
-                        ))}
+                    <div className="flex w-full flex-col gap-[var(--space-xs)]" role="group" aria-label={title}>
+                        {featured ? (
+                            <div className="grid w-full grid-cols-2 gap-[var(--space-xs)]">
+                                <CriterionTile option={featured} onSelect={() => choose(featured)} featured />
+                            </div>
+                        ) : null}
+                        <div className={cn('grid w-full gap-[var(--space-xs)]', columns)}>
+                            {regular.map((option) => (
+                                <CriterionTile key={option.key} option={option} onSelect={() => choose(option)} />
+                            ))}
+                        </div>
                     </div>
                     {onShowAll ? (
                         <button

@@ -59,7 +59,7 @@ function lockedLabel(
     healthInsurances: HealthInsurance[],
 ): string {
     if (by === 'upcoming') {
-        return 'Futuros';
+        return 'Próximos';
     }
     if (by === 'date') {
         return filters.date ?? '';

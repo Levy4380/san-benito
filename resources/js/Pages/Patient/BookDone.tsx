@@ -6,7 +6,7 @@ import Results from '@/Components/Surfaces/Results';
 import { formatDateLabel, wallTime } from '@/lib/datetime';
 import type { AppointmentRecord } from '@/types';
 import { Head, Link } from '@inertiajs/react';
-import { CalendarClock, CalendarPlus, NotebookPen } from 'lucide-react';
+import { CalendarClock, Home } from 'lucide-react';
 
 type Props = {
     appointment: AppointmentRecord;
@@ -31,16 +31,6 @@ export default function BookDone({ appointment }: Props) {
             <PageScreen header={<PageHeader title="Turno reservado" crumbs={[{ label: 'Reservar turno', href: '/paciente/reserva' }]} />}>
                 <StageCard>
                     <Results className="items-center justify-center gap-[var(--space-md)] overflow-y-auto text-center max-md:justify-start max-md:pt-[var(--space-md)]">
-                        <span className="bg-status-attended text-status-attended-ink flex size-[4.75rem] shrink-0 items-center justify-center rounded-full motion-safe:animate-[pop-in_450ms_var(--ease-out)_both] max-md:size-[4.25rem]">
-                            <svg viewBox="0 0 24 24" className="size-[2.4rem]" fill="none" stroke="currentColor" strokeWidth={2.6} aria-hidden>
-                                <path
-                                    d="M20 6 9 17l-5-5"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    className="[stroke-dasharray:30] motion-safe:animate-[check-draw_450ms_250ms_ease-out_forwards] motion-safe:[stroke-dashoffset:30]"
-                                />
-                            </svg>
-                        </span>
                         <div className="motion-safe:animate-[rise-in_340ms_120ms_var(--ease-out)_both]">
                             <h2 className="font-display text-ink m-0 text-[length:var(--text-xl)] font-semibold tracking-[-0.02em]">
                                 ¡Listo, tu turno está reservado!
@@ -68,21 +58,15 @@ export default function BookDone({ appointment }: Props) {
 
                         <div className="flex w-full flex-wrap justify-center gap-[var(--space-xs)] motion-safe:animate-[rise-in_340ms_320ms_var(--ease-out)_both] max-md:flex-col">
                             <Btn asChild>
-                                <Link href="/paciente/mis-turnos">
+                                <Link href="/paciente/buscar/mis-turnos?by=upcoming">
                                     <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                                     Ver mis turnos
                                 </Link>
                             </Btn>
                             <Btn variant="outline" asChild>
-                                <a href={`/paciente/mis-turnos/${appointment.id}/calendario.ics`} download>
-                                    <CalendarPlus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                    Agregar al calendario
-                                </a>
-                            </Btn>
-                            <Btn variant="outline" asChild>
-                                <Link href="/paciente/reserva">
-                                    <NotebookPen className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                    Reservar otro
+                                <Link href="/">
+                                    <Home className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                    Volver al inicio
                                 </Link>
                             </Btn>
                         </div>

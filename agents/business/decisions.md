@@ -106,3 +106,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d102 | La duración del turno en «Configurar agenda» es un selector con opciones fijas de 20 a 60 min en pasos de 5 (backend valida lo mismo, también al crear profesional) | [availability.md](availability.md) |
 | d103 | Buscador del paciente (Mis turnos y Mis cirugías): opción «Futuros», lista de una lo programado que todavía no pasó | [appointments.md](appointments.md) |
 | d104 | Pantalla «Turno reservado» sin tick ni «Agregar al calendario», «Volver al inicio», «Ver mis turnos» → Próximos (en shell); «Futuros» pasa a «Próximos», botón grande de 2 columnas | [appointments.md](appointments.md) |
+| d105 | Cards mobiles: encabezado azul con día y hora juntos; en «Configurar horarios» Desde/Hasta apilados en celular | [appointments.md](appointments.md) |

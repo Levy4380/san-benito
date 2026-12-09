@@ -12,7 +12,7 @@ type Props = {
 const hours = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0'));
 const minutes = Array.from({ length: 12 }, (_, index) => String(index * 5).padStart(2, '0'));
 
-const timeSelectClass = 'w-auto min-w-[5rem] font-mono tabular-nums';
+const timeSelectClass = 'w-auto min-w-[4.5rem] font-mono tabular-nums sm:min-w-[5rem]';
 
 export default function Time24({ value, onChange, id, blank = false }: Props) {
     const autoId = useId();
@@ -41,7 +41,7 @@ export default function Time24({ value, onChange, id, blank = false }: Props) {
                     </option>
                 ))}
             </NativeSelect>
-            <span className="font-mono font-semibold leading-none text-ink-2" aria-hidden="true">
+            <span className="text-ink-2 font-mono leading-none font-semibold" aria-hidden="true">
                 :
             </span>
             <NativeSelect

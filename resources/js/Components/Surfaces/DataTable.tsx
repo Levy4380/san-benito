@@ -145,6 +145,8 @@ type CardContextValue = {
     title: string | null;
     subtitle: ReactNode;
     details: CardDetail[];
+    /** Hora (slot `lead`) de las cards con fecha: va en el encabezado azul junto al día, no dentro de la card. */
+    lead: ReactNode;
 };
 
 /** Set by the card list around the actions cell: `TableRowActions` then renders the whole card. */
@@ -191,7 +193,7 @@ function slotOf<T>(column: DataTableColumn<T>, titleKey: string | undefined): Da
     return column.key === titleKey ? 'title' : 'line';
 }
 
-function buildCard<T>(columns: DataTableColumn<T>[], row: T): CardContextValue {
+function buildCard<T>(columns: DataTableColumn<T>[], row: T, leadInHeader = false): CardContextValue {
     const plain = columns.filter((column) => column.key !== ACTIONS_KEY);
     const titleKey = (plain.find((column) => column.card?.role === 'title') ?? plain.find((column) => column.primary && !column.card?.role))?.key;
     const render = (column: DataTableColumn<T>) => (column.card?.render ?? column.cell)(row);
@@ -247,7 +249,7 @@ function buildCard<T>(columns: DataTableColumn<T>[], row: T): CardContextValue {
 
     const content = (
         <>
-            {lead ? (
+            {lead && !leadInHeader ? (
                 <span className="text-ink w-[3rem] shrink-0 pt-[0.1rem] font-mono text-[0.95rem] font-medium">{lead}</span>
             ) : avatar && titleText ? (
                 <span
@@ -268,10 +270,12 @@ function buildCard<T>(columns: DataTableColumn<T>[], row: T): CardContextValue {
         </>
     );
 
-    return { content, title: titleText, subtitle: joinDot([lead, line1]), details };
+    return { content, title: titleText, subtitle: joinDot([lead, line1]), details, lead: leadInHeader ? lead : null };
 }
 
-const cardBand = 'border-rule bg-paper-2 text-ink-2 border-b px-[0.75rem] py-[0.45rem] text-xs font-semibold tracking-[0.02em] uppercase';
+/* Encabezado azul de las cards mobiles, como el resumen del turno reservado (d104): día y hora juntos, más grande. */
+const cardBand =
+    'bg-accent text-accent-ink flex items-baseline justify-between gap-[0.5rem] px-[0.75rem] py-[0.6rem] text-[0.95rem] font-semibold tracking-[0.02em] uppercase';
 
 function CardList<T>({ columns, rows, rowKey, label, groupLabel, cardGroup, className }: Props<T>) {
     const actions = columns.find((column) => column.key === ACTIONS_KEY);
@@ -284,22 +288,24 @@ function CardList<T>({ columns, rows, rowKey, label, groupLabel, cardGroup, clas
             )}
         >
             <ul aria-label={label} className="m-0 list-none p-0">
-                {rows.map((row, index) => {
+                {rows.map((row) => {
                     const day = cardGroup?.(row);
-                    const newDay = day !== undefined && (index === 0 || cardGroup?.(rows[index - 1]) !== day);
                     const group = groupLabel?.(row);
-                    const card = buildCard(columns, row);
+                    const card = buildCard(columns, row, day !== undefined);
 
                     return (
                         <Fragment key={rowKey(row)}>
-                            {newDay ? (
-                                <li role="presentation" className={cn(cardBand, 'text-ink sticky top-0 z-[1]')}>
-                                    {day}
-                                </li>
-                            ) : null}
                             {group ? (
                                 <li role="presentation" className={cardBand}>
                                     {group}
+                                </li>
+                            ) : null}
+                            {day !== undefined ? (
+                                <li role="presentation" className={cn(cardBand, 'border-accent-ink/15 border-t first:border-t-0')}>
+                                    <span className="min-w-0 truncate">{day}</span>
+                                    {card.lead ? (
+                                        <span className="shrink-0 font-mono text-[1.15rem] leading-none tabular-nums">{card.lead}</span>
+                                    ) : null}
                                 </li>
                             ) : null}
                             <li className="border-rule border-b last:border-b-0">

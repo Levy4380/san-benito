@@ -58,7 +58,7 @@ export default function BookDone({ appointment }: Props) {
 
                         <div className="flex w-full flex-wrap justify-center gap-[var(--space-xs)] motion-safe:animate-[rise-in_340ms_320ms_var(--ease-out)_both] max-md:flex-col">
                             <Btn asChild>
-                                <Link href="/paciente/mis-turnos">
+                                <Link href="/paciente/proximos">
                                     <CalendarClock className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                                     Ver mis turnos
                                 </Link>

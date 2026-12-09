@@ -107,3 +107,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d103 | Buscador del paciente (Mis turnos y Mis cirugías): opción «Futuros», lista de una lo programado que todavía no pasó | [appointments.md](appointments.md) |
 | d104 | Pantalla «Turno reservado» sin tick ni «Agregar al calendario», «Volver al inicio», «Ver mis turnos» → Próximos (en shell); «Futuros» pasa a «Próximos», botón grande de 2 columnas | [appointments.md](appointments.md) |
 | d105 | Cards mobiles: encabezado azul con día y hora juntos; en «Configurar horarios» Desde/Hasta apilados en celular | [appointments.md](appointments.md) |
+| d106 | Página «Próximos» (`/paciente/proximos`): turnos (azul) y cirugías (verde) futuros del paciente en una lista, sin filtros; el staff la ve de un paciente en `/patients/{id}/proximos` | [appointments.md](appointments.md) |

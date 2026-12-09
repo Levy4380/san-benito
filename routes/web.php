@@ -29,6 +29,7 @@ use App\Http\Controllers\MyPatientsController;
 use App\Http\Controllers\PatientBookingDoneController;
 use App\Http\Controllers\PatientHomeController;
 use App\Http\Controllers\PatientProfileController;
+use App\Http\Controllers\PatientUpcomingController;
 use App\Http\Controllers\Patient\SearchController as PatientSearchHubController;
 use App\Http\Controllers\PatientSearchController;
 use App\Http\Controllers\Admin\AccountInvitationController as AdminAccountInvitationController;
@@ -187,6 +188,10 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware(Permission::middleware(Permission::PatientsCatalogView))->group(function () {
+        /* d106: «Próximos» de un paciente, para el staff. */
+        Route::get('/patients/{patient}/proximos', [PatientUpcomingController::class, 'forPatient'])
+            ->whereNumber('patient')
+            ->name('patients.upcoming');
         Route::get('/patients/{patient}/agenda', [AdminPatientController::class, 'agenda'])
             ->whereNumber('patient')
             ->name('patients.agenda');
@@ -224,6 +229,8 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware(Permission::middleware(Permission::OwnAppointmentsView))->group(function () {
             Route::get('/mis-turnos', [MyAppointmentsController::class, 'index'])->name('my-appointments');
+            /* d106: turnos y cirugías futuros, juntos y sin filtros. */
+            Route::get('/proximos', [PatientUpcomingController::class, 'own'])->name('upcoming');
             Route::get('/buscar/mis-turnos', [PatientSearchHubController::class, 'appointments'])->name('search.my-appointments');
             Route::get('/mis-turnos/historial', fn () => redirect()->route('patient.search.my-appointments'))->name('legacy.history.my-appointments');
             Route::get('/mis-turnos/{appointment}/calendario.ics', [PatientBookingDoneController::class, 'calendar'])

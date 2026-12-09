@@ -6,6 +6,15 @@
 - Conventional Commits; todo por PR.
 - Los PRs a `staging` no corren el CI de tests (solo PRs a `main` o `develop`).
 
+## Antes de abrir o reportar un PR (evita conflictos)
+
+Los PRs paralelos chocan casi siempre en `agents/business/decisions.md` y en el `.md` del tema (todos agregan su `dNN` en el mismo lugar). Por eso:
+
+1. `git fetch origin staging` y `git merge origin/staging` en tu rama **justo antes** de abrir el PR y de dar el reporte final.
+2. Si hay conflicto en esos `.md`, conservá las dos entradas, la de menor `dNN` primero, y sin marcadores `<<<<`.
+3. Volvé a elegir el `dNN` si otro PR tomó el tuyo; confirmá con `gh api repos/Levy4380/san-benito/pulls/<n> --jq .mergeable_state` que no quede `dirty`.
+4. Si más tarde otro PR entra a `staging` y tu PR queda `dirty`, mergeá `staging` de nuevo: no esperes a que el dueño lo note.
+
 ## Quality gates
 
 ```bash

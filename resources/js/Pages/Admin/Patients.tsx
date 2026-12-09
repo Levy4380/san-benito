@@ -13,8 +13,8 @@ import { TableRowActions } from '@/Components/Surfaces/DataTable';
 import RequestSurgeryModal from '@/Components/Surgeries/RequestSurgeryModal';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { HealthInsurance, Paginated, PatientRecord, SharedData } from '@/types';
-import { Head, usePage } from '@inertiajs/react';
-import { CalendarDays, Stethoscope, UserPlus } from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { CalendarCheck, CalendarDays, Stethoscope, UserPlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 type Props = {
@@ -84,6 +84,13 @@ export default function AdminPatients({ patients: page, healthInsurances, profes
                                             view={{ onClick: () => setInfoId(patient.id) }}
                                             actions={[
                                                 { key: 'agenda', label: 'Ver agenda', icon: CalendarDays, onSelect: () => setAgendaId(patient.id) },
+                                                /* d106: sus turnos y cirugías futuros, en la página «Próximos». */
+                                                {
+                                                    key: 'upcoming',
+                                                    label: 'Ver próximos',
+                                                    icon: CalendarCheck,
+                                                    onSelect: () => router.visit(`/patients/${patient.id}/proximos`),
+                                                },
                                                 ...(canAssign
                                                     ? [
                                                           {

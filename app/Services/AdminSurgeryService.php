@@ -286,6 +286,22 @@ class AdminSurgeryService
             ->get();
     }
 
+    /**
+     * d106: todas las cirugías programadas del paciente cuya hora de inicio todavía no llegó (página «Próximos»).
+     *
+     * @return Collection<int, Surgery>
+     */
+    public function futureScheduledForPatient(Patient $patient): Collection
+    {
+        return Surgery::query()
+            ->with(['professional.specialties', 'healthInsurance', 'patient'])
+            ->where('patient_id', $patient->id)
+            ->where('status', SurgeryStatus::Scheduled)
+            ->where('starts_at', '>', now())
+            ->orderBy('starts_at')
+            ->get();
+    }
+
     public function scheduledToday(int $limit = 3): Collection
     {
         return Surgery::query()

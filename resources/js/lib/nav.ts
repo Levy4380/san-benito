@@ -3,6 +3,7 @@ import { primaryRole } from '@/lib/roles';
 import type { RoleName, SurgerySection } from '@/types';
 import {
     Calendar,
+    CalendarCheck,
     CalendarClock,
     ClipboardList,
     ClipboardPlus,
@@ -55,6 +56,7 @@ const surgeryChildren: SurgeryChild[] = [
 const portalNav: NavEntry[] = [
     { href: '/paciente/profesionales', label: 'Profesionales', icon: Stethoscope, permission: Permission.ProfessionalsBrowse },
     { href: '/paciente/mis-turnos', label: 'Mis turnos', icon: CalendarClock, permission: Permission.OwnAppointmentsView },
+    { href: '/paciente/proximos', label: 'Próximos', icon: CalendarCheck, permission: Permission.OwnAppointmentsView },
     { href: '/paciente/reserva', label: 'Reservar turno', icon: NotebookPen, permission: Permission.AppointmentsBook },
     { href: '/profesional/agenda', label: 'Mi agenda', icon: Calendar, permission: Permission.OwnAgendaView },
     { href: '/profesional/mis-pacientes', label: 'Mis pacientes', icon: Users, permission: Permission.OwnPatientsView },

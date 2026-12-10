@@ -92,6 +92,7 @@ class ProfessionalSurgeriesTest extends TestCase
         $this->assertStorePasses($professional->user, [
             'patient_id' => $linked->id,
             'health_insurance_id' => null,
+            'process' => 'Colecistectomía',
             'note' => 'Cirugía particular.',
             'professional_id' => 999_999,
         ]);
@@ -99,6 +100,7 @@ class ProfessionalSurgeriesTest extends TestCase
         try {
             $this->assertStorePasses($professional->user, [
                 'patient_id' => $stranger->id,
+                'process' => 'Colecistectomía',
                 'note' => 'No vinculado.',
             ]);
             $this->fail('Expected ValidationException for unlinked patient.');
@@ -177,6 +179,7 @@ class ProfessionalSurgeriesTest extends TestCase
         $linked = $this->makePatient(['name' => 'Paciente Portal']);
         $professional->patients()->syncWithoutDetaching([$linked->id]);
         $insurance = HealthInsurance::factory()->create(['name' => 'OS Portal']);
+        $linked->insurance()->associate($insurance->id)->save();
 
         $this->actingAs($professional->user)
             ->get('/profesional/cirugias')
@@ -194,6 +197,7 @@ class ProfessionalSurgeriesTest extends TestCase
                 'patient_id' => $linked->id,
                 'professional_id' => $other->id,
                 'health_insurance_id' => null,
+                'process' => 'Artroscopia',
                 'note' => 'Alta particular portal.',
             ])
             ->assertRedirect('/profesional/cirugias?section=approved');
@@ -215,6 +219,7 @@ class ProfessionalSurgeriesTest extends TestCase
             ->post('/profesional/cirugias', [
                 'patient_id' => $linked->id,
                 'health_insurance_id' => $insurance->id,
+                'process' => 'Bypass',
                 'note' => 'Con obra portal.',
             ])
             ->assertRedirect('/profesional/cirugias?section=pending');

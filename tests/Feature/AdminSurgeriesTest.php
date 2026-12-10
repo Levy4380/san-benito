@@ -120,6 +120,7 @@ class AdminSurgeriesTest extends TestCase
                 'patient_id' => $patient->id,
                 'professional_id' => $professional->id,
                 'health_insurance_id' => null,
+                'process' => 'Colecistectomía',
                 'note' => 'Particular, sin obra.',
             ])
             ->assertRedirect('/admin/cirugias?section=approved');
@@ -141,17 +142,74 @@ class AdminSurgeriesTest extends TestCase
                 'patient_id' => $patient->id,
                 'professional_id' => $professional->id,
                 'health_insurance_id' => $insurance->id,
+                'process' => 'Hernioplastia',
+                'codes' => ['47.01.05', ' 47.01.05 ', '', '47.02.10'],
                 'note' => 'Con obra social.',
             ])
             ->assertRedirect('/admin/cirugias?section=pending');
 
         $this->assertDatabaseHas('surgeries', [
             'note' => 'Con obra social.',
+            'process' => 'Hernioplastia',
             'status' => SurgeryStatus::Pending->value,
             'health_insurance_id' => $insurance->id,
         ]);
+        $this->assertSame(
+            ['47.01.05', '47.02.10'],
+            Surgery::query()->where('note', 'Con obra social.')->firstOrFail()->codes,
+        );
         $this->assertSame($insurance->id, $patient->fresh()->health_insurance_id);
         $this->assertDatabaseCount('professional_patient', 0);
+    }
+
+    public function test_process_is_required_note_is_optional_and_insurance_must_be_the_patients(): void
+    {
+        $admin = $this->makeAdmin();
+        $patient = $this->makePatient();
+        $professional = $this->makeProfessional();
+        $own = HealthInsurance::query()->create(['name' => 'OSDE propia']);
+        $other = HealthInsurance::query()->create(['name' => 'Otra obra']);
+        $patient->insurance()->associate($own->id)->save();
+        $payload = [
+            'patient_id' => $patient->id,
+            'professional_id' => $professional->id,
+            'health_insurance_id' => null,
+        ];
+
+        $this->actingAs($admin)
+            ->post('/admin/cirugias', [...$payload, 'note' => 'Sin proceso.'])
+            ->assertSessionHasErrors('process');
+
+        $this->actingAs($admin)
+            ->post('/admin/cirugias', [...$payload, 'process' => 'Colecistectomía'])
+            ->assertRedirect('/admin/cirugias?section=approved');
+        $this->assertDatabaseHas('surgeries', ['process' => 'Colecistectomía', 'note' => null, 'codes' => null]);
+
+        $this->actingAs($admin)
+            ->post('/admin/cirugias', [...$payload, 'process' => 'Otra', 'health_insurance_id' => $other->id])
+            ->assertSessionHasErrors('health_insurance_id');
+    }
+
+    public function test_patient_never_receives_codes_or_note(): void
+    {
+        $patient = $this->makePatient();
+        $surgery = Surgery::factory()->create([
+            'patient_id' => $patient->id,
+            'process' => 'Colecistectomía',
+            'codes' => ['47.01.05'],
+            'note' => 'Interna.',
+        ]);
+
+        $this->actingAs($patient->user);
+        $asPatient = $surgery->toArray();
+        $this->assertArrayNotHasKey('codes', $asPatient);
+        $this->assertArrayNotHasKey('note', $asPatient);
+        $this->assertSame('Colecistectomía', $asPatient['process']);
+
+        $this->actingAs($this->makeAdmin());
+        $asStaff = $surgery->toArray();
+        $this->assertSame(['47.01.05'], $asStaff['codes']);
+        $this->assertSame('Interna.', $asStaff['note']);
     }
 
     public function test_insurance_only_advances_pending_requested_to_schedule_scheduled(): void

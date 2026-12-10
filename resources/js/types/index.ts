@@ -140,7 +140,11 @@ export type SurgeryRecord = {
     health_insurance_id: number | null;
     requested_by_user_id: number;
     status: SurgeryStatusName;
-    note: string;
+    process?: string | null;
+    /** Internal (d108): absent for the patient. */
+    codes?: string[] | null;
+    /** Internal (d108): absent for the patient. */
+    note?: string | null;
     starts_at: string | null;
     ends_at: string | null;
     /** Explicit mark on a scheduled surgery that already started (d52). */

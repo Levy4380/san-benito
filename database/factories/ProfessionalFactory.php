@@ -35,6 +35,7 @@ class ProfessionalFactory extends Factory
             'license_number' => fake()->unique()->numerify('MN-#####'),
             'slot_duration_minutes' => 20,
             'patient_visible_slots' => 3,
+            'booking_horizon_days' => 60,
         ];
     }
 

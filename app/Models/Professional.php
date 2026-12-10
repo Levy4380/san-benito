@@ -22,6 +22,11 @@ class Professional extends Model
     /**
      * @var list<string>
      */
+    /** d107: selectable booking horizons (days ahead offered to patients). */
+    public const BOOKING_HORIZON_OPTIONS = [30, 60, 90, 120, 180, 365];
+
+    public const DEFAULT_BOOKING_HORIZON_DAYS = 60;
+
     protected $fillable = [
         'user_id',
         'name',
@@ -33,6 +38,7 @@ class Professional extends Model
         'license_number',
         'slot_duration_minutes',
         'patient_visible_slots',
+        'booking_horizon_days',
     ];
 
     /**
@@ -64,6 +70,7 @@ class Professional extends Model
         return [
             'slot_duration_minutes' => 'integer',
             'patient_visible_slots' => 'integer',
+            'booking_horizon_days' => 'integer',
             'gender' => ProfessionalGender::class,
             'degree' => ProfessionalDegree::class,
         ];

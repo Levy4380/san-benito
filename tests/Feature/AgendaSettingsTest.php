@@ -42,6 +42,50 @@ class AgendaSettingsTest extends TestCase
         $this->assertSame('40', trim((string) $defaults['slot_duration_minutes'], "'"));
     }
 
+    public function test_booking_horizon_defaults_to_sixty_days_and_is_configurable(): void
+    {
+        $defaults = collect(Schema::getColumns('professionals'))->pluck('default', 'name');
+        $this->assertSame('60', trim((string) $defaults['booking_horizon_days'], "'"));
+
+        $professional = $this->makeProfessional();
+        $this->assertSame(60, $professional->fresh()->booking_horizon_days);
+
+        $this->actingAs($professional->user)
+            ->patch('/agenda/settings', ['slot_duration_minutes' => 30, 'patient_visible_slots' => 3, 'booking_horizon_days' => 90])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(90, $professional->fresh()->booking_horizon_days);
+
+        $this->actingAs($professional->user)
+            ->patch('/agenda/settings', ['slot_duration_minutes' => 30, 'patient_visible_slots' => 3, 'booking_horizon_days' => 45])
+            ->assertSessionHasErrors(['booking_horizon_days']);
+        $this->assertSame(90, $professional->fresh()->booking_horizon_days);
+    }
+
+    public function test_slots_are_offered_only_within_the_booking_horizon(): void
+    {
+        $professional = $this->makeProfessional(professional: ['booking_horizon_days' => 30]);
+        $availability = app(AvailabilityService::class);
+
+        $this->assertSame('2026-11-06', $availability->bookingHorizonEnd($professional)->toDateString());
+
+        foreach (['2026-11-02', '2026-12-02'] as $day) {
+            AvailabilityWindow::factory()->create([
+                'professional_id' => $professional->id,
+                'starts_at' => "{$day} 09:00:00",
+                'ends_at' => "{$day} 11:00:00",
+            ]);
+        }
+
+        $days = $availability->upcomingDaysWithSlots($professional, 10);
+        $this->assertSame(['2026-11-02'], $days->all());
+
+        $far = $availability->offerableSlotsPerDay($professional, Carbon::parse('2026-12-02')->startOfDay(), Carbon::parse('2026-12-02')->endOfDay());
+        $this->assertCount(0, $far);
+
+        $professional->update(['booking_horizon_days' => 90]);
+        $this->assertContains('2026-12-02', $availability->upcomingDaysWithSlots($professional->fresh(), 10)->all());
+    }
+
     public function test_the_professional_saves_their_own_agenda_settings(): void
     {
         $professional = $this->makeProfessional();

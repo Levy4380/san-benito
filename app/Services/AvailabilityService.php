@@ -100,8 +100,14 @@ class AvailabilityService
     public function offerableSlotsPerDay(Professional $professional, Carbon $rangeStart, Carbon $rangeEnd): Collection
     {
         $perDay = max(1, (int) $professional->patient_visible_slots);
+        $horizon = $this->bookingHorizonEnd($professional);
 
-        return $this->calculateSlots($professional, $rangeStart, $rangeEnd)
+        /* d107: nothing is offered past the professional's booking horizon. */
+        if ($rangeStart->gt($horizon)) {
+            return collect();
+        }
+
+        return $this->calculateSlots($professional, $rangeStart, $rangeEnd->gt($horizon) ? $horizon : $rangeEnd)
             ->groupBy(fn (array $slot): string => substr($slot['starts_at'], 0, 10))
             ->flatMap(fn (Collection $day): Collection => $day->take($perDay))
             ->values();
@@ -157,13 +163,21 @@ class AvailabilityService
             ->exists();
     }
 
+    /** d107: last instant patients can be offered a turno (`booking_horizon_days`, default 60). */
+    public function bookingHorizonEnd(Professional $professional): Carbon
+    {
+        $days = (int) ($professional->booking_horizon_days ?: Professional::DEFAULT_BOOKING_HORIZON_DAYS);
+
+        return now()->addDays($days)->endOfDay();
+    }
+
     /**
      * @return Collection<int, string> Y-m-d keys of days that have at least one free slot
      */
     public function upcomingDaysWithSlots(Professional $professional, int $limitDays): Collection
     {
         $start = now();
-        $end = now()->addDays(60)->endOfDay();
+        $end = $this->bookingHorizonEnd($professional);
         $slots = $this->calculateSlots($professional, $start, $end);
 
         return $slots
@@ -178,7 +192,7 @@ class AvailabilityService
         $slot = $this->calculateSlots(
             $professional,
             now(),
-            $until ?? now()->addDays(60)->endOfDay(),
+            $until ?? $this->bookingHorizonEnd($professional),
         )->first();
 
         return is_array($slot) ? $slot['starts_at'] : null;

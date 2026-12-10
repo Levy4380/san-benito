@@ -27,6 +27,7 @@ class ProfessionalAgendaSettingsController extends Controller
             $professional,
             (int) $request->validated('slot_duration_minutes'),
             (int) $request->validated('patient_visible_slots'),
+            (int) $request->validated('booking_horizon_days', $professional->booking_horizon_days),
         );
 
         return back()->with('toast', [

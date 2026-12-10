@@ -118,11 +118,12 @@ class ProfessionalService
     }
 
     /** d91: duración del turno y cuántos turnos por día ve el paciente («Configurar agenda»). */
-    public function updateAgendaSettings(Professional $professional, int $minutes, int $visibleSlots): Professional
+    public function updateAgendaSettings(Professional $professional, int $minutes, int $visibleSlots, int $horizonDays = Professional::DEFAULT_BOOKING_HORIZON_DAYS): Professional
     {
         $professional->update([
             'slot_duration_minutes' => $minutes,
             'patient_visible_slots' => $visibleSlots,
+            'booking_horizon_days' => $horizonDays,
         ]);
 
         return $professional->refresh();

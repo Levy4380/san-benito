@@ -69,7 +69,7 @@ class BookingWizardService
                     $slots = $this->availability->offerableSlotsPerDay(
                         $professional,
                         now(),
-                        now()->addDays(60)->endOfDay(),
+                        $this->availability->bookingHorizonEnd($professional),
                     )->filter(fn (array $slot): bool => in_array(substr($slot['starts_at'], 0, 10), $days, true))->values();
                 }
             }
@@ -181,7 +181,7 @@ class BookingWizardService
     }
 
     /**
-     * Professionals with at least one free calculated slot (60-day horizon), nearest first.
+     * Professionals with at least one free calculated slot (each professional's booking horizon, d107), nearest first.
      *
      * @param  Collection<int, Professional>  $professionals
      * @return array{0: Collection<int, Professional>, 1: ?int}

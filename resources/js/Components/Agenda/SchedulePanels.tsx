@@ -725,14 +725,29 @@ const SLOT_DURATION_OPTIONS = Array.from({ length: 9 }, (_, index) => 20 + index
 const slotDurationOptions = (current: number): number[] =>
     SLOT_DURATION_OPTIONS.includes(current) ? SLOT_DURATION_OPTIONS : [...SLOT_DURATION_OPTIONS, current].sort((a, b) => a - b);
 
+const BOOKING_HORIZON_OPTIONS = [30, 60, 90, 120, 180, 365];
+const bookingHorizonOptions = (current: number): number[] =>
+    BOOKING_HORIZON_OPTIONS.includes(current) ? BOOKING_HORIZON_OPTIONS : [...BOOKING_HORIZON_OPTIONS, current].sort((a, b) => a - b);
+
 /**
- * «Configurar agenda» (d91): turno duration and how many of the earliest slots of each day a patient is offered.
+ * «Configurar agenda» (d91, anticipación d107): turno duration and how many of the earliest slots of each day a patient is offered.
  * Changing the duration does not touch saved rules or reservations (d20).
  */
-export function AgendaSettingsPanel({ url, slotMinutes, visibleSlots }: { url: string; slotMinutes: number; visibleSlots: number }) {
-    const form = useForm({ slot_duration_minutes: slotMinutes, patient_visible_slots: visibleSlots });
+export function AgendaSettingsPanel({
+    url,
+    slotMinutes,
+    visibleSlots,
+    horizonDays,
+}: {
+    url: string;
+    slotMinutes: number;
+    visibleSlots: number;
+    horizonDays: number;
+}) {
+    const form = useForm({ slot_duration_minutes: slotMinutes, patient_visible_slots: visibleSlots, booking_horizon_days: horizonDays });
     const { data, setData, errors, processing } = form;
-    const dirty = data.slot_duration_minutes !== slotMinutes || data.patient_visible_slots !== visibleSlots;
+    const dirty =
+        data.slot_duration_minutes !== slotMinutes || data.patient_visible_slots !== visibleSlots || data.booking_horizon_days !== horizonDays;
 
     return (
         <form
@@ -776,15 +791,35 @@ export function AgendaSettingsPanel({ url, slotMinutes, visibleSlots }: { url: s
                     onChange={(event) => setData('patient_visible_slots', Number(event.target.value))}
                 />
             </Field>
+            <Field
+                label="Anticipación de reservas"
+                htmlFor="agenda-horizon-days"
+                error={errors.booking_horizon_days}
+                hint="Hasta cuántos días hacia adelante pueden reservar los pacientes."
+            >
+                <NativeSelect
+                    id="agenda-horizon-days"
+                    value={data.booking_horizon_days}
+                    onChange={(event) => setData('booking_horizon_days', Number(event.target.value))}
+                >
+                    {bookingHorizonOptions(horizonDays).map((days) => (
+                        <option key={days} value={days}>
+                            {`${days} días`}
+                        </option>
+                    ))}
+                </NativeSelect>
+            </Field>
             <p className="text-ink-2 m-0 text-sm">
-                {`Turnos de ${data.slot_duration_minutes} min. Se ofrece${data.patient_visible_slots === 1 ? ' solo el primer turno libre' : `n los ${data.patient_visible_slots} primeros turnos libres`} de cada día.`}
+                {`Turnos de ${data.slot_duration_minutes} min. Se ofrece${data.patient_visible_slots === 1 ? ' solo el primer turno libre' : `n los ${data.patient_visible_slots} primeros turnos libres`} de cada día, hasta ${data.booking_horizon_days} días adelante.`}
             </p>
             <div className="flex flex-wrap gap-[var(--space-2xs)]">
                 <Btn
                     type="button"
                     variant="outline"
                     disabled={!dirty || processing}
-                    onClick={() => form.setData({ slot_duration_minutes: slotMinutes, patient_visible_slots: visibleSlots })}
+                    onClick={() =>
+                        form.setData({ slot_duration_minutes: slotMinutes, patient_visible_slots: visibleSlots, booking_horizon_days: horizonDays })
+                    }
                 >
                     Cancelar
                 </Btn>

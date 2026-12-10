@@ -27,6 +27,7 @@ class UpdateAgendaSettingsRequest extends FormRequest
         return [
             'slot_duration_minutes' => ['required', 'integer', Rule::in(range(20, 60, 5))],
             'patient_visible_slots' => ['required', 'integer', 'min:1', 'max:20'],
+            'booking_horizon_days' => ['sometimes', 'required', 'integer', Rule::in(Professional::BOOKING_HORIZON_OPTIONS)],
         ];
     }
 
@@ -38,6 +39,7 @@ class UpdateAgendaSettingsRequest extends FormRequest
         return [
             'slot_duration_minutes' => 'duración del turno',
             'patient_visible_slots' => 'turnos que ve el paciente',
+            'booking_horizon_days' => 'anticipación de reservas',
         ];
     }
 }

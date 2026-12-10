@@ -27,6 +27,8 @@ class Surgery extends Model
         'health_insurance_id',
         'requested_by_user_id',
         'status',
+        'process',
+        'codes',
         'note',
         'starts_at',
         'ends_at',
@@ -40,10 +42,28 @@ class Surgery extends Model
     {
         return [
             'status' => SurgeryStatus::class,
+            'codes' => 'array',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'attendance' => AppointmentAttendance::class,
         ];
+    }
+
+    /**
+     * d108: `codes` and `note` are internal: the patient never receives them, wherever the model is serialized.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        $array = parent::toArray();
+        $viewer = auth()->user();
+
+        if ($viewer !== null && ! $viewer->hasAnyRole(['super_admin', 'admin', 'professional'])) {
+            unset($array['codes'], $array['note']);
+        }
+
+        return $array;
     }
 
     /** Programar (`to_schedule`) or reprogramar (`scheduled` that has not started, d51). */

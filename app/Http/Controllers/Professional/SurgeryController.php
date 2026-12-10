@@ -77,7 +77,9 @@ class SurgeryController extends Controller
             (int) $request->validated('patient_id'),
             $professional->id,
             $insurance === null ? null : (int) $insurance,
-            (string) $request->validated('note'),
+            (string) $request->validated('process'),
+            (array) $request->validated('codes', []),
+            $request->validated('note'),
         );
 
         $section = $surgery->status === SurgeryStatus::ToSchedule ? 'approved' : 'pending';

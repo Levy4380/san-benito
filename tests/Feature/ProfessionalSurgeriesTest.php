@@ -245,6 +245,7 @@ class ProfessionalSurgeriesTest extends TestCase
         $this->actingAs($professional->user)
             ->postJson('/profesional/cirugias', [
                 'patient_id' => $stranger->id,
+                'process' => 'Colecistectomía',
                 'note' => 'Sin vínculo.',
             ])
             ->assertStatus(422)

@@ -351,6 +351,7 @@ export default function Agenda({
             url={staff ? `${scheduleUrl}/agenda/settings` : '/agenda/settings'}
             slotMinutes={professional.slot_duration_minutes}
             visibleSlots={professional.patient_visible_slots}
+            horizonDays={professional.booking_horizon_days}
         />
     ) : section === 'config' ? (
         <ExceptionsPanel

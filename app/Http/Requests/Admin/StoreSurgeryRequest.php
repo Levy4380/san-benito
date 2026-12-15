@@ -21,7 +21,10 @@ class StoreSurgeryRequest extends FormRequest
             'patient_id' => ['required', 'integer', 'exists:patients,id'],
             'professional_id' => ['required', 'integer', 'exists:professionals,id'],
             'health_insurance_id' => ['nullable', 'integer', 'exists:health_insurances,id'],
-            'note' => ['required', 'string'],
+            'process' => ['required', 'string', 'max:255'],
+            'codes' => ['nullable', 'array', 'max:20'],
+            'codes.*' => ['string', 'max:60'],
+            'note' => ['nullable', 'string'],
         ];
     }
 
@@ -36,7 +39,9 @@ class StoreSurgeryRequest extends FormRequest
             'professional_id.required' => 'Elegí un profesional.',
             'professional_id.exists' => 'Elegí un profesional.',
             'health_insurance_id.exists' => 'Esa obra social no existe.',
-            'note.required' => 'La nota es obligatoria.',
+            'process.required' => 'El proceso es obligatorio.',
+            'codes.max' => 'Hasta 20 códigos por cirugía.',
+            'codes.*.max' => 'Cada código admite hasta 60 caracteres.',
         ];
     }
 
@@ -45,7 +50,15 @@ class StoreSurgeryRequest extends FormRequest
         $insurance = $this->input('health_insurance_id');
 
         $this->merge([
-            'note' => trim((string) $this->input('note', '')),
+            'process' => trim((string) $this->input('process', '')),
+            'codes' => collect(is_array($this->input('codes')) ? $this->input('codes') : [])
+                ->filter(fn ($code): bool => is_string($code))
+                ->map(fn (string $code): string => trim($code))
+                ->filter(fn (string $code): bool => $code !== '')
+                ->unique()
+                ->values()
+                ->all(),
+            'note' => ($note = trim((string) $this->input('note', ''))) === '' ? null : $note,
             'health_insurance_id' => $insurance === '' || $insurance === 'particular' || $insurance === null
                 ? null
                 : $insurance,

@@ -17,17 +17,30 @@ use Illuminate\Validation\ValidationException;
 
 class SurgeryService
 {
-    public function request(User $actor, int $patientId, int $professionalId, ?int $healthInsuranceId, string $note): Surgery
-    {
-        $note = trim($note);
+    /**
+     * @param  list<string>  $codes  internal billing/clinical codes (d108); the patient never sees them.
+     */
+    public function request(
+        User $actor,
+        int $patientId,
+        int $professionalId,
+        ?int $healthInsuranceId,
+        string $process,
+        array $codes = [],
+        ?string $note = null,
+    ): Surgery {
+        $process = trim($process);
+        $note = $note === null || trim($note) === '' ? null : trim($note);
 
-        if ($note === '') {
+        if ($process === '') {
             throw ValidationException::withMessages([
-                'note' => 'La nota es obligatoria.',
+                'process' => 'El proceso es obligatorio.',
             ]);
         }
 
-        if (! Patient::query()->whereKey($patientId)->exists()) {
+        $patient = Patient::query()->find($patientId);
+
+        if ($patient === null) {
             throw ValidationException::withMessages([
                 'patient_id' => 'Elegí un paciente.',
             ]);
@@ -45,12 +58,21 @@ class SurgeryService
             ]);
         }
 
+        /* d108: the cobertura is Particular or the patient's own obra social, never another one. */
+        if ($healthInsuranceId !== null && (int) $patient->health_insurance_id !== $healthInsuranceId) {
+            throw ValidationException::withMessages([
+                'health_insurance_id' => 'La obra social tiene que ser la del paciente.',
+            ]);
+        }
+
         return Surgery::query()->create([
             'patient_id' => $patientId,
             'professional_id' => $professionalId,
             'health_insurance_id' => $healthInsuranceId,
             'requested_by_user_id' => $actor->id,
             'status' => $healthInsuranceId === null ? SurgeryStatus::ToSchedule : SurgeryStatus::Pending,
+            'process' => $process,
+            'codes' => $codes === [] ? null : array_values($codes),
             'note' => $note,
             'starts_at' => null,
             'ends_at' => null,

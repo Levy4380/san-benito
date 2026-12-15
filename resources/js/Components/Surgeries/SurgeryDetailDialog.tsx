@@ -125,6 +125,7 @@ export default function SurgeryDetailDialog({
                                   ],
                               ] as DetailRow[])
                             : []),
+                        ...(surgery.process ? ([['Proceso', surgery.process]] as DetailRow[]) : []),
                         ['Obra social', surgery.health_insurance?.name ?? 'Particular'],
                         [
                             'Estado',
@@ -156,9 +157,12 @@ export default function SurgeryDetailDialog({
                         ]}
                     />
                 ) : null}
-                <DetailBlock title="Nota">
-                    <p className="text-ink-2 m-0 whitespace-pre-wrap">{surgery.note}</p>
-                </DetailBlock>
+                {surgery.codes && surgery.codes.length > 0 ? <DetailBlock title="Códigos" rows={[['Códigos', surgery.codes.join(', ')]]} /> : null}
+                {surgery.note ? (
+                    <DetailBlock title="Notas">
+                        <p className="text-ink-2 m-0 whitespace-pre-wrap">{surgery.note}</p>
+                    </DetailBlock>
+                ) : null}
             </DetailBlocks>
             <DialogActions>
                 {showAttendance ? (

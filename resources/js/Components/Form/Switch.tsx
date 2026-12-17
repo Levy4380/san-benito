@@ -9,7 +9,7 @@ type Props = {
     className?: string;
 };
 
-/** On/off switch (d109): a button with `role="switch"`, so it works with the keyboard and screen readers. */
+/** On/off switch (d110): a button with `role="switch"`, so it works with the keyboard and screen readers. */
 export default function Switch({ checked, onChange, label, disabled = false, className }: Props) {
     return (
         <button

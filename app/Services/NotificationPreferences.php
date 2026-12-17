@@ -7,7 +7,7 @@ use App\Models\NotificationSetting;
 use App\Models\User;
 
 /**
- * d109: decides whether a notification mail goes out. It does when it is on for the whole sanatorio (no row = on)
+ * d110: decides whether a notification mail goes out. It does when it is on for the whole sanatorio (no row = on)
  * and the recipient did not turn it off in their profile. A recipient without an account (a patient charted only
  * with an email) has no personal switch, so only the global one applies.
  */

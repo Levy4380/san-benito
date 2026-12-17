@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * d109: the notification mails that can be switched on/off (global switch in Configuración › Notificaciones, personal
+ * d110: the notification mails that can be switched on/off (global switch in Configuración › Notificaciones, personal
  * switch in «Mi perfil»). Account mails (invitation, password, verification) are not here: they are always sent.
  */
 enum NotificationType: string

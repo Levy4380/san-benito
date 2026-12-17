@@ -54,7 +54,7 @@ class AppointmentBookingService
     }
 
     /**
-     * d109: confirmation mail to the patient, whoever booked (queued; the switches apply when it is sent). A patient
+     * d110: confirmation mail to the patient, whoever booked (queued; the switches apply when it is sent). A patient
      * without account gets it at their email, if the ficha has one.
      */
     private function confirm(Appointment $appointment): void

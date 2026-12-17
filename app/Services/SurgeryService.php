@@ -81,7 +81,7 @@ class SurgeryService
             'ends_at' => null,
         ]);
 
-        /* d109: a professional's request warns every superadmin (queued; the switches apply when it is sent). */
+        /* d110: a professional's request warns every superadmin (queued; the switches apply when it is sent). */
         if ($actor->professional !== null) {
             Notification::send(User::role('super_admin')->get(), new SurgeryRequested($surgery));
         }
@@ -126,7 +126,7 @@ class SurgeryService
             return $locked;
         });
 
-        /* d109: the professional of the surgery gets the news (queued; the switches apply when it is sent). */
+        /* d110: the professional of the surgery gets the news (queued; the switches apply when it is sent). */
         $approved->professional?->user?->notify(new SurgeryApproved($approved));
 
         return $approved;

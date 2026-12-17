@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\CreatesDomainUsers;
 use Tests\TestCase;
 
-/** d109: notification mails (surgery requested/approved, appointment confirmed), global and personal switches. */
+/** d110: notification mails (surgery requested/approved, appointment confirmed), global and personal switches. */
 class NotificationsTest extends TestCase
 {
     use CreatesDomainUsers;

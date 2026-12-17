@@ -55,7 +55,7 @@ enum Permission: string
     case SpecialtiesManage = 'specialties.manage';
     case HealthInsurancesManage = 'health_insurances.manage';
     case ClinicManage = 'clinic.manage';
-    /** d109: global on/off of each notification mail (Configuración › Notificaciones). */
+    /** d110: global on/off of each notification mail (Configuración › Notificaciones). */
     case NotificationsManage = 'notifications.manage';
 
     /** d87: own profile, basic data (name, email, phone; patient: birth date, address, obra social and afiliado). */

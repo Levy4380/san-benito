@@ -1,4 +1,4 @@
-# Notificaciones por mail (d109)
+# Notificaciones por mail (d110)
 
 Mails de **notificación** (se pueden apagar) y mails de **cuenta** (alta, contraseña, verificación: se envían siempre y ignoran ambos switches).
 

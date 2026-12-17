@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        /* d109: global on/off switch per notification mail. No row = on. */
+        /* d110: global on/off switch per notification mail. No row = on. */
         Schema::create('notification_settings', function (Blueprint $table) {
             $table->id();
             $table->string('type')->unique();
@@ -16,7 +16,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        /* d109: each user's own choice to receive notification mails (account mails ignore it). */
+        /* d110: each user's own choice to receive notification mails (account mails ignore it). */
         Schema::table('users', function (Blueprint $table) {
             $table->boolean('notifications_enabled')->default(true)->after('phone');
         });

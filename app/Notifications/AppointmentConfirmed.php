@@ -6,7 +6,7 @@ use App\Enums\NotificationType;
 use App\Models\Appointment;
 use Illuminate\Notifications\Messages\MailMessage;
 
-/** d109: to the patient when an appointment is booked (by the patient, the professional or the staff). */
+/** d110: to the patient when an appointment is booked (by the patient, the professional or the staff). */
 class AppointmentConfirmed extends PortalNotification
 {
     public function __construct(public readonly Appointment $appointment)

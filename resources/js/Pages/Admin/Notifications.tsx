@@ -18,7 +18,7 @@ type NotificationSwitch = {
 };
 
 /**
- * Configuración › Notificaciones (d109): one global switch per notification mail. Account mails (alta, contraseña,
+ * Configuración › Notificaciones (d110): one global switch per notification mail. Account mails (alta, contraseña,
  * verificación) are not listed: they are always sent. Each switch saves on its own.
  */
 export default function AdminNotifications({ notifications }: { notifications: NotificationSwitch[] }) {

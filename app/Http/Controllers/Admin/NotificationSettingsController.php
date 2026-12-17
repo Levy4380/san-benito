@@ -10,7 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** d109: Configuración › Notificaciones: one global switch per notification mail. */
+/** d110: Configuración › Notificaciones: one global switch per notification mail. */
 class NotificationSettingsController extends Controller
 {
     public function edit(NotificationPreferences $notifications): Response

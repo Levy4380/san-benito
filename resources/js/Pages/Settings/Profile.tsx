@@ -448,7 +448,7 @@ export default function Profile(props: Props) {
     );
 }
 
-/** d109: personal switch for notification mails. Saves on its own; account mails (alta, contraseña) always arrive. */
+/** d110: personal switch for notification mails. Saves on its own; account mails (alta, contraseña) always arrive. */
 function NotificationsSection({ enabled }: { enabled: boolean }) {
     const [saving, setSaving] = useState(false);
 

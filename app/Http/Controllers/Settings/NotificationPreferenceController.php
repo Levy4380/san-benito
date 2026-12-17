@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** d109: «Mi perfil» › Notificaciones por mail. Any signed-in user; account mails ignore this switch. */
+/** d110: «Mi perfil» › Notificaciones por mail. Any signed-in user; account mails ignore this switch. */
 class NotificationPreferenceController extends Controller
 {
     public function update(Request $request): RedirectResponse

@@ -7,7 +7,7 @@ use App\Enums\SurgeryStatus;
 use App\Models\Surgery;
 use Illuminate\Notifications\Messages\MailMessage;
 
-/** d109: to every superadmin when a professional requests a surgery. */
+/** d110: to every superadmin when a professional requests a surgery. */
 class SurgeryRequested extends PortalNotification
 {
     public function __construct(public readonly Surgery $surgery)

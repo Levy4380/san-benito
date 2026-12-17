@@ -34,6 +34,7 @@ class ProfessionalHomeSurgeriesNoticeTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Professional/Home')
-                ->where('surgeriesToSchedule', 2));
+                ->where('surgeriesToSchedule', 2)
+                ->has('appointmentsToReschedule'));
     }
 }

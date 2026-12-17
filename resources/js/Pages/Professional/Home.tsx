@@ -15,13 +15,22 @@ type Props = {
     upcoming: AppointmentRecord[];
     /** The professional's approved surgeries still waiting to be scheduled (`to_schedule`). */
     surgeriesToSchedule: number;
+    /** Future appointments outside the professional's availability («Turnos a reprogramar»). */
+    appointmentsToReschedule: number;
 };
 
-export default function ProfessionalHome({ upcoming, surgeriesToSchedule: toSchedule }: Props) {
+export default function ProfessionalHome({ upcoming, surgeriesToSchedule: toSchedule, appointmentsToReschedule: toReschedule }: Props) {
     const page = usePage<SharedData>();
     const { auth } = page.props;
     /* Notices above the greeting; to add another, push a `Notice` here. */
     const notices: Notice[] = [];
+    if (toReschedule > 0) {
+        notices.push({
+            key: 'appointments-to-reschedule',
+            text: toReschedule === 1 ? '1 turno a reprogramar' : `${toReschedule} turnos a reprogramar`,
+            href: '/profesional/agenda?seccion=reprogramar',
+        });
+    }
     if (hasPermission(auth.user?.permissions, Permission.OwnSurgeriesSchedule) && toSchedule > 0) {
         notices.push({
             key: 'surgeries-to-schedule',

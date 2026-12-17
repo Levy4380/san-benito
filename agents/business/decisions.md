@@ -110,5 +110,4 @@ Cada decisión de la ex constitución (`new-design.md` §2) vive, con su texto o
 | d106 | Página «Próximos» (`/paciente/proximos`): turnos (azul) y cirugías (verde) futuros del paciente en una lista, sin filtros; el staff la ve de un paciente en `/patients/{id}/proximos` | [appointments.md](appointments.md) |
 | d107 | Anticipación de reservas configurable por profesional (`professionals.booking_horizon_days`, default 60; opciones 30, 60, 90, 120, 180, 365 días) en «Configurar agenda»; reemplaza el `addDays(60)` fijo de la oferta al paciente | [availability.md](availability.md) |
 | d108 | Modal «Solicitar cirugía»: buscadores de paciente y profesional, cobertura en 2 botones (Particular / obra social del paciente), `process` obligatorio, `codes` múltiples e internos, `note` opcional e interna (el paciente no ve códigos ni notas) | [surgeries.md](surgeries.md) |
-
-
+| d109 | Aviso naranja en la home staff: «N cirugías pendientes para solicitar» (obra social sin solicitar), arriba del saludo, con enlace a Pendientes; componente compartido `NoticeBanner` (lo usa también «Turnos a reprogramar») | [staff.md](staff.md) |

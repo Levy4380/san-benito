@@ -18,6 +18,7 @@ import WeekAgenda, { type WeekBlock, type WeekFreeSlot } from '@/Components/Agen
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import BookingConfirmDialog from '@/Components/Booking/BookingConfirmDialog';
 import DayTimeline from '@/Components/Calendar/DayTimeline';
+import NoticeBanner from '@/Components/Common/NoticeBanner';
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import Tabs from '@/Components/Common/Tabs';
@@ -30,7 +31,7 @@ import { overbookSlots } from '@/lib/overbook';
 import { hasPermission, Permission } from '@/lib/permissions';
 import type { AppointmentRecord, AvailabilityWindowRecord, ProfessionalRecord, SharedData, Slot, SurgeryRecord } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { CalendarClock, CalendarCog, CalendarOff, ChevronRight, SlidersHorizontal, TriangleAlert } from 'lucide-react';
+import { CalendarClock, CalendarCog, CalendarOff, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 type Week = {
@@ -298,18 +299,9 @@ export default function Agenda({
     /* «Turnos a reprogramar» leaves the bar: a notice above the agenda, only while there are any. */
     const pendingNotice =
         pendingCount > 0 ? (
-            <button
-                type="button"
-                className="border-status-pending-ink/30 bg-status-pending text-status-pending-ink flex w-full shrink-0 cursor-pointer items-center gap-[0.5rem] rounded-md border px-[0.75rem] py-[0.5rem] text-left text-sm font-medium"
-                onClick={() => openSection('pend')}
-            >
-                <TriangleAlert className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                <span className="min-w-0 flex-1">{pendingCount === 1 ? '1 turno a reprogramar' : `${pendingCount} turnos a reprogramar`}</span>
-                <span className="inline-flex shrink-0 items-center gap-[0.15rem] underline-offset-2">
-                    Ver
-                    <ChevronRight className="size-[1rem]" aria-hidden strokeWidth={2} />
-                </span>
-            </button>
+            <NoticeBanner onClick={() => openSection('pend')}>
+                {pendingCount === 1 ? '1 turno a reprogramar' : `${pendingCount} turnos a reprogramar`}
+            </NoticeBanner>
         ) : null;
     const panelTitle = editor
         ? editor.kind === 'rule'

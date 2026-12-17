@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SurgeryStatus;
+use App\Models\Surgery;
 use App\Services\AppointmentService;
 use App\Services\ProfessionalService;
 use Illuminate\Http\Request;
@@ -18,6 +20,11 @@ class ProfessionalHomeController extends Controller
 
         return Inertia::render('Professional/Home', [
             'upcoming' => $appointments->upcomingThisWeekForProfessional($professional),
+            // Banner «N cirugías para programar»: approved (`to_schedule`) and not scheduled yet.
+            'surgeriesToSchedule' => Surgery::query()
+                ->where('professional_id', $professional->id)
+                ->where('status', SurgeryStatus::ToSchedule)
+                ->count(),
         ]);
     }
 }

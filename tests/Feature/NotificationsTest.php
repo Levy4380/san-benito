@@ -125,6 +125,21 @@ class NotificationsTest extends TestCase
         Notification::assertSentTo($professional->user, SurgeryApproved::class);
     }
 
+    public function test_a_particular_surgery_born_approved_does_not_send_the_approved_mail(): void
+    {
+        Notification::fake();
+
+        $professional = $this->makeProfessional();
+        $patient = $this->makePatient();
+        $service = app(SurgeryService::class);
+
+        /* Particular nace «A programar»: there is no Solicitada → A programar change, so no mail to the professional. */
+        $service->request($professional->user, $patient->id, $professional->id, null, 'Artroscopia');
+        $service->request($this->makeAdmin(), $patient->id, $professional->id, null, 'Artroscopia');
+
+        Notification::assertNotSentTo($professional->user, SurgeryApproved::class);
+    }
+
     public function test_a_notification_is_sent_only_when_on_globally_and_for_the_recipient(): void
     {
         $patient = $this->makePatient();

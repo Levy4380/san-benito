@@ -18,6 +18,15 @@ class User extends Authenticatable
     use HasFactory, HasRoles, Notifiable, SerializesInstitutionalDates;
 
     /**
+     * d110: same default as the column, so a user just created (not yet reloaded) already has notifications on.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'notifications_enabled' => true,
+    ];
+
+    /**
      * @var list<string>
      */
     protected $fillable = [

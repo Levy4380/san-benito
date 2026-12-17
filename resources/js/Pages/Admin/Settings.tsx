@@ -8,7 +8,7 @@ import ListRow from '@/Components/Surfaces/ListRow';
 import Results from '@/Components/Surfaces/Results';
 import { openDaysLabel } from '@/lib/clinic';
 import { Head, Link } from '@inertiajs/react';
-import { Building2, ChevronRight, IdCard, Stethoscope, type LucideIcon } from 'lucide-react';
+import { Bell, Building2, ChevronRight, IdCard, Stethoscope, type LucideIcon } from 'lucide-react';
 
 /** Live numbers per category; a key is missing when the user lacks its permission (d57). */
 type Overview = {
@@ -21,6 +21,7 @@ type Overview = {
         ranges?: { start: string; end: string }[];
         upcomingExceptions: number;
     };
+    notifications?: { enabled: number; total: number };
 };
 
 type Entry = {
@@ -79,9 +80,24 @@ function groupsFor(overview: Overview): Group[] {
         });
     }
 
+    const notifications: Entry[] = [];
+
+    if (overview.notifications) {
+        const { enabled, total } = overview.notifications;
+
+        notifications.push({
+            href: '/admin/configuracion/notificaciones',
+            icon: Bell,
+            title: 'Notificaciones',
+            description: 'Prendé o apagá cada mail de aviso del portal.',
+            summary: [`${enabled} de ${total} activas`],
+        });
+    }
+
     return [
         { title: 'Catálogos', description: 'Listas que se usan en altas, fichas y reservas.', entries: catalogs },
         { title: 'Sanatorio', description: 'Cuándo se pueden programar franjas y dar turnos.', entries: clinic },
+        { title: 'Avisos', description: 'Mails que envía el portal.', entries: notifications },
     ].filter((group) => group.entries.length > 0);
 }
 

@@ -11,12 +11,15 @@ use App\Models\User;
 /** Configuración hub (d34, d57): one live summary per category the user may manage. */
 class SettingsService
 {
-    public function __construct(private readonly ClinicScheduleService $clinic) {}
+    public function __construct(
+        private readonly ClinicScheduleService $clinic,
+        private readonly NotificationPreferences $notifications,
+    ) {}
 
     /**
      * Keys are present only when the user holds the category's permission.
      *
-     * @return array{specialties?: int, healthInsurances?: int, clinic?: array{openDays: list<int>, opensAt: string, closesAt: string, ranges: list<array{start: string, end: string}>, upcomingExceptions: int}}
+     * @return array{specialties?: int, healthInsurances?: int, clinic?: array{openDays: list<int>, opensAt: string, closesAt: string, ranges: list<array{start: string, end: string}>, upcomingExceptions: int}, notifications?: array{enabled: int, total: int}}
      */
     public function overview(User $user): array
     {
@@ -38,6 +41,14 @@ class SettingsService
                 'closesAt' => $shared['closesAt'],
                 'ranges' => $shared['ranges'],
                 'upcomingExceptions' => ClinicScheduleException::query()->upcoming()->count(),
+            ];
+        }
+
+        if (Permission::NotificationsManage->allows($user)) {
+            $switches = $this->notifications->overview();
+            $overview['notifications'] = [
+                'enabled' => count(array_filter($switches, fn (array $item): bool => $item['enabled'])),
+                'total' => count($switches),
             ];
         }
 

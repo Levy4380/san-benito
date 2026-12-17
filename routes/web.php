@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\ProfessionalHealthInsuranceController as AdminPro
 use App\Http\Controllers\Admin\ProfessionalPatientController as AdminProfessionalPatientController;
 use App\Http\Controllers\Admin\ProfessionalSpecialtyController as AdminProfessionalSpecialtyController;
 use App\Http\Controllers\Admin\ProfessionalWindowController as AdminProfessionalWindowController;
+use App\Http\Controllers\Admin\NotificationSettingsController as AdminNotificationSettingsController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\SpecialtyController as AdminSpecialtyController;
 use App\Http\Controllers\Admin\SurgeryController as AdminSurgeryController;
@@ -354,6 +355,11 @@ Route::middleware('auth')->group(function () {
             Route::patch('/configuracion/sanatorio', [AdminClinicScheduleController::class, 'update'])->name('settings.clinic.update');
             Route::post('/configuracion/sanatorio/excepciones', [AdminClinicScheduleController::class, 'storeException'])->name('settings.clinic.exceptions.store');
             Route::delete('/configuracion/sanatorio/excepciones/{clinicScheduleException}', [AdminClinicScheduleController::class, 'destroyException'])->name('settings.clinic.exceptions.destroy');
+        });
+
+        Route::middleware(Permission::middleware(Permission::NotificationsManage))->group(function () {
+            Route::get('/configuracion/notificaciones', [AdminNotificationSettingsController::class, 'edit'])->name('settings.notifications.edit');
+            Route::patch('/configuracion/notificaciones', [AdminNotificationSettingsController::class, 'update'])->name('settings.notifications.update');
         });
 
         Route::middleware(Permission::middleware(Permission::HealthInsurancesManage))->group(function () {

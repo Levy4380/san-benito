@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\NotificationType;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateNotificationSettingRequest;
+use App\Services\NotificationPreferences;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** d109: Configuración › Notificaciones: one global switch per notification mail. */
+class NotificationSettingsController extends Controller
+{
+    public function edit(NotificationPreferences $notifications): Response
+    {
+        return Inertia::render('Admin/Notifications', [
+            'notifications' => $notifications->overview(),
+        ]);
+    }
+
+    public function update(UpdateNotificationSettingRequest $request, NotificationPreferences $notifications): RedirectResponse
+    {
+        $type = NotificationType::from($request->validated('type'));
+        $enabled = $request->boolean('enabled');
+
+        $notifications->setGlobal($type, $enabled);
+
+        return back()->with('toast', [
+            'message' => ($enabled ? 'Activaste' : 'Desactivaste')." el mail «{$type->label()}».",
+            'variant' => 'ok',
+        ]);
+    }
+}

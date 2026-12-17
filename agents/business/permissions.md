@@ -89,6 +89,7 @@ Catálogo permiso → rutas actuales → roles v1 (`App\Enums\Permission`):
 | `specialties.manage` | `GET /admin/configuracion`, `GET /admin/configuracion/especialidades` (incluye `/crear` y `/{specialty}/editar`), `POST /specialties`, `PATCH /specialties/{specialty}`, `DELETE /specialties/{specialty}`, `PATCH /professionals/{professional}/specialties` | super_admin |
 | `health_insurances.manage` | `GET /admin/configuracion/obras-sociales` (incluye `/crear` y `/{healthInsurance}/editar`), `POST /health-insurances`, `PATCH /health-insurances/{healthInsurance}`, `DELETE /health-insurances/{healthInsurance}`, `GET /admin/profesionales/{professional}/obras-sociales`, `PATCH /professionals/{professional}/health-insurances`, `PATCH /patients/{patient}/health-insurance` | super_admin |
 | `clinic.manage` | `GET\|PATCH /admin/configuracion/sanatorio`, `POST /admin/configuracion/sanatorio/excepciones`, `DELETE /admin/configuracion/sanatorio/excepciones/{id}` | super_admin |
+| `notifications.manage` | `GET\|PATCH /admin/configuracion/notificaciones` (d109) | super_admin |
 | `own.profile.basic.update` | `PATCH /settings/profile`: datos básicos propios (d87) | patient, professional |
 | `own.profile.sensitive.update` | `PATCH /settings/profile`: datos sensibles propios (d87) | — (sin rol) |
 | `profile.basic.update` | `PATCH /settings/profile` y `PATCH /patients/{patient}/data`, `/professionals/{professional}/data`, `/admins/{user}/data` (este último con `admins.manage`) (d87) | admin, super_admin |

@@ -1,6 +1,7 @@
 import { useFieldA11y, useFieldLabelId } from '@/Components/Form/field-context';
 import TextInput from '@/Components/Form/TextInput';
 import Empty from '@/Components/Surfaces/Empty';
+import { canAutoFocus } from '@/lib/auto-focus';
 import { controlClass } from '@/lib/clinico-control';
 import { cn } from '@/lib/utils';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
@@ -252,7 +253,7 @@ export default function Combobox(props: ComboboxProps) {
             updateBox();
         };
 
-        const focusId = window.setTimeout(() => (searchRef.current ?? listRef.current)?.focus(), 0);
+        const focusId = window.setTimeout(() => ((canAutoFocus() ? searchRef.current : null) ?? listRef.current)?.focus(), 0);
         const listenId = window.setTimeout(() => {
             document.addEventListener('mousedown', onPointer);
         }, 0);
@@ -464,7 +465,7 @@ export default function Combobox(props: ComboboxProps) {
                                           onKeyDown={onSearchKeyDown}
                                       />
                                       <Search
-                                          className="pointer-events-none absolute top-1/2 right-3 size-[1rem] -translate-y-1/2 text-ink-2"
+                                          className="text-ink-2 pointer-events-none absolute top-1/2 right-3 size-[1rem] -translate-y-1/2"
                                           aria-hidden
                                           strokeWidth={2}
                                       />
@@ -478,7 +479,7 @@ export default function Combobox(props: ComboboxProps) {
                               tabIndex={searchable ? undefined : -1}
                               aria-labelledby={fieldLabelId}
                               aria-activedescendant={searchable ? undefined : activeDescendant}
-                              className="min-h-0 overflow-y-auto rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                              className="focus-visible:ring-focus min-h-0 overflow-y-auto rounded-md outline-none focus-visible:ring-2"
                               onKeyDown={searchable ? undefined : onSearchKeyDown}
                               {...(multiple ? { 'aria-multiselectable': true } : {})}
                           >
@@ -503,7 +504,7 @@ export default function Combobox(props: ComboboxProps) {
                                               className={cn(
                                                   'text-ink flex min-h-[var(--control-h-sm)] w-full min-w-0 cursor-pointer items-center gap-[0.45rem] rounded-md px-[0.55rem] py-[0.45rem] text-left text-sm md:min-h-0',
                                                   isSelected && 'bg-accent-soft',
-                                                  isHighlighted && 'outline-2 -outline-offset-2 outline-focus outline-solid',
+                                                  isHighlighted && 'outline-focus outline-2 -outline-offset-2 outline-solid',
                                               )}
                                               onMouseEnter={() => setHighlight(index)}
                                               onClick={() => choose(option.value)}

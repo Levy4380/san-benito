@@ -3,6 +3,7 @@ import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
 import Hint from '@/Components/Surfaces/Hint';
 import AuthLayout from '@/Layouts/auth-layout';
+import { canAutoFocus } from '@/lib/auto-focus';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Save } from 'lucide-react';
 import { FormEventHandler } from 'react';
@@ -62,7 +63,7 @@ export default function CreatePassword({ token, email, name, valid }: Props) {
                         name="password"
                         autoComplete="new-password"
                         value={data.password}
-                        autoFocus
+                        autoFocus={canAutoFocus()}
                         onChange={(event) => setData('password', event.target.value)}
                     />
                 </Field>

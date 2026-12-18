@@ -3,6 +3,7 @@ import SearchInput, { LockedSearchInput } from '@/Components/Form/SearchInput';
 import { CriterionSwitch, SearchStart, type SearchCriterion, type SearchStartOption } from '@/Components/Search/SearchCriteria';
 import Catalog, { type CatalogTable } from '@/Components/Surfaces/Catalog';
 import type { FilterChip, FilterValues } from '@/Components/Surfaces/Filters';
+import { canAutoFocus } from '@/lib/auto-focus';
 import type { Paginated } from '@/types';
 import { router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
@@ -139,7 +140,7 @@ export default function CriterionCatalog<T>({
                 label={textCriterion.fieldLabel ?? textCriterion.label}
                 defaultValue={textValue}
                 placeholder={textCriterion.placeholder}
-                autoFocus={locked?.text === true}
+                autoFocus={locked?.text === true && canAutoFocus()}
             />
         </Field>
     ) : null;

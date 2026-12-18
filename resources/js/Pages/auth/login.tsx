@@ -5,6 +5,7 @@ import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
 import Hint from '@/Components/Surfaces/Hint';
 import AuthLayout from '@/Layouts/auth-layout';
+import { canAutoFocus } from '@/lib/auto-focus';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { LogIn } from 'lucide-react';
 import { FormEventHandler } from 'react';
@@ -60,7 +61,7 @@ export default function Login({ status, canResetPassword, demoAccounts = [] }: P
                         type="email"
                         value={data.email}
                         autoComplete="email"
-                        autoFocus
+                        autoFocus={canAutoFocus()}
                         required
                         onChange={(event) => setData('email', event.target.value)}
                     />

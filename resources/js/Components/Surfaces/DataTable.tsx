@@ -260,10 +260,8 @@ function buildCard<T>(columns: DataTableColumn<T>[], row: T, leadInHeader = fals
                 </span>
             ) : null}
             <span className="flex min-w-0 flex-1 flex-col gap-[0.2rem]">
-                <span className="flex min-w-0 items-start justify-between gap-[0.5rem]">
-                    <span className="font-display text-ink min-w-0 truncate text-[length:var(--text-md)] leading-[1.25] font-semibold">{title}</span>
-                    {status ? <span className="shrink-0">{status}</span> : null}
-                </span>
+                {status ? <span className="flex min-w-0 items-start justify-start">{status}</span> : null}
+                <span className="font-display text-ink min-w-0 truncate text-[length:var(--text-md)] leading-[1.25] font-semibold">{title}</span>
                 {line1 ? <span className="text-ink-2 truncate text-[0.8125rem]">{line1}</span> : null}
                 {line2 ? <span className="text-ink-2 truncate text-[0.8125rem]">{line2}</span> : null}
             </span>

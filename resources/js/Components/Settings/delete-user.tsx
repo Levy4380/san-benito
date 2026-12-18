@@ -4,6 +4,7 @@ import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
 import Hint from '@/Components/Surfaces/Hint';
 import Surface from '@/Components/Surfaces/Surface';
+import { canAutoFocus } from '@/lib/auto-focus';
 import { useForm } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { FormEventHandler, useCallback, useRef, useState } from 'react';
@@ -52,7 +53,7 @@ export default function DeleteUser() {
                                 name="password"
                                 value={data.password}
                                 autoComplete="current-password"
-                                autoFocus
+                                autoFocus={canAutoFocus()}
                                 onChange={(event) => setData('password', event.target.value)}
                             />
                         </Field>

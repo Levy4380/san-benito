@@ -3,6 +3,7 @@ import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
 import Hint from '@/Components/Surfaces/Hint';
+import { canAutoFocus } from '@/lib/auto-focus';
 import { useForm } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
 
@@ -52,7 +53,7 @@ export default function CreatePatientAccountDialog({
                                 id="create_account_email"
                                 type="email"
                                 value={form.data.email}
-                                autoFocus
+                                autoFocus={canAutoFocus()}
                                 required
                                 onChange={(event) => form.setData('email', event.target.value)}
                             />

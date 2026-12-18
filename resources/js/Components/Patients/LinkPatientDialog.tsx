@@ -3,6 +3,7 @@ import ResourceState from '@/Components/Feedback/ResourceState';
 import { Btn } from '@/Components/Form/Btn';
 import SearchInput from '@/Components/Form/SearchInput';
 import Empty from '@/Components/Surfaces/Empty';
+import { canAutoFocus } from '@/lib/auto-focus';
 import { useJsonResource } from '@/lib/use-json-resource';
 import type { PatientRecord } from '@/types';
 import { router } from '@inertiajs/react';
@@ -53,7 +54,7 @@ export default function LinkPatientDialog({ onDismiss }: { onDismiss: () => void
                 <SearchInput
                     id="link-patient-q"
                     live
-                    autoFocus
+                    autoFocus={canAutoFocus()}
                     label="Buscar paciente para vincular"
                     placeholder="Nombre, DNI o correo"
                     value={text}

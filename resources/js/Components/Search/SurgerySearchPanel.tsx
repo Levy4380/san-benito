@@ -17,6 +17,7 @@ import Pagination, { ListSummary } from '@/Components/Surfaces/Pagination';
 import Results from '@/Components/Surfaces/Results';
 import type { SurgeryActionOverrides } from '@/Components/Surgeries/SurgeryDetailDialog';
 import SurgeryTable from '@/Components/Surgeries/SurgeryTable';
+import { canAutoFocus } from '@/lib/auto-focus';
 import { shortDateLabel } from '@/lib/datetime';
 import type { HealthInsurance, Paginated, ProfessionalRecord, Specialty, SurgeryRecord } from '@/types';
 import { router, usePage } from '@inertiajs/react';
@@ -260,7 +261,7 @@ export default function SurgerySearchPanel({
                                             label="Paciente"
                                             placeholder="Nombre o DNI"
                                             defaultValue={filters.q}
-                                            autoFocus={by === 'patient'}
+                                            autoFocus={by === 'patient' && canAutoFocus()}
                                         />
                                     </Field>
                                 )}

@@ -1,11 +1,12 @@
+import { Btn } from '@/Components/Form/Btn';
+import Field from '@/Components/Form/Field';
+import TextInput from '@/Components/Form/TextInput';
+import Hint from '@/Components/Surfaces/Hint';
+import AuthLayout from '@/Layouts/auth-layout';
+import { canAutoFocus } from '@/lib/auto-focus';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Mail } from 'lucide-react';
 import { FormEventHandler } from 'react';
-import { Btn } from '@/Components/Form/Btn';
-import Field from '@/Components/Form/Field';
-import Hint from '@/Components/Surfaces/Hint';
-import TextInput from '@/Components/Form/TextInput';
-import AuthLayout from '@/Layouts/auth-layout';
 
 export default function ForgotPassword({ status }: { status?: string }) {
     const { data, setData, post, processing, errors } = useForm({
@@ -31,7 +32,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                         name="email"
                         autoComplete="off"
                         value={data.email}
-                        autoFocus
+                        autoFocus={canAutoFocus()}
                         onChange={(event) => setData('email', event.target.value)}
                     />
                 </Field>

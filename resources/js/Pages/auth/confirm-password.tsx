@@ -1,10 +1,11 @@
-import { Head, useForm } from '@inertiajs/react';
-import { Check } from 'lucide-react';
-import { FormEventHandler } from 'react';
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
 import AuthLayout from '@/Layouts/auth-layout';
+import { canAutoFocus } from '@/lib/auto-focus';
+import { Head, useForm } from '@inertiajs/react';
+import { Check } from 'lucide-react';
+import { FormEventHandler } from 'react';
 
 export default function ConfirmPassword() {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -30,7 +31,7 @@ export default function ConfirmPassword() {
                         name="password"
                         autoComplete="current-password"
                         value={data.password}
-                        autoFocus
+                        autoFocus={canAutoFocus()}
                         onChange={(event) => setData('password', event.target.value)}
                     />
                 </Field>

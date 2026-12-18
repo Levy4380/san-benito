@@ -3,6 +3,7 @@ import ResourceState from '@/Components/Feedback/ResourceState';
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
+import { canAutoFocus } from '@/lib/auto-focus';
 import { useJsonResource } from '@/lib/use-json-resource';
 import { useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
@@ -48,18 +49,13 @@ export default function CreateNameModal({ title, message, submitLabel, loadUrl, 
                                 value={form.data.name}
                                 onChange={(event) => form.setData('name', event.target.value)}
                                 required
-                                autoFocus
+                                autoFocus={canAutoFocus()}
                             />
                         </Field>
                     )}
                 </div>
                 <DialogActions>
-                    <Btn
-                        type="submit"
-                        className="min-w-[6.5rem]"
-                        disabled={form.processing || !ready || loadFailed}
-                        aria-busy={form.processing}
-                    >
+                    <Btn type="submit" className="min-w-[6.5rem]" disabled={form.processing || !ready || loadFailed} aria-busy={form.processing}>
                         <Plus className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
                         {form.processing ? 'Creando…' : submitLabel}
                     </Btn>

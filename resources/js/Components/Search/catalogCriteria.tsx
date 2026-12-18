@@ -2,6 +2,7 @@ import Combobox from '@/Components/Form/Combobox';
 import TextInput from '@/Components/Form/TextInput';
 import type { CatalogCriterion } from '@/Components/Search/CriterionCatalog';
 import { patientCriteria, professionalCriteria, type SearchCriterionOption } from '@/Components/Search/SearchCriteria';
+import { canAutoFocus } from '@/lib/auto-focus';
 
 type Named = { id: number; name: string };
 
@@ -50,7 +51,7 @@ function textCriterion(base: SearchCriterionOption, param: string, placeholder: 
                 placeholder={placeholder}
                 autoComplete="off"
                 enterKeyHint="search"
-                autoFocus
+                autoFocus={canAutoFocus()}
                 required
             />
         ),

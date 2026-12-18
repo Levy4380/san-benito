@@ -1,10 +1,11 @@
-import { Head, useForm } from '@inertiajs/react';
-import { Save } from 'lucide-react';
-import { FormEventHandler } from 'react';
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import TextInput from '@/Components/Form/TextInput';
 import AuthLayout from '@/Layouts/auth-layout';
+import { canAutoFocus } from '@/lib/auto-focus';
+import { Head, useForm } from '@inertiajs/react';
+import { Save } from 'lucide-react';
+import { FormEventHandler } from 'react';
 
 interface ResetPasswordProps {
     token: string;
@@ -56,7 +57,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                         name="password"
                         autoComplete="new-password"
                         value={data.password}
-                        autoFocus
+                        autoFocus={canAutoFocus()}
                         onChange={(event) => setData('password', event.target.value)}
                     />
                 </Field>

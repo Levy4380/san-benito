@@ -1,3 +1,4 @@
+import { NoticeStack, type Notice } from '@/Components/Common/NoticeBanner';
 import PageScreen from '@/Components/Common/PageScreen';
 import { Btn } from '@/Components/Form/Btn';
 import HomeHero, { HomeStartPrimary, HomeStartSecondary, HomeUpcoming, HomeUpcomingItem, HomeUpcomingList } from '@/Components/Home/HomeHero';
@@ -20,9 +21,20 @@ const iconClass = 'size-[1.05rem] shrink-0';
 
 /** Staff home (`#page-admin-home`, d53): admin and super_admin land here after login. Surgeries only: today's appointments live in the portal homes (d84). */
 export default function AdminHome({ surgeries }: Props) {
-    const { auth } = usePage<SharedData>().props;
+    const page = usePage<SharedData>();
+    const { auth } = page.props;
     const permissions = auth.user?.permissions;
     const can = (permission: Parameters<typeof hasPermission>[1]) => hasPermission(permissions, permission);
+    const pendingSurgeries = page.props.surgeryNavCounts?.pending ?? 0;
+    /* Notices above the greeting; to add another, push a `Notice` here. */
+    const notices: Notice[] = [];
+    if (can(Permission.SurgeriesCatalogView) && can(Permission.SurgeriesRequest) && pendingSurgeries > 0) {
+        notices.push({
+            key: 'surgeries-pending',
+            text: pendingSurgeries === 1 ? '1 cirugía pendiente para solicitar' : `${pendingSurgeries} cirugías pendientes para solicitar`,
+            href: '/admin/cirugias?section=pending',
+        });
+    }
     const [openSurgeryId, setOpenSurgeryId] = useState<number | null>(null);
     const openSurgery = surgeries.find((surgery) => surgery.id === openSurgeryId) ?? null;
 
@@ -30,7 +42,11 @@ export default function AdminHome({ surgeries }: Props) {
         <>
             <Head title="Inicio" />
             <PageScreen layout="home">
-                <HomeHero title={`Hola, ${firstName(auth.user?.name ?? '')}`} subtitle="Gestioná el sanatorio.">
+                <HomeHero
+                    title={`Hola, ${firstName(auth.user?.name ?? '')}`}
+                    subtitle="Gestioná el sanatorio."
+                    notices={<NoticeStack notices={notices} />}
+                >
                     {can(Permission.SurgeriesCatalogView) ? (
                         <HomeStartPrimary>
                             <Btn prominence="cta" asChild>

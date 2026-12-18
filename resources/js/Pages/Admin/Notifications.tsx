@@ -6,6 +6,7 @@ import StageCard from '@/Components/Common/StageCard';
 import Switch from '@/Components/Form/Switch';
 import ListRow from '@/Components/Surfaces/ListRow';
 import Results from '@/Components/Surfaces/Results';
+import { choiceTileClass } from '@/lib/clinico-control';
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -21,8 +22,20 @@ type NotificationSwitch = {
  * Configuración › Notificaciones (d110): one global switch per notification mail. Account mails (alta, contraseña,
  * verificación) are not listed: they are always sent. Each switch saves on its own.
  */
-export default function AdminNotifications({ notifications }: { notifications: NotificationSwitch[] }) {
+export default function AdminNotifications({ notifications, reminderHours }: { notifications: NotificationSwitch[]; reminderHours: number[] }) {
     const [pending, setPending] = useState<string | null>(null);
+    const [hours, setHours] = useState<number[]>(reminderHours);
+    const [savingHours, setSavingHours] = useState(false);
+
+    const toggleHour = (hour: number) =>
+        setHours((current) => (current.includes(hour) ? current.filter((h) => h !== hour) : [...current, hour].sort((a, b) => a - b)));
+
+    const hoursChanged = hours.join(',') !== reminderHours.join(',');
+
+    const saveHours = () => {
+        setSavingHours(true);
+        router.patch('/admin/configuracion/notificaciones/horarios', { hours }, { preserveScroll: true, onFinish: () => setSavingHours(false) });
+    };
 
     const toggle = (item: NotificationSwitch, enabled: boolean) => {
         setPending(item.type);
@@ -59,6 +72,35 @@ export default function AdminNotifications({ notifications }: { notifications: N
                                             />
                                         </ListRow>
                                     ))}
+                                </div>
+                            </SettingsSection>
+                            <SettingsSection
+                                title="Horarios de los recordatorios"
+                                description="Los recordatorios de turnos y cirugías salen todos los días a las horas elegidas, para lo que ocurre en las próximas 24 horas. Cada mail se envía al momento y, si falla, se reintenta."
+                                className="mx-auto mt-[var(--space-md)] w-full max-w-[40rem]"
+                            >
+                                <div className="grid grid-cols-4 gap-[0.4rem] sm:grid-cols-6" role="group" aria-label="Horas del día">
+                                    {Array.from({ length: 24 }, (_, hour) => (
+                                        <button
+                                            key={hour}
+                                            type="button"
+                                            aria-pressed={hours.includes(hour)}
+                                            onClick={() => toggleHour(hour)}
+                                            className={`${choiceTileClass} min-h-[2.4rem] text-sm ${hours.includes(hour) ? 'border-accent bg-accent text-accent-ink' : ''}`}
+                                        >
+                                            {String(hour).padStart(2, '0')}:00
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="mt-[var(--space-sm)] flex justify-end">
+                                    <button
+                                        type="button"
+                                        disabled={!hoursChanged || hours.length === 0 || savingHours}
+                                        onClick={saveHours}
+                                        className={`${choiceTileClass} min-h-[2.4rem] w-auto px-[var(--space-md)] text-sm disabled:cursor-not-allowed disabled:opacity-50`}
+                                    >
+                                        Guardar horarios
+                                    </button>
                                 </div>
                             </SettingsSection>
                         </div>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\NotificationType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateNotificationSettingRequest;
+use App\Http\Requests\Admin\UpdateReminderHoursRequest;
 use App\Services\NotificationPreferences;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -17,6 +18,7 @@ class NotificationSettingsController extends Controller
     {
         return Inertia::render('Admin/Notifications', [
             'notifications' => $notifications->overview(),
+            'reminderHours' => $notifications->reminderHours(),
         ]);
     }
 
@@ -29,6 +31,17 @@ class NotificationSettingsController extends Controller
 
         return back()->with('toast', [
             'message' => ($enabled ? 'Activaste' : 'Desactivaste')." el mail «{$type->label()}».",
+            'variant' => 'ok',
+        ]);
+    }
+
+    /** d111: hours of the day at which the reminder mails go out. */
+    public function updateReminderHours(UpdateReminderHoursRequest $request, NotificationPreferences $notifications): RedirectResponse
+    {
+        $notifications->setReminderHours($request->validated('hours'));
+
+        return back()->with('toast', [
+            'message' => 'Guardaste los horarios de los recordatorios.',
             'variant' => 'ok',
         ]);
     }

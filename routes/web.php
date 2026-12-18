@@ -360,6 +360,7 @@ Route::middleware('auth')->group(function () {
         Route::middleware(Permission::middleware(Permission::NotificationsManage))->group(function () {
             Route::get('/configuracion/notificaciones', [AdminNotificationSettingsController::class, 'edit'])->name('settings.notifications.edit');
             Route::patch('/configuracion/notificaciones', [AdminNotificationSettingsController::class, 'update'])->name('settings.notifications.update');
+            Route::patch('/configuracion/notificaciones/horarios', [AdminNotificationSettingsController::class, 'updateReminderHours'])->name('settings.notifications.hours');
         });
 
         Route::middleware(Permission::middleware(Permission::HealthInsurancesManage))->group(function () {

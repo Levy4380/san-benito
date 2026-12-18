@@ -14,7 +14,7 @@ Rutas relativas a la raíz. Backend: Controllers finos → `app/Services/` → E
 | Perfil y permisos | `app/Enums/Permission.php` (permisos), `Services/PermissionSyncService.php`, `database/seeders/RoleSeeder.php`, `Support/ProfileEditing.php`, `PatientProfileController`, `ProfessionalProfileController`, `PersonDataController`, `Settings/ProfileController`; front `lib/permissions.ts`, `Pages/Settings/Profile.tsx` | d87; `business/permissions.md` |
 | Cuentas / usuarios | `Auth/*`, `Services/AdminUserService.php`, `Admin/AdminController`, `Support/{LocalDemoAccounts,RoleRedirector}.php`, `Pages/Admin/Admins.tsx` | d13, d14; `business/patients.md`, `business/staff.md` |
 | Pacientes / profesionales / obras sociales | `Services/{Patient,Professional,ProfessionalPatient,HealthInsurance,Specialty}Service.php`, `Admin/{Patient,Professional,HealthInsurance,Specialty}Controller` | d86; `business/{patients,professionals,health-insurances}.md` |
-| Notificaciones por mail | `Notifications/{PortalNotification,SurgeryRequested,SurgeryApproved,AppointmentConfirmed}.php`, `Enums/NotificationType.php`, `Services/NotificationPreferences.php`, `Admin/NotificationSettingsController`, `Settings/NotificationPreferenceController`; front `Pages/Admin/Notifications.tsx`, `Components/Form/Switch.tsx`, sección en `Pages/Settings/Profile.tsx` | d110; `business/notifications.md` |
+| Notificaciones por mail | `Notifications/{PortalNotification,SurgeryRequested,SurgeryApproved,AppointmentConfirmed,AppointmentReminder,SurgeryReminder}.php`, `Services/ReminderService.php`, `Console/Commands/SendRemindersCommand.php` (cron cada hora en `routes/console.php`; horas en `notification_settings.send_hours`), `Enums/NotificationType.php`, `Services/NotificationPreferences.php`, `Admin/NotificationSettingsController`, `Settings/NotificationPreferenceController`; front `Pages/Admin/Notifications.tsx`, `Components/Form/Switch.tsx`, sección en `Pages/Settings/Profile.tsx` | d110, d111; `business/notifications.md` |
 | Layout y navegación | `Layouts/AuthenticatedLayout.tsx`, `Components/Layout/{Sidebar,BottomNav,Topbar}`, `lib/{nav,product-layout,mobile-chrome}.ts` | `frontend/layout.md` |
 | Rutas | `routes/{web,auth,settings}.php` | `business/routes.md` |
 | Decisiones (dNN) | `agents/business/decisions.md` (índice), texto en el archivo del tema | — |
@@ -33,7 +33,7 @@ Correr con `./vendor/bin/sail artisan test --filter=<Clase>`. Referencia: `busin
 | Cirugías | `AdminSurgeriesTest`, `ProfessionalSurgeriesTest`, `SurgeryAttendanceTest`, `PatientAgendaSurgeriesTest` |
 | Perfil y permisos | `PersonDataEditingTest`, `PermissionAuthorizationTest`, `SobreturnoPermissionsTest`, `SyncPermissionsCommandTest`, `Settings` |
 | Cuentas | `Auth`, `CreateSuperAdminCommandTest`, `ProfessionalWithoutAccountTest`, `PatientChartWithoutAccountTest` |
-| Notificaciones | `NotificationsTest` |
+| Notificaciones | `NotificationsTest`, `RemindersTest` |
 | Requisitos / seeds | `ProductRequirementsTest`, `StagingSeederTest` |
 
 ## Gotchas

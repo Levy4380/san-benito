@@ -17,9 +17,20 @@ abstract class PortalNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    /** d111: a failed send is retried by the worker (3 attempts, 1 and 5 minutes apart). */
+    public int $tries = 3;
+
     public function __construct()
     {
         $this->afterCommit();
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function backoff(): array
+    {
+        return [60, 300];
     }
 
     abstract public function type(): NotificationType;

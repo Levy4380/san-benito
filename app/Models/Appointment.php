@@ -43,6 +43,16 @@ class Appointment extends Model
      */
     protected $with = ['healthInsurance:id,name'];
 
+    protected static function booted(): void
+    {
+        /* d111: a new date/time is a new reminder. */
+        static::updating(function (self $model): void {
+            if ($model->isDirty('starts_at') && ! $model->isDirty('reminder_sent_at')) {
+                $model->reminder_sent_at = null;
+            }
+        });
+    }
+
     /**
      * @return array<string, string>
      */
@@ -51,6 +61,7 @@ class Appointment extends Model
         return [
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
             'attendance' => AppointmentAttendance::class,
         ];
     }

@@ -11,8 +11,11 @@ use App\Models\Patient;
 use App\Models\Professional;
 use App\Models\Surgery;
 use App\Models\User;
+use App\Notifications\SurgeryApproved;
+use App\Notifications\SurgeryRequested;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 class SurgeryService
@@ -65,7 +68,7 @@ class SurgeryService
             ]);
         }
 
-        return Surgery::query()->create([
+        $surgery = Surgery::query()->create([
             'patient_id' => $patientId,
             'professional_id' => $professionalId,
             'health_insurance_id' => $healthInsuranceId,
@@ -77,6 +80,13 @@ class SurgeryService
             'starts_at' => null,
             'ends_at' => null,
         ]);
+
+        /* d110: a professional's request warns every superadmin (queued; the switches apply when it is sent). */
+        if ($actor->professional !== null) {
+            Notification::send(User::role('super_admin')->get(), new SurgeryRequested($surgery));
+        }
+
+        return $surgery;
     }
 
     public function markRequested(Surgery $surgery): Surgery
@@ -99,7 +109,7 @@ class SurgeryService
 
     public function approve(Surgery $surgery): Surgery
     {
-        return DB::transaction(function () use ($surgery): Surgery {
+        $approved = DB::transaction(function () use ($surgery): Surgery {
             $locked = Surgery::query()->whereKey($surgery->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== SurgeryStatus::Requested) {
@@ -115,6 +125,11 @@ class SurgeryService
 
             return $locked;
         });
+
+        /* d110: the professional of the surgery gets the news (queued; the switches apply when it is sent). */
+        $approved->professional?->user?->notify(new SurgeryApproved($approved));
+
+        return $approved;
     }
 
     public function schedule(Surgery $surgery, string $startsAt, string $endsAt): Surgery

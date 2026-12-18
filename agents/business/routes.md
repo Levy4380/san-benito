@@ -108,6 +108,9 @@ Cancelar un turno, en los tres portales: `DELETE /appointments/{appointment}` (p
 | PATCH | `/admin/configuracion/sanatorio` | `Admin\ClinicScheduleController@update` | redirect (d48) |
 | POST | `/admin/configuracion/sanatorio/excepciones` | `Admin\ClinicScheduleController@storeException` | redirect (d48) |
 | DELETE | `/admin/configuracion/sanatorio/excepciones/{clinicScheduleException}` | `Admin\ClinicScheduleController@destroyException` | redirect (d48) |
+| GET | `/admin/configuracion/notificaciones` | `Admin\NotificationSettingsController@edit` | `Admin/Notifications` (`notifications.manage`; d110) |
+| PATCH | `/admin/configuracion/notificaciones` | `Admin\NotificationSettingsController@update` | redirect atrás (`type`, `enabled`; d110) |
+| PATCH | `/settings/notifications` | `Settings\NotificationPreferenceController@update` | redirect atrás (`enabled`; preferencia personal, d110) |
 | GET | `/admin/configuracion/especialidades` | `Admin\SpecialtyController@index` | `Admin/Specialties` (solo `super_admin`; d34) |
 | GET | `/admin/configuracion/especialidades/crear` | `Admin\SpecialtyController@create` | JSON `[]` (sin Inertia; `specialties.manage`; d35) |
 | GET | `/admin/configuracion/especialidades/{specialty}/editar` | `Admin\SpecialtyController@edit` | `Admin/SpecialtyEdit` (solo `super_admin`; d34) |

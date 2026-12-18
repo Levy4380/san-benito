@@ -26,6 +26,7 @@ const PRODUCT_PAGES = new Set([
     'Admin/AdminCreate',
     'Admin/Settings',
     'Admin/Clinic',
+    'Admin/Notifications',
     'Admin/Specialties',
     'Admin/SpecialtyEdit',
     'Admin/HealthInsurances',

@@ -3,6 +3,7 @@ import PageScreen from '@/Components/Common/PageScreen';
 import { Btn } from '@/Components/Form/Btn';
 import Field from '@/Components/Form/Field';
 import NativeSelect from '@/Components/Form/NativeSelect';
+import Switch from '@/Components/Form/Switch';
 import TextInput from '@/Components/Form/TextInput';
 import ChangePasswordDialog from '@/Components/Settings/ChangePasswordDialog';
 import Hint from '@/Components/Surfaces/Hint';
@@ -11,7 +12,7 @@ import { roleLabelFor } from '@/lib/nav';
 import { primaryRole } from '@/lib/roles';
 import { cn } from '@/lib/utils';
 import { type HealthInsurance, type SharedData } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { KeyRound, Lock, Pencil, Save } from 'lucide-react';
 import { FormEventHandler, ReactNode, useState } from 'react';
 
@@ -22,6 +23,7 @@ type Props = {
     status?: string;
     canEditBasic: boolean;
     canEditSensitive: boolean;
+    notificationsEnabled: boolean;
     account: { name: string; email: string; phone: string | null };
     patient: {
         dni: string;
@@ -51,7 +53,7 @@ const LOCKED_HINT = 'Lo modifica el sanatorio.';
  * user may change into inputs and shows «Guardar» at the bottom; the rest keep a lock. No «Eliminar cuenta».
  */
 export default function Profile(props: Props) {
-    const { mustVerifyEmail, status, canEditBasic, canEditSensitive, account, patient, professional } = props;
+    const { mustVerifyEmail, status, canEditBasic, canEditSensitive, notificationsEnabled, account, patient, professional } = props;
     const { auth } = usePage<SharedData>().props;
     const role = primaryRole(auth.user?.roles ?? []);
     const [editing, setEditing] = useState(false);
@@ -426,6 +428,8 @@ export default function Profile(props: Props) {
                         </Section>
                     )}
 
+                    <NotificationsSection enabled={notificationsEnabled} />
+
                     {editing ? (
                         <div className="border-rule bg-paper sticky bottom-0 z-10 -mx-[var(--space-sm)] flex gap-[var(--space-sm)] border-t px-[var(--space-sm)] py-[var(--space-sm)] md:static md:mx-0 md:justify-end md:border-0 md:bg-transparent md:p-0">
                             <Btn type="button" variant="outline" onClick={cancel}>
@@ -441,6 +445,34 @@ export default function Profile(props: Props) {
             </PageScreen>
             {changingPassword ? <ChangePasswordDialog onDismiss={() => setChangingPassword(false)} /> : null}
         </>
+    );
+}
+
+/** d110: personal switch for notification mails. Saves on its own; account mails (alta, contraseña) always arrive. */
+function NotificationsSection({ enabled }: { enabled: boolean }) {
+    const [saving, setSaving] = useState(false);
+
+    return (
+        <Surface>
+            <h2 className="text-ink-2 m-0 mb-[var(--space-sm)] text-xs font-semibold tracking-[0.05em] uppercase">Notificaciones</h2>
+            <div className="flex items-center gap-[var(--space-sm)]">
+                <div className="min-w-0 flex-1">
+                    <p className="text-ink m-0 text-base">Recibir notificaciones por mail</p>
+                    <p className="text-ink-2 m-0 mt-[0.15rem] text-xs">
+                        Los mails de tu cuenta (alta, contraseña, verificación) los vas a recibir siempre.
+                    </p>
+                </div>
+                <Switch
+                    checked={enabled}
+                    label="Recibir notificaciones por mail"
+                    disabled={saving}
+                    onChange={(next) => {
+                        setSaving(true);
+                        router.patch('/settings/notifications', { enabled: next }, { preserveScroll: true, onFinish: () => setSaving(false) });
+                    }}
+                />
+            </div>
+        </Surface>
     );
 }
 

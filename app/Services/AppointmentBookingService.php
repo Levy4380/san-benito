@@ -7,6 +7,8 @@ use App\Models\Appointment;
 use App\Models\Patient;
 use App\Models\Professional;
 use App\Models\User;
+use App\Notifications\AppointmentConfirmed;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -37,6 +39,40 @@ class AppointmentBookingService
      * @return array{appointment: Appointment, overbook: bool, mode: string}
      */
     public function store(
+        User $actor,
+        Professional $professional,
+        string $startsAt,
+        int $specialtyId,
+        ?int $patientId,
+        string $coverage = self::COVERAGE_PARTICULAR,
+    ): array {
+        $result = $this->place($actor, $professional, $startsAt, $specialtyId, $patientId, $coverage);
+
+        $this->confirm($result['appointment']);
+
+        return $result;
+    }
+
+    /**
+     * d110: confirmation mail to the patient, whoever booked (queued; the switches apply when it is sent). A patient
+     * without account gets it at their email, if the ficha has one.
+     */
+    private function confirm(Appointment $appointment): void
+    {
+        $patient = $appointment->loadMissing('patient.user')->patient;
+        $notification = new AppointmentConfirmed($appointment);
+
+        if ($patient->user !== null) {
+            $patient->user->notify($notification);
+        } elseif ($patient->email !== null && $patient->email !== '') {
+            Notification::route('mail', $patient->email)->notify($notification);
+        }
+    }
+
+    /**
+     * @return array{appointment: Appointment, overbook: bool, mode: string}
+     */
+    private function place(
         User $actor,
         Professional $professional,
         string $startsAt,

@@ -37,6 +37,7 @@ class ProfileController extends Controller
             'status' => $request->session()->get('status'),
             'canEditBasic' => $canEditBasic,
             'canEditSensitive' => $canEditSensitive,
+            'notificationsEnabled' => $user->notifications_enabled,
             'account' => [
                 'name' => $user->name,
                 'email' => $user->email,

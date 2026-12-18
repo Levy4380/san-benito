@@ -1,9 +1,11 @@
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
+import { NoticeStack, type Notice } from '@/Components/Common/NoticeBanner';
 import PageScreen from '@/Components/Common/PageScreen';
 import { Btn } from '@/Components/Form/Btn';
 import HomeHero, { HomeStartPrimary, HomeStartSecondary, HomeUpcoming, HomeUpcomingItem, HomeUpcomingList } from '@/Components/Home/HomeHero';
 import { BookingCardFields } from '@/Components/Surfaces/BookingCard';
 import Empty from '@/Components/Surfaces/Empty';
+import { hasPermission, Permission } from '@/lib/permissions';
 import type { AppointmentRecord, SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { CalendarClock, CalendarPlus, Users } from 'lucide-react';
@@ -11,10 +13,31 @@ import { useState } from 'react';
 
 type Props = {
     upcoming: AppointmentRecord[];
+    /** The professional's approved surgeries still waiting to be scheduled (`to_schedule`). */
+    surgeriesToSchedule: number;
+    /** Future appointments outside the professional's availability («Turnos a reprogramar»). */
+    appointmentsToReschedule: number;
 };
 
-export default function ProfessionalHome({ upcoming }: Props) {
-    const { auth } = usePage<SharedData>().props;
+export default function ProfessionalHome({ upcoming, surgeriesToSchedule: toSchedule, appointmentsToReschedule: toReschedule }: Props) {
+    const page = usePage<SharedData>();
+    const { auth } = page.props;
+    /* Notices above the greeting; to add another, push a `Notice` here. */
+    const notices: Notice[] = [];
+    if (toReschedule > 0) {
+        notices.push({
+            key: 'appointments-to-reschedule',
+            text: toReschedule === 1 ? '1 turno a reprogramar' : `${toReschedule} turnos a reprogramar`,
+            href: '/profesional/agenda?seccion=reprogramar',
+        });
+    }
+    if (hasPermission(auth.user?.permissions, Permission.OwnSurgeriesSchedule) && toSchedule > 0) {
+        notices.push({
+            key: 'surgeries-to-schedule',
+            text: toSchedule === 1 ? '1 cirugía para programar' : `${toSchedule} cirugías para programar`,
+            href: '/profesional/cirugias?section=approved',
+        });
+    }
     const [openId, setOpenId] = useState<number | null>(null);
     const open = upcoming.find((appointment) => appointment.id === openId) ?? null;
 
@@ -22,7 +45,11 @@ export default function ProfessionalHome({ upcoming }: Props) {
         <>
             <Head title="Inicio" />
             <PageScreen layout="home">
-                <HomeHero title={`Hola, ${auth.user?.name}`} subtitle="Gestioná tu agenda y tus pacientes.">
+                <HomeHero
+                    title={`Hola, ${auth.user?.name}`}
+                    subtitle="Gestioná tu agenda y tus pacientes."
+                    notices={<NoticeStack notices={notices} />}
+                >
                     <HomeStartPrimary>
                         <Btn prominence="cta" asChild>
                             <Link href="/profesional/agenda">

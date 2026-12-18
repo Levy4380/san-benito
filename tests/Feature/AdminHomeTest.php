@@ -50,6 +50,21 @@ class AdminHomeTest extends TestCase
         }
     }
 
+    public function test_home_shares_the_pending_surgeries_count_for_the_notice(): void
+    {
+        Surgery::factory()->count(2)->create();
+        Surgery::factory()->requested()->create();
+
+        foreach ([$this->makeAdmin(), $this->makeSuperAdmin()] as $user) {
+            $this->actingAs($user)
+                ->get('/admin')
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page
+                    ->component('Admin/Home')
+                    ->where('surgeryNavCounts.pending', 2));
+        }
+    }
+
     public function test_portal_roles_are_sent_back_to_their_home(): void
     {
         $patient = $this->makePatient();

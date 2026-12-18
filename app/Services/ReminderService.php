@@ -13,10 +13,12 @@ use Illuminate\Notifications\Notification as BaseNotification;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * d111: queues the reminder mails (the `queue` worker sends them) for appointments and scheduled surgeries that
- * start within the next `WINDOW_HOURS`. Each row is claimed atomically through `reminder_sent_at`, so overlapping
- * runs and the 6-hour cycle never remind the same date/time twice. If the notification is off for the whole
- * sanatorio nothing is claimed, so it still goes out once it is turned back on while the date is in the window.
+ * d111: queues the reminder mails for appointments and scheduled surgeries that start within the next
+ * `WINDOW_HOURS`. The scheduler calls it every hour but it only acts at the hours configured in Configuración ›
+ * Notificaciones (clinic time; default 9). The queue worker then sends each mail right away and retries on failure.
+ * Each row is claimed atomically through `reminder_sent_at`, so overlapping runs and the several daily hours never
+ * remind the same date/time twice. If the notification is off for the whole sanatorio nothing is claimed, so it
+ * still goes out once it is turned back on while the date is in the window.
  */
 class ReminderService
 {
@@ -27,8 +29,12 @@ class ReminderService
     /**
      * @return array{appointments: int, surgeries: int} reminders queued
      */
-    public function queueDue(): array
+    public function queueDue(bool $force = false): array
     {
+        if (! $force && ! in_array(now()->hour, $this->preferences->reminderHours(), true)) {
+            return ['appointments' => 0, 'surgeries' => 0];
+        }
+
         return [
             'appointments' => $this->queueAppointments(),
             'surgeries' => $this->queueSurgeries(),

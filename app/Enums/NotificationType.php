@@ -31,8 +31,8 @@ enum NotificationType: string
             self::SurgeryRequested => 'Avisa a los superadministradores cuando un profesional solicita una cirugía.',
             self::SurgeryApproved => 'Avisa al profesional que solicitó la cirugía cuando se aprueba.',
             self::AppointmentConfirmed => 'Le confirma al paciente el turno cuando se reserva.',
-            self::AppointmentReminder => 'Le recuerda al paciente su turno de las próximas 24 horas (se revisa cada 6 horas).',
-            self::SurgeryReminder => 'Le recuerda al paciente su cirugía programada de las próximas 24 horas (se revisa cada 6 horas).',
+            self::AppointmentReminder => 'Le recuerda al paciente su turno de las próximas 24 horas (sale a las horas configuradas).',
+            self::SurgeryReminder => 'Le recuerda al paciente su cirugía programada de las próximas 24 horas (sale a las horas configuradas).',
         };
     }
 

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\CreatesDomainUsers;
 use Tests\TestCase;
 
-/** d111: reminder mails for appointments and scheduled surgeries of the next 24 hours, queued every 6 hours. */
+/** d111: reminder mails for appointments and scheduled surgeries of the next 24 hours, queued hourly at the configured hours. */
 class RemindersTest extends TestCase
 {
     use CreatesDomainUsers;
@@ -25,7 +25,7 @@ class RemindersTest extends TestCase
     {
         parent::setUp();
         $this->seedCatalog();
-        $this->travelTo(Carbon::parse('2026-10-07 10:00:00'));
+        $this->travelTo(Carbon::parse('2026-10-07 09:00:00'));
     }
 
     private function appointmentIn(int $hours, array $patientUser = []): Appointment
@@ -40,16 +40,18 @@ class RemindersTest extends TestCase
         ]);
     }
 
-    public function test_reminders_are_queued_notifications_scheduled_every_six_hours(): void
+    public function test_reminders_are_queued_notifications_scheduled_every_hour_with_retries(): void
     {
         $this->assertInstanceOf(ShouldQueue::class, new AppointmentReminder(Appointment::factory()->make()));
         $this->assertInstanceOf(ShouldQueue::class, new SurgeryReminder(Surgery::factory()->make()));
+        $this->assertSame(3, (new AppointmentReminder(Appointment::factory()->make()))->tries);
+        $this->assertSame([60, 300], (new AppointmentReminder(Appointment::factory()->make()))->backoff());
 
         $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
             ->first(fn ($e) => str_contains($e->command, 'reminders:send'));
 
         $this->assertNotNull($event);
-        $this->assertSame('0 */6 * * *', $event->expression);
+        $this->assertSame('0 * * * *', $event->expression);
     }
 
     public function test_it_reminds_the_patient_of_an_appointment_in_the_next_24_hours_once(): void
@@ -67,12 +69,13 @@ class RemindersTest extends TestCase
         $this->assertNotNull($soon->fresh()->reminder_sent_at);
         $this->assertNull($later->fresh()->reminder_sent_at);
 
-        /* Next cycle: nothing new, and the same appointment is not reminded again. */
+        /* Next configured hour (15:00): the same appointment is not reminded again. */
+        app(NotificationPreferences::class)->setReminderHours([9, 15]);
         $this->travelTo(now()->addHours(6));
         $this->artisan('reminders:send')->assertSuccessful();
         Notification::assertSentToTimes($soon->patient->user, AppointmentReminder::class, 1);
 
-        /* The 30-hour appointment is now within 24 hours: it is reminded in this cycle. */
+        /* The 30-hour appointment is now within 24 hours: it is reminded at this hour. */
         Notification::assertSentTo($later->patient->user, AppointmentReminder::class);
     }
 
@@ -145,5 +148,55 @@ class RemindersTest extends TestCase
         $appointment = $this->appointmentIn(3, ['notifications_enabled' => false]);
 
         $this->assertSame([], (new AppointmentReminder($appointment))->via($appointment->patient->user));
+    }
+
+    public function test_it_only_acts_at_the_configured_hours(): void
+    {
+        Notification::fake();
+        $appointment = $this->appointmentIn(3);
+
+        $this->travelTo(Carbon::parse('2026-10-07 10:00:00'));
+        $this->artisan('reminders:send')->assertSuccessful();
+        Notification::assertNothingSent();
+        $this->assertNull($appointment->fresh()->reminder_sent_at);
+
+        app(NotificationPreferences::class)->setReminderHours([10, 17]);
+        $this->artisan('reminders:send')->assertSuccessful();
+        Notification::assertSentTo($appointment->patient->user, AppointmentReminder::class);
+    }
+
+    public function test_force_ignores_the_configured_hours(): void
+    {
+        Notification::fake();
+        $appointment = $this->appointmentIn(3);
+        $this->travelTo(Carbon::parse('2026-10-07 04:00:00'));
+
+        $this->artisan('reminders:send --force')->assertSuccessful();
+
+        Notification::assertSentTo($appointment->patient->user, AppointmentReminder::class);
+    }
+
+    public function test_superadmin_sets_the_reminder_hours(): void
+    {
+        $this->assertSame([9], app(NotificationPreferences::class)->reminderHours());
+
+        $this->actingAs($this->makeSuperAdmin())
+            ->patch('/admin/configuracion/notificaciones/horarios', ['hours' => [17, 9, 15]])
+            ->assertRedirect();
+
+        $this->assertSame([9, 15, 17], app(NotificationPreferences::class)->reminderHours());
+        $this->actingAs($this->makeSuperAdmin())
+            ->get('/admin/configuracion/notificaciones')
+            ->assertInertia(fn ($page) => $page->where('reminderHours', [9, 15, 17]));
+
+        foreach ([[], [24], [-1], [9, 9], ['x']] as $invalid) {
+            $this->actingAs($this->makeSuperAdmin())
+                ->patch('/admin/configuracion/notificaciones/horarios', ['hours' => $invalid])
+                ->assertSessionHasErrors();
+        }
+
+        $this->actingAs($this->makeAdmin())
+            ->patch('/admin/configuracion/notificaciones/horarios', ['hours' => [8]]);
+        $this->assertSame([9, 15, 17], app(NotificationPreferences::class)->reminderHours());
     }
 }

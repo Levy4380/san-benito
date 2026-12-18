@@ -12,6 +12,7 @@ class NotificationSetting extends Model
     protected $fillable = [
         'type',
         'enabled',
+        'send_hours',
     ];
 
     /**
@@ -21,6 +22,7 @@ class NotificationSetting extends Model
     {
         return [
             'enabled' => 'boolean',
+            'send_hours' => 'array',
         ];
     }
 }

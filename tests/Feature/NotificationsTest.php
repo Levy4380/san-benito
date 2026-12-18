@@ -195,13 +195,13 @@ class NotificationsTest extends TestCase
     {
         $this->actingAs($this->makeSuperAdmin())
             ->get('/admin/configuracion')
-            ->assertInertia(fn ($page) => $page->where('overview.notifications.total', 3)->where('overview.notifications.enabled', 3));
+            ->assertInertia(fn ($page) => $page->where('overview.notifications.total', 5)->where('overview.notifications.enabled', 5));
 
         app(NotificationPreferences::class)->setGlobal(NotificationType::SurgeryApproved, false);
 
         $this->actingAs($this->makeSuperAdmin())
             ->get('/admin/configuracion')
-            ->assertInertia(fn ($page) => $page->where('overview.notifications.enabled', 2));
+            ->assertInertia(fn ($page) => $page->where('overview.notifications.enabled', 4));
     }
 
     public function test_only_superadmin_manages_the_global_switches(): void

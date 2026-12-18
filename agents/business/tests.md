@@ -42,3 +42,5 @@ Feature tests (PHPUnit, `RefreshDatabase`, MySQL `testing`).
 32. **Crear cuenta desde la ficha (d89, `PatientAccountFromFichaTest`):** admin crea la cuenta de una ficha con correo → `users` sin contraseña, rol `patient`, `patients.user_id` seteado, invitación enviada; sin correo en la ficha pide `email` (422 sin escribir nada) y lo guarda en ficha y cuenta; correo usado por otro user o ficha → error; paciente con cuenta no se duplica (toast info); paciente y professional redirigidos sin crear; `GET /patients/{id}` expone `canCreateAccount`; la cuenta nueva admite reenviar.
 
 ---
+
+33. **Recordatorios (d111, `RemindersTest`):** `reminders:send` está agendado cada 6 horas (`0 */6 * * *`). Turno a 5 h → recordatorio al paciente; a 30 h o pasado → no; segunda corrida no repite, y 6 h después el de 30 h sí sale. Cirugía `scheduled` a 10 h → un solo recordatorio; `to_schedule` no. Sin cuenta usa el `email` de la ficha; sin cuenta ni correo no envía ni marca. Reprogramar (`starts_at`) limpia `reminder_sent_at`. Switch global apagado: no envía y deja pendiente; switch personal apagado: `via()` vacío.

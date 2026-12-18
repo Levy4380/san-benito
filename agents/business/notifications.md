@@ -14,3 +14,16 @@ Mails de **notificación** (se pueden apagar) y mails de **cuenta** (alta, contr
 - **Aprobada = cambio de estado:** solo `approve()` (Solicitada → A programar) avisa al profesional; una cirugía particular nace «A programar» y no manda este mail.
 - **Cola:** todas implementan `ShouldQueue` + `afterCommit`; las procesa el worker `queue`. Servidor: `QUEUE_CONNECTION=database` (default; tabla `jobs` ya migrada), un worker permanente (`php artisan queue:work --tries=3`, bajo Supervisor/systemd, reiniciar con `queue:restart` en cada deploy) y `MAIL_*` reales (`MAIL_MAILER=log` solo escribe en el log).
 - Los mails no llevan `codes` ni `note` de la cirugía (internos, d108).
+
+## Recordatorios (d111)
+
+| `NotificationType` | Clase | Destinatario | Cuándo |
+|---|---|---|---|
+| `appointment_reminder` | `AppointmentReminder` | el paciente (cuenta, o `email` de la ficha) | turno futuro que empieza dentro de las próximas 24 h |
+| `surgery_reminder` | `SurgeryReminder` | el paciente (igual) | cirugía `scheduled` que empieza dentro de las próximas 24 h (sin `codes` ni `note`) |
+
+- **Ciclo:** `routes/console.php` agenda `reminders:send` cada 6 horas (`everySixHours`, `withoutOverlapping`, `onOneServer`); el comando llama a `ReminderService::queueDue()`, que encola las notificaciones (las envía el worker `queue`).
+- **Sin duplicados:** `appointments.reminder_sent_at` / `surgeries.reminder_sent_at`; la fila se reclama con un `UPDATE … WHERE reminder_sent_at IS NULL` antes de encolar. Cambiar `starts_at` lo vuelve a null (nuevo recordatorio). Sin cuenta ni correo no se marca.
+- **Switches:** igual que d110. Con el switch global apagado no se reclama nada (si se prende y la fecha sigue dentro de la ventana, sale). Un turno reservado con menos de 24 h de anticipación también recibe recordatorio en el siguiente ciclo.
+- **Servidor:** además del worker, el scheduler necesita `php artisan schedule:run` cada minuto (cron, o Scheduler de Laravel Cloud). Probar a mano: `php artisan reminders:send`.
+

@@ -178,7 +178,7 @@ class NotificationsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Notifications')
-                ->has('notifications', 3)
+                ->has('notifications', 5)
                 ->where('notifications.0.type', 'surgery_requested')
                 ->where('notifications.0.enabled', true));
 

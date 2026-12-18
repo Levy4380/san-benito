@@ -11,6 +11,8 @@ enum NotificationType: string
     case SurgeryRequested = 'surgery_requested';
     case SurgeryApproved = 'surgery_approved';
     case AppointmentConfirmed = 'appointment_confirmed';
+    case AppointmentReminder = 'appointment_reminder';
+    case SurgeryReminder = 'surgery_reminder';
 
     public function label(): string
     {
@@ -18,6 +20,8 @@ enum NotificationType: string
             self::SurgeryRequested => 'Cirugía solicitada',
             self::SurgeryApproved => 'Cirugía aprobada',
             self::AppointmentConfirmed => 'Confirmación de turno',
+            self::AppointmentReminder => 'Recordatorio de turno',
+            self::SurgeryReminder => 'Recordatorio de cirugía',
         };
     }
 
@@ -27,6 +31,8 @@ enum NotificationType: string
             self::SurgeryRequested => 'Avisa a los superadministradores cuando un profesional solicita una cirugía.',
             self::SurgeryApproved => 'Avisa al profesional que solicitó la cirugía cuando se aprueba.',
             self::AppointmentConfirmed => 'Le confirma al paciente el turno cuando se reserva.',
+            self::AppointmentReminder => 'Le recuerda al paciente su turno de las próximas 24 horas (se revisa cada 6 horas).',
+            self::SurgeryReminder => 'Le recuerda al paciente su cirugía programada de las próximas 24 horas (se revisa cada 6 horas).',
         };
     }
 
@@ -35,7 +41,7 @@ enum NotificationType: string
         return match ($this) {
             self::SurgeryRequested => 'Superadministradores',
             self::SurgeryApproved => 'Profesional',
-            self::AppointmentConfirmed => 'Paciente',
+            self::AppointmentConfirmed, self::AppointmentReminder, self::SurgeryReminder => 'Paciente',
         };
     }
 }

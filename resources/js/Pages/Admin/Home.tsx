@@ -1,25 +1,24 @@
 import { NoticeStack, type Notice } from '@/Components/Common/NoticeBanner';
 import PageScreen from '@/Components/Common/PageScreen';
 import { Btn } from '@/Components/Form/Btn';
-import HomeHero, { HomeStartPrimary, HomeStartSecondary, HomeUpcoming, HomeUpcomingItem, HomeUpcomingList } from '@/Components/Home/HomeHero';
-import Empty from '@/Components/Surfaces/Empty';
+import HomeAgenda, { type HomeAgendaItem } from '@/Components/Home/HomeAgenda';
+import HomeHero, { HomePanel, HomeQuick } from '@/Components/Home/HomeHero';
 import SurgeryDetailDialog from '@/Components/Surgeries/SurgeryDetailDialog';
 import { firstName } from '@/lib/datetime';
 import { hasPermission, Permission } from '@/lib/permissions';
-import { surgeryRange } from '@/lib/surgery';
 import type { SharedData, SurgeryRecord } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { CalendarClock, ClipboardPlus, Stethoscope, Users } from 'lucide-react';
+import { CalendarClock, Stethoscope, Users } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
-    /** First surgeries scheduled today in the clinic (up to 3). */
+    /** Every surgery scheduled this week (Monday to Sunday) in the clinic. */
     surgeries: SurgeryRecord[];
 };
 
 const iconClass = 'size-[1.05rem] shrink-0';
 
-/** Staff home (`#page-admin-home`, d53): admin and super_admin land here after login. Surgeries only: today's appointments live in the portal homes (d84). */
+/** Staff home (`#page-admin-home`, d53): admin and super_admin land here after login. Surgeries only, by week: today's appointments live in the portal homes (d84). */
 export default function AdminHome({ surgeries }: Props) {
     const page = usePage<SharedData>();
     const { auth } = page.props;
@@ -38,6 +37,20 @@ export default function AdminHome({ surgeries }: Props) {
     const [openSurgeryId, setOpenSurgeryId] = useState<number | null>(null);
     const openSurgery = surgeries.find((surgery) => surgery.id === openSurgeryId) ?? null;
 
+    const items: HomeAgendaItem[] = surgeries
+        .filter(
+            (surgery): surgery is SurgeryRecord & { starts_at: string; ends_at: string } => surgery.starts_at !== null && surgery.ends_at !== null,
+        )
+        .map((surgery) => ({
+            key: String(surgery.id),
+            tone: 'surgery',
+            starts_at: surgery.starts_at,
+            ends_at: surgery.ends_at,
+            title: surgery.patient?.name ?? '',
+            lines: [`Solicita: ${surgery.professional?.display_name ?? ''}`],
+            onOpen: () => setOpenSurgeryId(surgery.id),
+        }));
+
     return (
         <>
             <Head title="Inicio" />
@@ -46,38 +59,30 @@ export default function AdminHome({ surgeries }: Props) {
                     title={`Hola, ${firstName(auth.user?.name ?? '')}`}
                     subtitle="Gestioná el sanatorio."
                     notices={<NoticeStack notices={notices} />}
+                    quick={
+                        <HomeQuick>
+                            {can(Permission.ProfessionalsCatalogView) ? (
+                                <Btn variant="outline" block asChild>
+                                    <Link href="/admin/profesionales">
+                                        <Stethoscope className={iconClass} aria-hidden strokeWidth={2} />
+                                        Profesionales
+                                    </Link>
+                                </Btn>
+                            ) : null}
+                            {can(Permission.PatientsCatalogView) ? (
+                                <Btn variant="outline" block asChild>
+                                    <Link href="/admin/pacientes">
+                                        <Users className={iconClass} aria-hidden strokeWidth={2} />
+                                        Pacientes
+                                    </Link>
+                                </Btn>
+                            ) : null}
+                        </HomeQuick>
+                    }
                 >
                     {can(Permission.SurgeriesCatalogView) ? (
-                        <HomeStartPrimary>
-                            <Btn prominence="cta" asChild>
-                                <Link href="/admin/cirugias/calendario">
-                                    <ClipboardPlus className={iconClass} aria-hidden strokeWidth={2} />
-                                    Calendario de cirugías
-                                </Link>
-                            </Btn>
-                        </HomeStartPrimary>
-                    ) : null}
-                    <HomeStartSecondary>
-                        {can(Permission.ProfessionalsCatalogView) ? (
-                            <Btn variant="outline" block asChild>
-                                <Link href="/admin/profesionales">
-                                    <Stethoscope className={iconClass} aria-hidden strokeWidth={2} />
-                                    Profesionales
-                                </Link>
-                            </Btn>
-                        ) : null}
-                        {can(Permission.PatientsCatalogView) ? (
-                            <Btn variant="outline" block asChild>
-                                <Link href="/admin/pacientes">
-                                    <Users className={iconClass} aria-hidden strokeWidth={2} />
-                                    Pacientes
-                                </Link>
-                            </Btn>
-                        ) : null}
-                    </HomeStartSecondary>
-                    {can(Permission.SurgeriesCatalogView) ? (
-                        <HomeUpcoming
-                            title="Cirugías de hoy"
+                        <HomePanel
+                            title="Cirugías de la semana"
                             actions={
                                 <Btn variant="outline" size="sm" asChild>
                                     <Link href="/admin/cirugias/calendario">
@@ -87,21 +92,8 @@ export default function AdminHome({ surgeries }: Props) {
                                 </Btn>
                             }
                         >
-                            {surgeries.length === 0 ? (
-                                <Empty>Hoy no hay cirugías programadas.</Empty>
-                            ) : (
-                                <HomeUpcomingList>
-                                    {surgeries.map((surgery) => (
-                                        <HomeUpcomingItem key={surgery.id} onClick={() => setOpenSurgeryId(surgery.id)} aria-haspopup="dialog">
-                                            <HomeRow
-                                                primary={`${surgery.starts_at && surgery.ends_at ? `${surgeryRange(surgery.starts_at, surgery.ends_at)} · ` : ''}${surgery.patient?.name ?? ''}`}
-                                                secondary={`Solicita: ${surgery.professional?.display_name ?? ''}`}
-                                            />
-                                        </HomeUpcomingItem>
-                                    ))}
-                                </HomeUpcomingList>
-                            )}
-                        </HomeUpcoming>
+                            <HomeAgenda week items={items} emptyText="No hay cirugías programadas ese día." listLabel="Cirugías del día" />
+                        </HomePanel>
                     ) : null}
                 </HomeHero>
             </PageScreen>
@@ -114,15 +106,5 @@ export default function AdminHome({ surgeries }: Props) {
                 />
             ) : null}
         </>
-    );
-}
-
-/** Two-line row: the staff home lists the whole clinic, so it stays shorter than the portal cards. */
-function HomeRow({ primary, secondary }: { primary: string; secondary: string }) {
-    return (
-        <span className="m-0 grid min-w-0 gap-[0.1rem] text-left text-sm">
-            <span className="text-ink block min-w-0 truncate font-medium">{primary}</span>
-            <span className="text-ink-2 block min-w-0 truncate">{secondary}</span>
-        </span>
     );
 }

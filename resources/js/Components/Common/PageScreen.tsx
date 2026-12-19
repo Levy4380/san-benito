@@ -16,7 +16,7 @@ export default function PageScreen({ layout = 'single', header, actions, childre
         <section
             className={cn(
                 'animate-fade flex h-full min-h-0 w-full flex-1 flex-col motion-reduce:animate-[fade_150ms_linear]',
-                layout === 'home' && 'justify-center overflow-visible',
+                layout === 'home' && 'overflow-visible',
                 layout === 'split' && 'max-h-full overflow-hidden',
                 'has-[[data-stage]]:max-h-full has-[[data-stage]]:overflow-hidden',
             )}

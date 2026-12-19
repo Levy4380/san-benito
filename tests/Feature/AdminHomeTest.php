@@ -74,7 +74,7 @@ class AdminHomeTest extends TestCase
         $this->actingAs($professional->user)->get('/admin')->assertRedirect('/profesional');
     }
 
-    public function test_home_lists_todays_surgeries_and_no_appointments(): void
+    public function test_home_lists_the_weeks_surgeries_and_no_appointments(): void
     {
         Carbon::setTestNow('2026-10-14 12:00:00');
 
@@ -97,12 +97,20 @@ class AdminHomeTest extends TestCase
             'starts_at' => '2026-10-14 08:00:00',
             'ends_at' => '2026-10-14 09:00:00',
         ]);
-        Surgery::factory()->scheduled(Carbon::parse('2026-10-16 08:00:00'))->create([
+        $later = Surgery::factory()->scheduled(Carbon::parse('2026-10-16 08:00:00'))->create([
             'patient_id' => $patient->id,
             'professional_id' => $professional->id,
             'requested_by_user_id' => $admin->id,
             'starts_at' => '2026-10-16 08:00:00',
             'ends_at' => '2026-10-16 09:00:00',
+        ]);
+        // Next week: outside the home's week (Monday to Sunday).
+        Surgery::factory()->scheduled(Carbon::parse('2026-10-19 08:00:00'))->create([
+            'patient_id' => $patient->id,
+            'professional_id' => $professional->id,
+            'requested_by_user_id' => $admin->id,
+            'starts_at' => '2026-10-19 08:00:00',
+            'ends_at' => '2026-10-19 09:00:00',
         ]);
 
         $this->actingAs($admin)
@@ -111,11 +119,12 @@ class AdminHomeTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Home')
                 ->missing('appointments')
-                ->has('surgeries', 1)
-                ->where('surgeries.0.id', $today->id));
+                ->has('surgeries', 2)
+                ->where('surgeries.0.id', $today->id)
+                ->where('surgeries.1.id', $later->id));
     }
 
-    public function test_home_lists_at_most_three_surgeries(): void
+    public function test_home_lists_every_surgery_of_the_week_without_a_cap(): void
     {
         Carbon::setTestNow('2026-10-14 08:00:00');
 
@@ -134,6 +143,6 @@ class AdminHomeTest extends TestCase
 
         $this->actingAs($admin)
             ->get('/admin')
-            ->assertInertia(fn ($page) => $page->has('surgeries', 3));
+            ->assertInertia(fn ($page) => $page->has('surgeries', 5));
     }
 }

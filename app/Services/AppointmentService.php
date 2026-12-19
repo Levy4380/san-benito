@@ -329,9 +329,9 @@ class AppointmentService
     /**
      * @return Collection<int, Appointment>
      */
-    public function upcomingThisWeekForProfessional(Professional $professional): Collection
+    public function thisWeekForProfessional(Professional $professional): Collection
     {
-        return $this->upcomingThisWeek(Appointment::query()->forProfessional($professional));
+        return $this->thisWeek(Appointment::query()->forProfessional($professional));
     }
 
     /**
@@ -362,17 +362,16 @@ class AppointmentService
      * @param  Builder<Appointment>  $query
      * @return Collection<int, Appointment>
      */
-    private function upcomingThisWeek($query): Collection
+    /** Every appointment of the current week (Monday to Sunday), past ones included: the home shows the whole week. */
+    private function thisWeek($query): Collection
     {
         $weekStart = now()->startOfWeek(Carbon::MONDAY);
         $weekEnd = now()->endOfWeek(Carbon::SUNDAY);
 
         return $query
             ->with(['professional.specialties', 'patient.user', 'specialty'])
-            ->where('starts_at', '>', now())
             ->whereBetween('starts_at', [$weekStart, $weekEnd])
             ->orderBy('starts_at')
-            ->limit(3)
             ->get();
     }
 

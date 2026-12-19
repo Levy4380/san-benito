@@ -48,6 +48,6 @@ Header actions (`.header-actions`): one primary (optional) + outline siblings; n
 
 - Auth card `min(100%, 26rem)`. Logo 7rem circular on white. Soft radial wash allowed **only** on auth (`ellipse` cool tint on paper).
 - Home watermark: logo top-right, opacity 0.1, pointer-events none.
-- Upcoming card: hairline, radius-card, left-aligned list; row hover tints the title accent.
+- Homes (d112): `HomeHero` (greeting → notices → `HomeQuick` buttons → `HomePanel`, a `Results` recuadro that fills the remaining height). `HomeAgenda` = optional Monday–Sunday strip with the count per day + the cards of the picked day. Cards = `UpcomingCard` (the «Próximos» card: day + time on a blue (turno) or green (cirugía) band, whole card clickable, opens the detail); grid `md:2 / xl:3` columns like the listings.
 
 Page actions (d92): `PageHeader` has no `actions`. Pass them to `PageScreen actions={…}`: one row inside the shell above the content (`data-page-actions`), right-aligned from md, full width with equal buttons on phones. No actions, no row. Pages with a week bar (Calendario de cirugías, Mis turnos del paciente) put the action in that bar instead, right-aligned like «Configurar horarios» in Mi agenda: `WeekAgenda actions` in week mode, and `Agenda actions` (a full-width row above the date button) in day mode. No extra row.

@@ -1,9 +1,8 @@
 import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetailDialog';
 import PageScreen from '@/Components/Common/PageScreen';
 import { Btn } from '@/Components/Form/Btn';
-import HomeHero, { HomeStartPrimary, HomeUpcoming, HomeUpcomingItem, HomeUpcomingList } from '@/Components/Home/HomeHero';
-import { BookingCardFields, SurgeryCardFields } from '@/Components/Surfaces/BookingCard';
-import Empty from '@/Components/Surfaces/Empty';
+import HomeAgenda, { type HomeAgendaItem } from '@/Components/Home/HomeAgenda';
+import HomeHero, { HomePanel, HomeQuick } from '@/Components/Home/HomeHero';
 import SurgeryDetailDialog from '@/Components/Surgeries/SurgeryDetailDialog';
 import { firstName } from '@/lib/datetime';
 import type { AppointmentRecord, SharedData, SurgeryRecord } from '@/types';
@@ -38,27 +37,56 @@ export default function PatientHome({ upcoming, surgeries }: Props) {
         return list.sort((a, b) => a.starts_at.localeCompare(b.starts_at)).slice(0, HOME_LIMIT);
     }, [upcoming, surgeries]);
     const open = items.find((item) => item.key === openKey) ?? null;
+    const agendaItems: HomeAgendaItem[] = items.map((item) =>
+        item.surgery
+            ? {
+                  key: item.key,
+                  tone: 'surgery',
+                  starts_at: item.starts_at,
+                  ends_at: item.surgery.ends_at,
+                  title: item.surgery.professional?.display_name ?? 'Cirugía',
+                  lines: ['Cirugía', item.surgery.health_insurance?.name ?? 'Particular'],
+                  onOpen: () => setOpenKey(item.key),
+              }
+            : {
+                  key: item.key,
+                  tone: 'appointment',
+                  starts_at: item.starts_at,
+                  ends_at: item.appointment?.ends_at ?? item.starts_at,
+                  title: item.appointment?.professional?.display_name ?? 'Turno',
+                  lines: [item.appointment?.specialty?.name, item.appointment?.health_insurance?.name ?? 'Particular'].filter(
+                      (line): line is string => Boolean(line),
+                  ),
+                  onOpen: () => setOpenKey(item.key),
+              },
+    );
 
     return (
         <>
             <Head title="Inicio" />
             <PageScreen layout="home">
-                <HomeHero title={`Hola, ${firstName(auth.user?.name ?? '')}`} subtitle="¿Cómo podemos ayudarte hoy?">
-                    <HomeStartPrimary>
-                        <Btn prominence="cta" asChild>
-                            <Link href="/paciente/reserva">
-                                <NotebookPen className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                Reservar turno
-                            </Link>
-                        </Btn>
-                        <Btn variant="outline" prominence="cta" asChild>
-                            <Link href="/paciente/profesionales">
-                                <Search className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                Buscar profesionales
-                            </Link>
-                        </Btn>
-                    </HomeStartPrimary>
-                    <HomeUpcoming
+                <HomeHero
+                    title={`Hola, ${firstName(auth.user?.name ?? '')}`}
+                    subtitle="¿Cómo podemos ayudarte hoy?"
+                    quick={
+                        <HomeQuick>
+                            <Btn prominence="cta" asChild>
+                                <Link href="/paciente/reserva">
+                                    <NotebookPen className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                    Reservar turno
+                                </Link>
+                            </Btn>
+                            <Btn variant="outline" prominence="cta" asChild>
+                                <Link href="/paciente/profesionales">
+                                    <Search className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
+                                    Buscar profesionales
+                                </Link>
+                            </Btn>
+                        </HomeQuick>
+                    }
+                >
+                    <HomePanel
+                        title="Próximos turnos"
                         actions={
                             <Btn variant="outline" size="sm" asChild>
                                 <Link href="/paciente/proximos">
@@ -68,22 +96,8 @@ export default function PatientHome({ upcoming, surgeries }: Props) {
                             </Btn>
                         }
                     >
-                        {items.length === 0 ? (
-                            <Empty>No tenés turnos próximos.</Empty>
-                        ) : (
-                            <HomeUpcomingList>
-                                {items.map((item) => (
-                                    <HomeUpcomingItem key={item.key} onClick={() => setOpenKey(item.key)} aria-haspopup="dialog">
-                                        {item.surgery ? (
-                                            <SurgeryCardFields surgery={item.surgery} />
-                                        ) : item.appointment ? (
-                                            <BookingCardFields appointment={item.appointment} />
-                                        ) : null}
-                                    </HomeUpcomingItem>
-                                ))}
-                            </HomeUpcomingList>
-                        )}
-                    </HomeUpcoming>
+                        <HomeAgenda items={agendaItems} emptyText="No tenés turnos próximos." listLabel="Próximos turnos y cirugías" />
+                    </HomePanel>
                 </HomeHero>
             </PageScreen>
             {open?.appointment ? <AppointmentDetailDialog appointment={open.appointment} onDismiss={() => setOpenKey(null)} /> : null}

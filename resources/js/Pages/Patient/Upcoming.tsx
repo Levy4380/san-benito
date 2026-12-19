@@ -2,15 +2,13 @@ import AppointmentDetailDialog from '@/Components/Appointments/AppointmentDetail
 import PageHeader from '@/Components/Common/PageHeader';
 import PageScreen from '@/Components/Common/PageScreen';
 import StageCard from '@/Components/Common/StageCard';
-import { Btn } from '@/Components/Form/Btn';
 import Empty from '@/Components/Surfaces/Empty';
 import Results, { ResultList } from '@/Components/Surfaces/Results';
+import UpcomingCard from '@/Components/Surfaces/UpcomingCard';
 import SurgeryDetailDialog from '@/Components/Surgeries/SurgeryDetailDialog';
-import { dayHeading, wallTime } from '@/lib/datetime';
 import { cn } from '@/lib/utils';
 import type { AppointmentRecord, SurgeryRecord } from '@/types';
 import { Head } from '@inertiajs/react';
-import { Info } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 type Props = {
@@ -36,8 +34,6 @@ type Item = {
 
 /** Read-only: this page only looks, it never moves a cirugía through its workflow. */
 const READ_ONLY = { canMarkRequested: false, canApprove: false, canSchedule: false };
-
-const toneBand = { appointment: 'bg-accent text-accent-ink', surgery: 'bg-ok text-white' } as const;
 
 /**
  * «Próximos» (d106): turnos (azul) y cirugías (verde) que todavía no pasaron, en una sola lista por fecha, sin filtros.
@@ -92,44 +88,15 @@ export default function PatientUpcoming({ appointments, surgeries, patient }: Pr
                         ) : (
                             <ResultList role="list" aria-label="Turnos y cirugías próximos" className="auto-rows-max md:grid-cols-2 xl:grid-cols-3">
                                 {items.map((item) => (
-                                    <div
-                                        role="listitem"
-                                        key={item.key}
-                                        className="border-rule bg-paper-2 min-h-fit rounded-[var(--radius-card)] border"
-                                    >
-                                        <div
-                                            className={cn(
-                                                'flex items-baseline justify-between gap-[0.5rem] rounded-t-[calc(var(--radius-card)-1px)] px-[0.75rem] py-[0.6rem] text-[0.95rem] font-semibold tracking-[0.02em] uppercase',
-                                                toneBand[item.kind],
-                                            )}
-                                        >
-                                            <span className="min-w-0 truncate">{dayHeading(item.starts_at)}</span>
-                                            <span className="shrink-0 font-mono text-[1.15rem] leading-none tabular-nums">
-                                                {wallTime(item.starts_at)} — {wallTime(item.ends_at)}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-end justify-between gap-[0.5rem] px-[0.75rem] py-[0.7rem]">
-                                            <div className="grid min-w-0 gap-[0.2rem]">
-                                                <span className="font-display text-ink truncate text-[length:var(--text-md)] font-semibold">
-                                                    {item.title}
-                                                </span>
-                                                {item.lines.map((line) => (
-                                                    <span key={line} className="text-ink-2 truncate text-[0.8125rem]">
-                                                        {line}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                            <Btn
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={() => setOpenKey(item.key)}
-                                                aria-haspopup="dialog"
-                                                aria-label={`Info del ${item.kind === 'surgery' ? 'cirugía' : 'turno'} del ${dayHeading(item.starts_at)}`}
-                                            >
-                                                <Info className="size-[1.05rem] shrink-0" aria-hidden strokeWidth={2} />
-                                                Info
-                                            </Btn>
-                                        </div>
+                                    <div role="listitem" key={item.key}>
+                                        <UpcomingCard
+                                            tone={item.kind}
+                                            startsAt={item.starts_at}
+                                            endsAt={item.ends_at}
+                                            title={item.title}
+                                            lines={item.lines}
+                                            onOpen={() => setOpenKey(item.key)}
+                                        />
                                     </div>
                                 ))}
                             </ResultList>

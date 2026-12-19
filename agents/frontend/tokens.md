@@ -10,7 +10,7 @@ austere · clean white · blue signal CTAs
 
 ## Macrostructure family
 - Auth: austere single-column card on a paper band (logo + establishment + form)
-- App home: centered hero (watermark + greeting + stacked CTAs + this-week preview)
+- App home: top-aligned (watermark + greeting + notices + quick buttons + one activity recuadro filling the rest, d112)
 - App pages: Index-First — `page-header` then one content stage (calendar / results recuadro / list)
 
 There is no marketing / institutional site.
